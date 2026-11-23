@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,18 +30,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.routesync.R
+import com.example.routesync.RouteSyncApplication
 import com.example.routesync.core.config.AppBranding
 import com.example.routesync.ui.theme.StatusDelayed
 import com.example.routesync.ui.theme.StatusDeparted
@@ -57,6 +64,13 @@ object NavDestinations {
 fun AppNavGraph(
     navController: NavHostController = rememberNavController()
 ) {
+    val context = LocalContext.current.applicationContext as RouteSyncApplication
+    val transitDao = context.container.transitDao
+    val routeCount by transitDao.getRouteCountFlow().collectAsStateWithLifecycle(initialValue = 0)
+    val stopCount by transitDao.getStopCountFlow().collectAsStateWithLifecycle(initialValue = 0)
+    val busCount by transitDao.getBusCountFlow().collectAsStateWithLifecycle(initialValue = 0)
+    val tripCount by transitDao.getTripCountFlow().collectAsStateWithLifecycle(initialValue = 0)
+
     NavHost(
         navController = navController,
         startDestination = NavDestinations.COMMUTER
@@ -65,7 +79,11 @@ fun AppNavGraph(
             FoundationLandingScreen(
                 onStaffPortalClick = {
                     // Future phases will route to NavDestinations.STAFF_LOGIN
-                }
+                },
+                routeCount = routeCount,
+                stopCount = stopCount,
+                busCount = busCount,
+                tripCount = tripCount
             )
         }
     }
@@ -74,7 +92,11 @@ fun AppNavGraph(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoundationLandingScreen(
-    onStaffPortalClick: () -> Unit
+    onStaffPortalClick: () -> Unit,
+    routeCount: Int = 0,
+    stopCount: Int = 0,
+    busCount: Int = 0,
+    tripCount: Int = 0
 ) {
     Scaffold(
         topBar = {
@@ -117,6 +139,7 @@ fun FoundationLandingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -152,6 +175,73 @@ fun FoundationLandingScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline
                     )
+                }
+            }
+
+            // Phase 02 Room Database Verification Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(id = R.string.room_db_verified_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(id = R.string.room_db_verified_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    // Stat Grid
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        DatabaseStatItem(
+                            count = routeCount,
+                            label = stringResource(id = R.string.stat_routes),
+                            modifier = Modifier.weight(1f)
+                        )
+                        DatabaseStatItem(
+                            count = stopCount,
+                            label = stringResource(id = R.string.stat_stops),
+                            modifier = Modifier.weight(1f)
+                        )
+                        DatabaseStatItem(
+                            count = busCount,
+                            label = stringResource(id = R.string.stat_buses),
+                            modifier = Modifier.weight(1f)
+                        )
+                        DatabaseStatItem(
+                            count = tripCount,
+                            label = stringResource(id = R.string.stat_trips),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
@@ -196,6 +286,45 @@ fun FoundationLandingScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DatabaseStatItem(
+    count: Int,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 1.dp
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+            ) {
+                Text(
+                    text = if (count > 0) count.toString() else "…",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

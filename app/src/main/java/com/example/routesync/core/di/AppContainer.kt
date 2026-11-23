@@ -1,11 +1,48 @@
 package com.example.routesync.core.di
 
 import android.content.Context
+import com.example.routesync.data.local.AppDatabase
+import com.example.routesync.data.local.SeedDataLoader
+import com.example.routesync.data.local.dao.StaffDao
+import com.example.routesync.data.local.dao.TransitDao
+import com.example.routesync.data.local.dao.UserPrefsDao
+import com.example.routesync.data.prefs.AppPreferences
 
 /**
  * Manual Dependency Injection container initialized in [com.example.routesync.RouteSyncApplication].
  * Acts as the single source for lazy singletons across the app (Database, Preferences, Repository, Alarms).
  */
 class AppContainer(private val context: Context) {
-    // Lazily injected components will be wired in Phase 02 through Phase 08.
+
+    val database: AppDatabase by lazy {
+        AppDatabase.getInstance(context)
+    }
+
+    val transitDao: TransitDao by lazy {
+        database.transitDao()
+    }
+
+    val userPrefsDao: UserPrefsDao by lazy {
+        database.userPrefsDao()
+    }
+
+    val staffDao: StaffDao by lazy {
+        database.staffDao()
+    }
+
+    val appPreferences: AppPreferences by lazy {
+        AppPreferences(context)
+    }
+
+    val seedDataLoader: SeedDataLoader by lazy {
+        SeedDataLoader(
+            context = context,
+            transitDao = transitDao,
+            appPreferences = appPreferences
+        )
+    }
+
+    suspend fun seedDatabaseIfEmpty(): Boolean {
+        return seedDataLoader.seedIfDatabaseEmpty()
+    }
 }

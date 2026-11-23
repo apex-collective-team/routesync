@@ -1,0 +1,184 @@
+package com.example.routesync.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import com.example.routesync.data.local.entity.BusEntity
+import com.example.routesync.data.local.entity.RouteEntity
+import com.example.routesync.data.local.entity.StaffAccountEntity
+import com.example.routesync.data.local.entity.StopEntity
+import com.example.routesync.data.local.entity.StopTimeEntity
+import com.example.routesync.data.local.entity.TripEntity
+import com.example.routesync.domain.model.StopTimetableRow
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TransitDao {
+
+    // --- Route Queries ---
+    @Query("SELECT * FROM routes WHERE isActive = 1 ORDER BY routeCode ASC")
+    fun getAllRoutes(): Flow<List<RouteEntity>>
+
+    @Query("SELECT * FROM routes WHERE routeId = :routeId LIMIT 1")
+    fun getRouteById(routeId: String): Flow<RouteEntity?>
+
+    @Query("SELECT * FROM routes WHERE routeId = :routeId LIMIT 1")
+    suspend fun getRouteByIdSync(routeId: String): RouteEntity?
+
+    @Query("SELECT COUNT(*) FROM routes")
+    fun getRouteCountFlow(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM routes")
+    suspend fun getRouteCount(): Int
+
+    // --- Stop Queries ---
+    @Query("SELECT * FROM stops ORDER BY name ASC")
+    fun getAllStops(): Flow<List<StopEntity>>
+
+    @Query("SELECT * FROM stops WHERE stopId = :stopId LIMIT 1")
+    fun getStopById(stopId: String): Flow<StopEntity?>
+
+    @Query("SELECT COUNT(*) FROM stops")
+    fun getStopCountFlow(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM stops")
+    suspend fun getStopCount(): Int
+
+    @Query("""
+        SELECT s.* FROM stops s
+        INNER JOIN stop_times st ON s.stopId = st.stopId
+        INNER JOIN trips t ON st.tripId = t.tripId
+        WHERE t.routeId = :routeId AND t.direction = :direction
+        GROUP BY s.stopId
+        ORDER BY MIN(st.stopOrder) ASC
+    """)
+    fun getStopsForRoute(routeId: String, direction: String): Flow<List<StopEntity>>
+
+    // --- Bus Queries ---
+    @Query("SELECT * FROM buses WHERE isActive = 1 ORDER BY busNumber ASC")
+    fun getAllBuses(): Flow<List<BusEntity>>
+
+    @Query("SELECT * FROM buses WHERE busId = :busId LIMIT 1")
+    fun getBusById(busId: String): Flow<BusEntity?>
+
+    @Query("SELECT COUNT(*) FROM buses")
+    fun getBusCountFlow(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM buses")
+    suspend fun getBusCount(): Int
+
+    // --- Trip Queries ---
+    @Query("SELECT * FROM trips WHERE routeId = :routeId AND direction = :direction AND isActive = 1 ORDER BY departureMinutes ASC")
+    fun getTripsForRoute(routeId: String, direction: String): Flow<List<TripEntity>>
+
+    @Query("SELECT * FROM trips WHERE tripId = :tripId LIMIT 1")
+    fun getTripById(tripId: String): Flow<TripEntity?>
+
+    @Query("SELECT COUNT(*) FROM trips")
+    fun getTripCountFlow(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM trips")
+    suspend fun getTripCount(): Int
+
+    // --- StopTime Queries ---
+    @Query("SELECT * FROM stop_times WHERE tripId = :tripId ORDER BY stopOrder ASC")
+    fun getStopTimesForTrip(tripId: String): Flow<List<StopTimeEntity>>
+
+    @Query("SELECT * FROM stop_times WHERE tripId = :tripId ORDER BY stopOrder ASC")
+    suspend fun getStopTimesForTripSync(tripId: String): List<StopTimeEntity>
+
+    // --- Tap-a-Stop Bus Stand Timetable JOIN Query ---
+    @Query("""
+        SELECT 
+            t.tripId,
+            t.routeId,
+            r.name AS routeName,
+            r.routeCode,
+            t.busId,
+            b.busNumber,
+            b.displayName AS busDisplayName,
+            t.direction,
+            st.arrivalMinutes,
+            st.stopOrder,
+            s.stopId,
+            s.name AS stopName
+        FROM stop_times st
+        INNER JOIN trips t ON st.tripId = t.tripId
+        INNER JOIN routes r ON t.routeId = r.routeId
+        INNER JOIN buses b ON t.busId = b.busId
+        INNER JOIN stops s ON st.stopId = s.stopId
+        WHERE st.stopId = :stopId AND t.isActive = 1 AND r.isActive = 1 AND b.isActive = 1
+        ORDER BY st.arrivalMinutes ASC
+    """)
+    fun getTimetableForStop(stopId: String): Flow<List<StopTimetableRow>>
+
+    // --- Insert Operations ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoutes(routes: List<RouteEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStops(stops: List<StopEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBuses(buses: List<BusEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTrips(trips: List<TripEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStopTimes(stopTimes: List<StopTimeEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStaffAccounts(accounts: List<StaffAccountEntity>)
+
+    // --- Clear Catalog (NEVER touches favourites or reminders!) ---
+    @Query("DELETE FROM stop_times")
+    suspend fun clearStopTimes()
+
+    @Query("DELETE FROM trips")
+    suspend fun clearTrips()
+
+    @Query("DELETE FROM buses")
+    suspend fun clearBuses()
+
+    @Query("DELETE FROM stops")
+    suspend fun clearStops()
+
+    @Query("DELETE FROM routes")
+    suspend fun clearRoutes()
+
+    @Transaction
+    suspend fun clearTransitCatalog() {
+        clearStopTimes()
+        clearTrips()
+        clearBuses()
+        clearStops()
+        clearRoutes()
+    }
+
+    /**
+     * Replaces the transit catalog atomically.
+     * Guaranteed to NEVER touch user data in `favourites` or `reminders`.
+     */
+    @Transaction
+    suspend fun replaceTransitCatalog(
+        routes: List<RouteEntity>,
+        stops: List<StopEntity>,
+        buses: List<BusEntity>,
+        trips: List<TripEntity>,
+        stopTimes: List<StopTimeEntity>,
+        staffAccounts: List<StaffAccountEntity>? = null
+    ) {
+        clearTransitCatalog()
+        insertRoutes(routes)
+        insertStops(stops)
+        insertBuses(buses)
+        insertTrips(trips)
+        insertStopTimes(stopTimes)
+        if (!staffAccounts.isNullOrEmpty()) {
+            insertStaffAccounts(staffAccounts)
+        }
+    }
+}
