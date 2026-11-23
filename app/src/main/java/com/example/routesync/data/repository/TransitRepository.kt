@@ -1,0 +1,155 @@
+package com.example.routesync.data.repository
+
+import com.example.routesync.data.local.SeedDataLoader
+import com.example.routesync.data.local.dao.StaffDao
+import com.example.routesync.data.local.dao.TransitDao
+import com.example.routesync.data.local.dao.UserPrefsDao
+import com.example.routesync.data.local.entity.BusEntity
+import com.example.routesync.data.local.entity.FavouriteEntity
+import com.example.routesync.data.local.entity.ReminderEntity
+import com.example.routesync.data.local.entity.RouteEntity
+import com.example.routesync.data.local.entity.StaffAccountEntity
+import com.example.routesync.data.local.entity.StopEntity
+import com.example.routesync.data.prefs.AppPreferences
+import com.example.routesync.domain.engine.TripCalculationInput
+import com.example.routesync.domain.model.StopPoint
+import com.example.routesync.domain.model.StopTimetableRow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+
+class TransitRepository(
+    private val transitDao: TransitDao,
+    private val userPrefsDao: UserPrefsDao,
+    private val staffDao: StaffDao,
+    private val appPreferences: AppPreferences,
+    private val seedDataLoader: SeedDataLoader
+) {
+    // --- Routes ---
+    fun getAllRoutes(): Flow<List<RouteEntity>> = transitDao.getAllRoutes()
+
+    fun getRouteById(routeId: String): Flow<RouteEntity?> = transitDao.getRouteById(routeId)
+
+    // --- Stops ---
+    fun getAllStops(): Flow<List<StopEntity>> = transitDao.getAllStops()
+
+    fun getStopsForRoute(routeId: String, direction: String): Flow<List<StopPoint>> {
+        return transitDao.getStopsForRoute(routeId, direction).map { list ->
+            list.map { stop ->
+                StopPoint(
+                    stopId = stop.stopId,
+                    name = stop.name,
+                    latitude = stop.latitude,
+                    longitude = stop.longitude,
+                    landmark = stop.landmark
+                )
+            }
+        }
+    }
+
+    // --- Buses ---
+    fun getAllBuses(): Flow<List<BusEntity>> = transitDao.getAllBuses()
+
+    // --- Trips with details for ArrivalWindowCalculator ---
+    fun getTripCalculationInputs(
+        routeId: String,
+        direction: String,
+        targetStopId: String? = null
+    ): Flow<List<TripCalculationInput>> {
+        return combine(
+            transitDao.getTripsWithBusAndRoute(routeId, direction),
+            transitDao.getStopTimesForRoute(routeId, direction),
+            userPrefsDao.getAllReminders()
+        ) { tripsWithBus, allStopTimes, reminders ->
+            val stopTimesByTrip = allStopTimes.groupBy { it.tripId }
+            val reminderTripIds = reminders.filter { it.isEnabled }.map { it.tripId }.toSet()
+
+            tripsWithBus.map { trip ->
+                val tripStops = stopTimesByTrip[trip.tripId].orEmpty().sortedBy { it.stopOrder }
+                val targetStop = if (targetStopId != null) {
+                    tripStops.firstOrNull { it.stopId == targetStopId }
+                } else {
+                    tripStops.firstOrNull()
+                }
+                val targetMinutes = targetStop?.arrivalMinutes ?: trip.departureMinutes
+
+                TripCalculationInput(
+                    tripId = trip.tripId,
+                    busId = trip.busId,
+                    busNumber = trip.busNumber,
+                    busDisplayName = trip.busDisplayName,
+                    routeId = trip.routeId,
+                    routeName = trip.routeName,
+                    routeCode = trip.routeCode,
+                    direction = trip.direction,
+                    departureMinutes = trip.departureMinutes,
+                    targetStopArrivalMinutes = targetMinutes,
+                    trackerHashId = trip.trackerHashId,
+                    stopTimes = tripStops.map { st ->
+                        StopPoint(
+                            stopId = st.stopId,
+                            name = "",
+                            latitude = 0.0,
+                            longitude = 0.0,
+                            stopOrder = st.stopOrder,
+                            arrivalMinutes = st.arrivalMinutes
+                        )
+                    },
+                    isReminded = reminderTripIds.contains(trip.tripId)
+                )
+            }
+        }
+    }
+
+    // --- Tap-a-Stop Bus Stand Timetable ---
+    fun getTimetableForStop(stopId: String): Flow<List<StopTimetableRow>> {
+        return transitDao.getTimetableForStop(stopId)
+    }
+
+    // --- Favourites ---
+    fun getAllFavourites(): Flow<List<FavouriteEntity>> = userPrefsDao.getAllFavourites()
+
+    fun isFavourite(routeId: String, direction: String): Flow<Boolean> =
+        userPrefsDao.isFavourite(routeId, direction)
+
+    suspend fun setFavourite(routeId: String, direction: String, isFav: Boolean) {
+        if (isFav) {
+            userPrefsDao.insertFavourite(FavouriteEntity(routeId = routeId, direction = direction))
+        } else {
+            userPrefsDao.deleteFavourite(routeId, direction)
+        }
+    }
+
+    // --- Reminders ---
+    fun getAllReminders(): Flow<List<ReminderEntity>> = userPrefsDao.getAllReminders()
+
+    fun getActiveReminders(): Flow<List<ReminderEntity>> = userPrefsDao.getActiveReminders()
+
+    fun getReminder(tripId: String, stopId: String): Flow<ReminderEntity?> =
+        userPrefsDao.getReminderByTripAndStop(tripId, stopId)
+
+    suspend fun saveReminder(reminder: ReminderEntity): Long = userPrefsDao.insertReminder(reminder)
+
+    suspend fun deleteReminder(reminderId: Long) = userPrefsDao.deleteReminderById(reminderId)
+
+    suspend fun deleteReminder(tripId: String, stopId: String) =
+        userPrefsDao.deleteReminderByTripAndStop(tripId, stopId)
+
+    // --- Staff Accounts ---
+    fun getStaffAccount(staffId: String, pin: String): Flow<StaffAccountEntity?> =
+        staffDao.getStaffAccount(staffId, pin)
+
+    fun getDriverAccount(busNumber: String, pin: String): Flow<StaffAccountEntity?> =
+        staffDao.getDriverByBusNumber(busNumber, pin)
+
+    // --- Preferences ---
+    val scheduleVersion: Flow<Long> = appPreferences.scheduleVersion
+    val lastRouteId: Flow<String?> = appPreferences.lastRouteId
+    val lastDirection: Flow<String> = appPreferences.lastDirection
+
+    suspend fun setLastRouteId(routeId: String) = appPreferences.setLastRouteId(routeId)
+    suspend fun setLastDirection(direction: String) = appPreferences.setLastDirection(direction)
+
+    // --- Database Seeding ---
+    suspend fun seedDatabaseIfEmpty(): Boolean = seedDataLoader.seedIfDatabaseEmpty()
+}

@@ -7,6 +7,7 @@ import com.example.routesync.data.local.dao.StaffDao
 import com.example.routesync.data.local.dao.TransitDao
 import com.example.routesync.data.local.dao.UserPrefsDao
 import com.example.routesync.data.prefs.AppPreferences
+import com.example.routesync.data.repository.TransitRepository
 
 /**
  * Manual Dependency Injection container initialized in [com.example.routesync.RouteSyncApplication].
@@ -39,6 +40,16 @@ class AppContainer(private val context: Context) {
             context = context,
             transitDao = transitDao,
             appPreferences = appPreferences
+        )
+    }
+
+    val transitRepository: TransitRepository by lazy {
+        TransitRepository(
+            transitDao = transitDao,
+            userPrefsDao = userPrefsDao,
+            staffDao = staffDao,
+            appPreferences = appPreferences,
+            seedDataLoader = seedDataLoader
         )
     }
 
