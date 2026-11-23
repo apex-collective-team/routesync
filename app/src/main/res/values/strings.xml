@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">RouteSync</string>
+    <string name="app_tagline">Live Campus &amp; City Transit Assistant</string>
+    <string name="corridor_title">Vamanjoor Corridor</string>
+    <string name="staff_portal">Staff Portal</string>
+    <string name="commuter_title">Live Buses</string>
+    <string name="action_track">Track</string>
+    <string name="action_remind">Remind</string>
+    <string name="action_share">Share</string>
+    <string name="status_departed">Departed</string>
+    <string name="status_next_window">Next Window</string>
+    <string name="status_upcoming">Upcoming</string>
+    <string name="status_delayed">Delayed</string>
+    <string name="foundation_banner_title">Offline-First Transit Ready</string>
+    <string name="foundation_banner_subtitle">Phase 01 Foundation and Branding initialized successfully.</string>
 </resources>
