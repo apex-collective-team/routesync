@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.routesync"
+        applicationId = "com.apex.routesync"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
