@@ -14,6 +14,19 @@ import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.domain.model.StopTimetableRow
 import kotlinx.coroutines.flow.Flow
 
+data class TripWithBusAndRoute(
+    val tripId: String,
+    val busId: String,
+    val busNumber: String,
+    val busDisplayName: String,
+    val trackerHashId: String,
+    val routeId: String,
+    val routeName: String,
+    val routeCode: String,
+    val direction: String,
+    val departureMinutes: Int
+)
+
 @Dao
 interface TransitDao {
 
@@ -82,12 +95,40 @@ interface TransitDao {
     @Query("SELECT COUNT(*) FROM trips")
     suspend fun getTripCount(): Int
 
+    @Query("""
+        SELECT 
+            t.tripId,
+            t.busId,
+            b.busNumber,
+            b.displayName AS busDisplayName,
+            b.trackerHashId,
+            t.routeId,
+            r.name AS routeName,
+            r.routeCode,
+            t.direction,
+            t.departureMinutes
+        FROM trips t
+        INNER JOIN buses b ON t.busId = b.busId
+        INNER JOIN routes r ON t.routeId = r.routeId
+        WHERE t.routeId = :routeId AND t.direction = :direction AND t.isActive = 1
+        ORDER BY t.departureMinutes ASC
+    """)
+    fun getTripsWithBusAndRoute(routeId: String, direction: String): Flow<List<TripWithBusAndRoute>>
+
     // --- StopTime Queries ---
     @Query("SELECT * FROM stop_times WHERE tripId = :tripId ORDER BY stopOrder ASC")
     fun getStopTimesForTrip(tripId: String): Flow<List<StopTimeEntity>>
 
     @Query("SELECT * FROM stop_times WHERE tripId = :tripId ORDER BY stopOrder ASC")
     suspend fun getStopTimesForTripSync(tripId: String): List<StopTimeEntity>
+
+    @Query("""
+        SELECT st.* FROM stop_times st
+        INNER JOIN trips t ON st.tripId = t.tripId
+        WHERE t.routeId = :routeId AND t.direction = :direction
+        ORDER BY st.tripId, st.stopOrder ASC
+    """)
+    fun getStopTimesForRoute(routeId: String, direction: String): Flow<List<StopTimeEntity>>
 
     // --- Tap-a-Stop Bus Stand Timetable JOIN Query ---
     @Query("""

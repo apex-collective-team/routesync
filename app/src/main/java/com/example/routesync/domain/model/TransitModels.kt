@@ -1,5 +1,7 @@
 package com.example.routesync.domain.model
 
+import com.example.routesync.core.config.TransitConfig
+
 /**
  * Tap-a-Stop Bus Stand Timetable model returned by the TransitDao JOIN query.
  * Represents an individual scheduled bus arrival passing through a specific bus stop.
@@ -17,4 +19,111 @@ data class StopTimetableRow(
     val stopOrder: Int,
     val stopId: String,
     val stopName: String
+)
+
+/**
+ * Represents an active driver emergency or traffic alert.
+ */
+data class ActiveDriverAlert(
+    val busId: String,
+    val busNumber: String = "",
+    val busDisplayName: String = "",
+    val routeId: String = "",
+    val alertType: String,
+    val label: String,
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val expiresAtMs: Long = createdAtMs + TransitConfig.DRIVER_ALERT_EXPIRY_MS
+) {
+    fun isExpired(nowMs: Long = System.currentTimeMillis()): Boolean = nowMs >= expiresAtMs
+
+    companion object {
+        const val TYPE_TRAFFIC_DELAY = "TRAFFIC_DELAY"
+        const val TYPE_BREAKDOWN = "BREAKDOWN"
+        const val TYPE_ROADBLOCK = "ROADBLOCK"
+        const val TYPE_BUS_FULL = "BUS_FULL"
+    }
+}
+
+/**
+ * Geographical stop point representation.
+ */
+data class StopPoint(
+    val stopId: String,
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val landmark: String = "",
+    val stopOrder: Int = 0,
+    val arrivalMinutes: Int = 0
+)
+
+/**
+ * High-level overview of a transit route.
+ */
+data class RouteOverview(
+    val routeId: String,
+    val routeCode: String,
+    val name: String,
+    val outboundLabel: String,
+    val inboundLabel: String,
+    val corridorTag: String,
+    val stops: List<StopPoint> = emptyList(),
+    val isFavourite: Boolean = false
+)
+
+/**
+ * Fully formatted UI model for an individual bus trip on a route.
+ */
+data class BusTripUi(
+    val tripId: String,
+    val busId: String,
+    val busNumber: String,
+    val busDisplayName: String,
+    val routeId: String,
+    val routeName: String,
+    val routeCode: String,
+    val direction: String,
+    val departureMinutes: Int,
+    val targetStopArrivalMinutes: Int,
+    val windowStartMinutes: Int,
+    val windowEndMinutes: Int,
+    val windowFormatted: String,
+    val status: BusStatus,
+    val statusLabel: String,
+    val countdownText: String,
+    val trackerHashId: String,
+    val activeAlert: ActiveDriverAlert? = null,
+    val stopTimes: List<StopPoint> = emptyList(),
+    val isReminded: Boolean = false
+)
+
+/**
+ * Formatted item for the Tap-a-Stop Bus Stand Timetable bottom sheet.
+ */
+data class StopTimetableItem(
+    val tripId: String,
+    val routeId: String,
+    val routeName: String,
+    val routeCode: String,
+    val busId: String,
+    val busNumber: String,
+    val busDisplayName: String,
+    val direction: String,
+    val arrivalMinutes: Int,
+    val formattedArrivalTime: String,
+    val status: BusStatus,
+    val countdownText: String,
+    val stopOrder: Int,
+    val stopId: String,
+    val stopName: String
+)
+
+/**
+ * Summary of the next upcoming bus on a selected route.
+ */
+data class NextBusSummary(
+    val nextTrip: BusTripUi? = null,
+    val isNextBusTomorrow: Boolean = false,
+    val tomorrowFirstTripTimeFormatted: String? = null,
+    val totalActiveBuses: Int = 0
 )
