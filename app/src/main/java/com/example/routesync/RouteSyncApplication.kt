@@ -36,6 +36,8 @@ class RouteSyncApplication : Application() {
             osmConfig.userAgentValue = packageName
             val basePath = File(cacheDir, "osmdroid")
             val tileCache = File(basePath, "tiles")
+            if (!basePath.exists()) basePath.mkdirs()
+            if (!tileCache.exists()) tileCache.mkdirs()
             osmConfig.osmdroidBasePath = basePath
             osmConfig.osmdroidTileCache = tileCache
         } catch (e: Exception) {
