@@ -18,7 +18,9 @@
     <string name="timetable_bottom_sheet_title">Bus Stand Timetable</string>
     <string name="all_departed_banner">Last bus departed today — Next bus tomorrow at %1$s</string>
     <string name="no_buses_found">No buses scheduled for this route &amp; direction.</string>
-    <string name="tracking_toast">Live map tracking unlocks in Phase 07</string>
+    <string name="tracking_toast">Tracking bus live on map</string>
+    <string name="tracking_stopped_toast">Tracking stopped</string>
+    <string name="action_stop_tracking">Stop Tracking</string>
     <string name="remind_toast">Departure reminders unlock in Phase 05</string>
     <string name="timetable_empty">No buses scheduled at this stop.</string>
     <string name="stops_along_route">Tap a stop to view full bus stand timetable:</string>
