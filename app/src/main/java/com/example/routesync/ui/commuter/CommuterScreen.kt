@@ -5,9 +5,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,11 +61,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
 import com.example.routesync.core.config.AppBranding
+import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.ShareUtils
 import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.ui.commuter.components.BusTripCard
+import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
 import kotlinx.coroutines.launch
@@ -209,57 +216,46 @@ fun CommuterScreen(
                 CircularProgressIndicator()
             }
         } else {
-            LazyColumn(
-                state = listState,
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(innerPadding)
             ) {
-                // --- 1. Reserved Top Slot for OSMdroid Map (Phase 06) ---
-                item(key = "map_slot") {
-                    Card(
+                val totalHeight = maxHeight
+                var isMapExpanded by rememberSaveable { mutableStateOf(false) }
+                val animatedHeightFraction by animateFloatAsState(
+                    targetValue = if (isMapExpanded) {
+                        TransitConfig.MAP_EXPANDED_HEIGHT_FRACTION
+                    } else {
+                        TransitConfig.MAP_COLLAPSED_HEIGHT_FRACTION
+                    },
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "map_height_animation"
+                )
+
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // --- 1. Single-Screen Expandable OSMdroid Map (Phase 06) ---
+                    ExpandableTransitMap(
+                        stops = uiState.stops,
+                        selectedStopId = uiState.selectedStopId,
+                        isExpanded = isMapExpanded,
+                        onToggleExpand = { isMapExpanded = !isMapExpanded },
+                        onStopClick = { stop -> viewModel.openStopTimetable(stop) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(130.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-                        ),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Map,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(40.dp)
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.map_placeholder_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = stringResource(R.string.map_placeholder_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
+                            .height(totalHeight * animatedHeightFraction)
+                    )
 
-                // --- 2. Route Control Bar (Favourites, Chips, Direction Swap ⇅, Stop Chips) ---
-                item(key = "route_control_bar") {
+                    // --- 2. Commuter Controls & Bus Trips List ---
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        // --- 2. Route Control Bar (Favourites, Chips, Direction Swap ⇅, Stop Chips) ---
+                        item(key = "route_control_bar") {
                     RouteControlBar(
                         routes = uiState.routes,
                         savedFavourites = uiState.savedFavourites,
@@ -366,6 +362,8 @@ fun CommuterScreen(
             }
         }
     }
+}
+}
 
     // --- 5. Tap-a-Stop Bus Stand Timetable Bottom Sheet ---
     uiState.timetableStop?.let { stop ->
