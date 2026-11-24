@@ -13,3 +13,6 @@ Before reading, editing, or generating ANY file in this repository, you MUST fir
 - **Architecture Law:** 100% Offline-First Local Core (Room + Device Clock) with Lightweight Optional Cloud Sync (Firebase Firestore). Commuter flow is **strictly Zero-Login**.
 - **White-Label Law:** Never hardcode the app name, logo drawable, theme hex colors, share message copy, arrival window (`±2.5 min`), alert expiry (`90 min`), or map coordinates inside UI or logic files. Always reference `core/config/AppBranding.kt`, `core/config/TransitConfig.kt`, and `res/values/strings.xml`.
 - **Scope Law:** Build ONLY the planned features. Never invent extra user-facing features or pull in deferred backlog items (crowd-sourced bus full toggle, fare estimator, walking offset) unless explicitly instructed.
+
+## Git Policy
+- NEVER run `git commit` or `git push`. Leave all changes uncommitted so the user can review, test, and split commits manually.
