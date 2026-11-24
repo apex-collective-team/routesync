@@ -26,7 +26,10 @@ fun AppNavGraph(
 ) {
     val context = LocalContext.current.applicationContext as RouteSyncApplication
     val commuterViewModel: CommuterViewModel = viewModel(
-        factory = CommuterViewModel.factory(context.container.transitRepository)
+        factory = CommuterViewModel.factory(
+            transitRepository = context.container.transitRepository,
+            reminderScheduler = context.container.reminderScheduler
+        )
     )
 
     NavHost(

@@ -31,4 +31,13 @@ object TransitConfig {
 
     /** Baseline version for seed catalog in assets/seed_routes.json. */
     const val LOCAL_SEED_VERSION: Long = 1L
+
+    /** Default reminder lead time in minutes before scheduled arrival (10 minutes). */
+    const val DEFAULT_REMINDER_LEAD_MINUTES: Int = 10
+
+    /** Notification Channel ID for departure reminders. */
+    const val NOTIFICATION_CHANNEL_ID: String = "transit_reminders"
+
+    /** Notification Channel user-visible name. */
+    const val NOTIFICATION_CHANNEL_NAME: String = "Bus Departure Reminders"
 }

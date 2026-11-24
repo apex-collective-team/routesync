@@ -1,7 +1,11 @@
 package com.example.routesync.ui.commuter
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SupervisorAccount
@@ -33,14 +36,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,15 +52,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
 import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.util.ShareUtils
+import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.model.BusStatus
+import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.ui.commuter.components.BusTripCard
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
-import com.example.routesync.ui.theme.StatusDeparted
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,9 +78,71 @@ fun CommuterScreen(
     val context = LocalContext.current
 
     val trackingMessage = stringResource(R.string.tracking_toast)
-    val remindMessage = stringResource(R.string.remind_toast)
+    val permissionRationale = stringResource(R.string.permission_notification_rationale)
 
     val listState = rememberLazyListState()
+
+    // Holds pending trip while permission dialog is shown
+    var pendingReminderTrip by remember { mutableStateOf<BusTripUi?>(null) }
+
+    // Polite runtime permission launcher for Android 13+ (POST_NOTIFICATIONS)
+    // ONLY invoked when user explicitly taps Remind bell
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            pendingReminderTrip?.let { trip ->
+                coroutineScope.launch {
+                    val result = viewModel.toggleReminder(trip, uiState.currentStopName)
+                    val message = when (result) {
+                        is ReminderToggleResult.Scheduled -> result.message
+                        is ReminderToggleResult.Cancelled -> result.message
+                        is ReminderToggleResult.Error -> result.message
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            }
+        } else {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(permissionRationale)
+            }
+        }
+        pendingReminderTrip = null
+    }
+
+    fun onRemindClick(trip: BusTripUi) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (granted) {
+                coroutineScope.launch {
+                    val result = viewModel.toggleReminder(trip, uiState.currentStopName)
+                    val message = when (result) {
+                        is ReminderToggleResult.Scheduled -> result.message
+                        is ReminderToggleResult.Cancelled -> result.message
+                        is ReminderToggleResult.Error -> result.message
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            } else {
+                pendingReminderTrip = trip
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else {
+            coroutineScope.launch {
+                val result = viewModel.toggleReminder(trip, uiState.currentStopName)
+                val message = when (result) {
+                    is ReminderToggleResult.Scheduled -> result.message
+                    is ReminderToggleResult.Cancelled -> result.message
+                    is ReminderToggleResult.Error -> result.message
+                }
+                snackbarHostState.showSnackbar(message)
+            }
+        }
+    }
 
     // Auto-scroll to the NEXT_WINDOW bus so commuters don't have to scroll past departed morning buses
     LaunchedEffect(uiState.selectedRouteId, uiState.selectedDirection, uiState.trips) {
@@ -123,7 +191,7 @@ fun CommuterScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             )
@@ -190,16 +258,18 @@ fun CommuterScreen(
                     }
                 }
 
-                // --- 2. Route Control Bar (Chips, Direction Swap ⇅, Stop Chips) ---
+                // --- 2. Route Control Bar (Favourites, Chips, Direction Swap ⇅, Stop Chips) ---
                 item(key = "route_control_bar") {
                     RouteControlBar(
                         routes = uiState.routes,
+                        savedFavourites = uiState.savedFavourites,
                         selectedRouteId = uiState.selectedRouteId,
                         selectedDirection = uiState.selectedDirection,
                         stops = uiState.stops,
                         selectedStopId = uiState.selectedStopId,
                         isFavourite = uiState.isFavourite,
                         onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
+                        onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
                         onSwapDirection = { viewModel.swapDirection() },
                         onToggleFavourite = { viewModel.toggleFavourite() },
                         onStopTimetableClick = { stop -> viewModel.openStopTimetable(stop) }
@@ -275,9 +345,7 @@ fun CommuterScreen(
                                 }
                             },
                             onRemindClick = {
-                                coroutineScope.launch {
-                                    snackbarHostState.showSnackbar(remindMessage)
-                                }
+                                onRemindClick(trip)
                             },
                             onShareClick = {
                                 ShareUtils.shareBusArrival(

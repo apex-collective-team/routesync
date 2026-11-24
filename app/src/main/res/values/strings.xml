@@ -24,6 +24,8 @@
     <string name="stops_along_route">Tap a stop to view full bus stand timetable:</string>
     <string name="map_placeholder_title">Corridor Live Map</string>
     <string name="map_placeholder_subtitle">OSMdroid Map Engine ready for Phase 06</string>
+    <string name="saved_favourites_label">Saved Favourites:</string>
+    <string name="permission_notification_rationale">Notifications are required to receive departure reminders.</string>
     <string name="foundation_banner_title">Offline-First Transit Ready</string>
     <string name="foundation_banner_subtitle">Phase 01 Foundation and Branding initialized successfully.</string>
     <string name="room_db_verified_title">Offline Room Database Verified</string>

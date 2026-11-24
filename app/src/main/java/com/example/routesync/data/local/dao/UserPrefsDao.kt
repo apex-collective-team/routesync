@@ -35,8 +35,14 @@ interface UserPrefsDao {
     @Query("SELECT * FROM reminders WHERE isEnabled = 1 ORDER BY triggerEpochMs ASC")
     fun getActiveReminders(): Flow<List<ReminderEntity>>
 
+    @Query("SELECT * FROM reminders WHERE isEnabled = 1 ORDER BY triggerEpochMs ASC")
+    suspend fun getActiveRemindersSync(): List<ReminderEntity>
+
     @Query("SELECT * FROM reminders WHERE tripId = :tripId AND stopId = :stopId LIMIT 1")
     fun getReminderByTripAndStop(tripId: String, stopId: String): Flow<ReminderEntity?>
+
+    @Query("SELECT * FROM reminders WHERE tripId = :tripId AND stopId = :stopId LIMIT 1")
+    suspend fun getReminderByTripAndStopSync(tripId: String, stopId: String): ReminderEntity?
 
     @Query("SELECT * FROM reminders WHERE reminderId = :reminderId LIMIT 1")
     suspend fun getReminderById(reminderId: Long): ReminderEntity?
