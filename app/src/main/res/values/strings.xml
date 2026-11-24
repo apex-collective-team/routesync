@@ -13,4 +13,10 @@
     <string name="status_delayed">Delayed</string>
     <string name="foundation_banner_title">Offline-First Transit Ready</string>
     <string name="foundation_banner_subtitle">Phase 01 Foundation and Branding initialized successfully.</string>
+    <string name="room_db_verified_title">Offline Room Database Verified</string>
+    <string name="room_db_verified_subtitle">100% Local SQLite Core (06:00 AM – 10:30 PM)</string>
+    <string name="stat_routes">Routes</string>
+    <string name="stat_stops">Stops</string>
+    <string name="stat_buses">Buses</string>
+    <string name="stat_trips">Trips</string>
 </resources>
