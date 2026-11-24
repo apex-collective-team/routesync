@@ -36,6 +36,7 @@ data class CommuterUiState(
     val nextBusSummary: NextBusSummary = NextBusSummary(),
     val isFavourite: Boolean = false,
     val trackedTripId: String? = null,
+    val trackedBus: com.example.routesync.domain.model.TrackedBusUi? = null,
     val activeAlerts: Map<String, ActiveDriverAlert> = emptyMap(),
     // Tap-a-Stop Bottom Sheet State
     val timetableStop: StopPoint? = null,

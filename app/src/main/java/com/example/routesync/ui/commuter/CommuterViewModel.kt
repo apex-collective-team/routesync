@@ -10,12 +10,14 @@ import com.example.routesync.data.repository.TransitRepository
 import com.example.routesync.domain.alarm.ReminderScheduler
 import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.engine.ArrivalWindowCalculator
+import com.example.routesync.domain.engine.BusPositionInterpolator
 import com.example.routesync.domain.model.ActiveDriverAlert
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableItem
+import com.example.routesync.domain.model.TrackedBusUi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -40,19 +42,20 @@ class CommuterViewModel(
     private val _trackedTripId = MutableStateFlow<String?>(null)
     private val _activeAlerts = MutableStateFlow<Map<String, ActiveDriverAlert>>(emptyMap())
     private val _timetableStop = MutableStateFlow<StopPoint?>(null)
-
-    // 15-second clock ticker keeps arrival windows and status pills up-to-date while app is open
-    private val tickerFlow: Flow<Int> = flow {
-        while (true) {
-            emit(TimeFormatUtils.toSecondsFromMidnight(LocalTime.now()))
-            delay(15_000L)
-        }
-    }
+    private val _clockSeconds = MutableStateFlow(TimeFormatUtils.toSecondsFromMidnight(LocalTime.now()))
 
     init {
         // Ensure initial database seeding runs if empty
         viewModelScope.launch {
             transitRepository.seedDatabaseIfEmpty()
+        }
+
+        // 15-second background clock ticker keeps arrival windows and status pills up-to-date while app is open
+        viewModelScope.launch {
+            while (true) {
+                delay(15_000L)
+                _clockSeconds.value = TimeFormatUtils.toSecondsFromMidnight(LocalTime.now())
+            }
         }
 
         // Restore last remembered direction & route
@@ -132,7 +135,7 @@ class CommuterViewModel(
         routeSelectionFlow,
         _trackedTripId,
         _timetableStop,
-        tickerFlow
+        _clockSeconds
     ) { routesAndFavs, selection, trackedId, timetableStop, nowSeconds ->
         val activeRouteId = if (selection.routeId.isNotEmpty()) {
             selection.routeId
@@ -213,6 +216,27 @@ class CommuterViewModel(
                     activeAlerts = _activeAlerts.value
                 )
 
+                val trackedTrip = inputs.trackedId?.let { trackedId ->
+                    calcResult.trips.firstOrNull { it.tripId == trackedId }
+                }
+
+                val trackedBusUi = trackedTrip?.let { trip ->
+                    val stopsForTrip = trip.stopTimes.ifEmpty { stops }
+                    val pos = BusPositionInterpolator.interpolate(stopsForTrip, inputs.nowSeconds)
+                    pos?.let { positionState ->
+                        TrackedBusUi(
+                            tripId = trip.tripId,
+                            busId = trip.busId,
+                            busDisplayName = trip.busDisplayName,
+                            busNumber = trip.busNumber,
+                            trackerHashId = trip.trackerHashId,
+                            routeCode = trip.routeCode,
+                            positionState = positionState,
+                            routeStops = stops
+                        )
+                    }
+                }
+
                 CommuterUiState(
                     isLoading = false,
                     routes = inputs.routes,
@@ -225,6 +249,7 @@ class CommuterViewModel(
                     nextBusSummary = calcResult.nextBusSummary,
                     isFavourite = isFav,
                     trackedTripId = inputs.trackedId,
+                    trackedBus = trackedBusUi,
                     activeAlerts = _activeAlerts.value,
                     timetableStop = inputs.timetableStop,
                     timetableRows = timetableItems,
@@ -241,6 +266,7 @@ class CommuterViewModel(
     fun selectRoute(routeId: String) {
         _selectedRouteId.value = routeId
         _selectedStopId.value = null
+        _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastRouteId(routeId)
         }
@@ -250,6 +276,7 @@ class CommuterViewModel(
         _selectedRouteId.value = routeId
         _selectedDirection.value = direction
         _selectedStopId.value = null
+        _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastRouteId(routeId)
             transitRepository.setLastDirection(direction)
@@ -264,6 +291,7 @@ class CommuterViewModel(
         }
         _selectedDirection.value = newDir
         _selectedStopId.value = null
+        _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastDirection(newDir)
         }
@@ -283,6 +311,14 @@ class CommuterViewModel(
 
     fun toggleTrackedBus(tripId: String) {
         _trackedTripId.value = if (_trackedTripId.value == tripId) null else tripId
+    }
+
+    fun stopTracking() {
+        _trackedTripId.value = null
+    }
+
+    fun tickSimulation() {
+        _clockSeconds.value = TimeFormatUtils.toSecondsFromMidnight(LocalTime.now())
     }
 
     fun toggleFavourite() {
