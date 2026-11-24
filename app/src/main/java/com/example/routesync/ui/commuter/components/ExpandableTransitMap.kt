@@ -8,21 +8,34 @@ import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.ViewGroup
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
@@ -39,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -48,13 +62,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.routesync.R
 import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
+import com.example.routesync.domain.engine.PositionState
 import com.example.routesync.domain.model.StopPoint
+import com.example.routesync.domain.model.TrackedBusUi
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
 
 @Composable
 fun ExpandableTransitMap(
@@ -63,6 +80,8 @@ fun ExpandableTransitMap(
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onStopClick: (StopPoint) -> Unit,
+    trackedBus: TrackedBusUi? = null,
+    onStopTracking: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -74,6 +93,11 @@ fun ExpandableTransitMap(
     val selectedPinDrawable = remember(context) {
         vectorToBitmapDrawable(context, R.drawable.ic_stop_pin_selected)
     }
+    val busMarkerDrawable = remember(context) {
+        vectorToBitmapDrawable(context, R.drawable.ic_bus_marker)
+    }
+
+    var lastTrackedTripId by remember { mutableStateOf<String?>(null) }
 
     val mapView = remember(context) {
         MapView(context).apply {
@@ -154,6 +178,54 @@ fun ExpandableTransitMap(
                     view.overlays.add(marker)
                 }
 
+                // --- Simulated Live Tracking Overlays (Phase 07: Polyline + Moving Bus Marker) ---
+                if (trackedBus != null) {
+                    var polyline = view.overlays.filterIsInstance<Polyline>().firstOrNull { it.id == "tracked_route_polyline" }
+                    if (polyline == null) {
+                        polyline = Polyline(view).apply {
+                            id = "tracked_route_polyline"
+                            outlinePaint.color = android.graphics.Color.parseColor("#0F52BA")
+                            outlinePaint.strokeWidth = 10f
+                            outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
+                            outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                        }
+                        view.overlays.add(0, polyline)
+                    }
+                    val routePoints = trackedBus.routeStops.map { GeoPoint(it.latitude, it.longitude) }
+                    polyline.setPoints(routePoints)
+
+                    var busMarker = view.overlays.filterIsInstance<Marker>().firstOrNull { it.id == "tracked_bus_marker" }
+                    if (busMarker == null) {
+                        busMarker = Marker(view).apply {
+                            id = "tracked_bus_marker"
+                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                            icon = busMarkerDrawable
+                            infoWindow = null
+                        }
+                        view.overlays.add(busMarker)
+                    }
+                    val targetGeoPoint = GeoPoint(trackedBus.positionState.latitude, trackedBus.positionState.longitude)
+                    busMarker.position = targetGeoPoint
+                    busMarker.title = trackedBus.busDisplayName
+                    busMarker.snippet = trackedBus.trackerHashId
+
+                    if (lastTrackedTripId != trackedBus.tripId) {
+                        lastTrackedTripId = trackedBus.tripId
+                        view.controller.animateTo(targetGeoPoint)
+                    }
+                } else {
+                    if (lastTrackedTripId != null) {
+                        lastTrackedTripId = null
+                    }
+                    val overlaysToRemove = view.overlays.filter {
+                        (it is Polyline && it.id == "tracked_route_polyline") ||
+                        (it is Marker && it.id == "tracked_bus_marker")
+                    }
+                    if (overlaysToRemove.isNotEmpty()) {
+                        view.overlays.removeAll(overlaysToRemove)
+                    }
+                }
+
                 // If route stops changed, auto-frame camera to enclose route
                 if (stopsKey != lastFramedKey && stops.isNotEmpty()) {
                     lastFramedKey = stopsKey
@@ -225,6 +297,97 @@ fun ExpandableTransitMap(
                     ),
                     modifier = Modifier.size(22.dp)
                 )
+            }
+        }
+
+        // --- Floating Tracking Status Pill (Phase 07) ---
+        AnimatedVisibility(
+            visible = trackedBus != null,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            trackedBus?.let { bus ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DirectionsBus,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = bus.busDisplayName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = RoundedCornerShape(4.dp)
+                                ) {
+                                    Text(
+                                        text = "ID: ${bus.trackerHashId}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            val segmentText = when (val state = bus.positionState) {
+                                is PositionState.AtOrigin -> "At Origin – Departs in ${state.minutesUntilDeparture}m"
+                                is PositionState.EnRoute -> "Between ${state.prevStopName} → ${state.nextStopName} (ETA ${state.etaMinutesToNextStop}m)"
+                                is PositionState.Completed -> "Trip Completed at ${state.destStopName}"
+                            }
+                            Text(
+                                text = segmentText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        IconButton(
+                            onClick = onStopTracking,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.action_stop_tracking),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
         }
     }
