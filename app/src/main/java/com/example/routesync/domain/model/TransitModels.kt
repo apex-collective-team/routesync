@@ -127,3 +127,17 @@ data class NextBusSummary(
     val tomorrowFirstTripTimeFormatted: String? = null,
     val totalActiveBuses: Int = 0
 )
+
+/**
+ * UI representation of a bus actively tracked by the commuter.
+ */
+data class TrackedBusUi(
+    val tripId: String,
+    val busId: String,
+    val busDisplayName: String,
+    val busNumber: String,
+    val trackerHashId: String,
+    val routeCode: String,
+    val positionState: com.example.routesync.domain.engine.PositionState,
+    val routeStops: List<StopPoint> = emptyList()
+)
