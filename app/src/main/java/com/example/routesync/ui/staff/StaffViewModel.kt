@@ -40,9 +40,12 @@ class StaffViewModel(
     private val _uiState = MutableStateFlow(StaffUiState())
     val uiState: StateFlow<StaffUiState> = _uiState.asStateFlow()
 
+    private val _latestAlerts = MutableStateFlow<List<ActiveDriverAlert>>(emptyList())
+
     init {
         viewModelScope.launch {
             transitRepository.observeActiveDriverAlerts().collect { alerts ->
+                _latestAlerts.value = alerts
                 val busId = _uiState.value.assignedBus?.busId ?: return@collect
                 val nowMs = System.currentTimeMillis()
                 val match = alerts.firstOrNull { it.busId == busId && !it.isExpired(nowMs) }
@@ -125,11 +128,17 @@ class StaffViewModel(
                 return@launch
             }
 
+            val nowMs = System.currentTimeMillis()
+            val existingAlert = bus?.let { assigned ->
+                _latestAlerts.value.firstOrNull { it.busId == assigned.busId && !it.isExpired(nowMs) }
+            }
+
             _uiState.update {
                 it.copy(
                     isAuthenticating = false,
                     loggedInStaff = account,
                     assignedBus = bus,
+                    activeDriverAlert = existingAlert,
                     authError = null
                 )
             }

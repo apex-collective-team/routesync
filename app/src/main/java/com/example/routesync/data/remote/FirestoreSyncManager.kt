@@ -293,9 +293,9 @@ class FirestoreSyncManager(
 
     companion object {
         private const val TAG = "RouteSync"
-        private const val SYNC_TIMEOUT_MS = 8_000L
-        private const val AUTH_TIMEOUT_MS = 5_000L
-        private const val WRITE_TIMEOUT_MS = 8_000L
+        private const val SYNC_TIMEOUT_MS = 12_000L
+        private const val AUTH_TIMEOUT_MS = 8_000L
+        private const val WRITE_TIMEOUT_MS = 15_000L
 
         const val COL_META = "meta"
         const val DOC_SCHEDULE_META = "schedule_meta"
