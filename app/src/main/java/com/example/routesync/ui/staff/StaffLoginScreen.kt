@@ -1,14 +1,19 @@
 package com.example.routesync.ui.staff
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,32 +21,38 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
@@ -57,9 +68,9 @@ fun StaffLoginScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var pinVisible by remember { mutableStateOf(false) }
 
     val roles = StaffRole.entries
-    val selectedTabIndex = roles.indexOf(uiState.selectedRole).coerceAtLeast(0)
 
     fun triggerLogin() {
         viewModel.login { role ->
@@ -75,10 +86,18 @@ fun StaffLoginScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = stringResource(R.string.staff_portal),
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column {
+                        Text(
+                            text = stringResource(R.string.staff_portal),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Authorized fleet & schedule access",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -100,34 +119,73 @@ fun StaffLoginScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
-                roles.forEach { role ->
-                    val label = when (role) {
-                        StaffRole.DRIVER -> stringResource(R.string.staff_role_driver)
-                        StaffRole.BUS_ADMIN -> stringResource(R.string.staff_role_bus_admin)
-                        StaffRole.SUPER_ADMIN -> stringResource(R.string.staff_role_super_admin)
-                    }
-                    Tab(
-                        selected = uiState.selectedRole == role,
-                        onClick = { viewModel.selectRole(role) },
-                        text = {
-                            Text(
-                                text = label,
-                                maxLines = 1,
-                                fontWeight = if (uiState.selectedRole == role) FontWeight.Bold else FontWeight.Normal
-                            )
+            // Segmented Role Pill Selector
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    roles.forEach { role ->
+                        val isSelected = uiState.selectedRole == role
+                        val label = when (role) {
+                            StaffRole.DRIVER -> stringResource(R.string.staff_role_driver)
+                            StaffRole.BUS_ADMIN -> stringResource(R.string.staff_role_bus_admin)
+                            StaffRole.SUPER_ADMIN -> stringResource(R.string.staff_role_super_admin)
                         }
-                    )
+                        Surface(
+                            onClick = { viewModel.selectRole(role) },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            border = if (isSelected) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            } else null,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
+            val roleTitle = when (uiState.selectedRole) {
+                StaffRole.DRIVER -> stringResource(R.string.driver_portal_title)
+                StaffRole.BUS_ADMIN -> stringResource(R.string.bus_admin_portal_title)
+                StaffRole.SUPER_ADMIN -> stringResource(R.string.super_admin_portal_title)
+            }
             val roleDescription = when (uiState.selectedRole) {
-                StaffRole.DRIVER -> "Sign in with your assigned Bus Number and 4-digit PIN to broadcast 90-minute live alerts."
-                StaffRole.BUS_ADMIN -> "Sign in with your Bus Admin Staff ID and PIN to manage route schedules."
-                StaffRole.SUPER_ADMIN -> "Sign in with your Super Admin ID and PIN to manage fleet & tracker IDs."
+                StaffRole.DRIVER -> "Broadcast live 90-minute traffic, breakdown, or roadblock alerts to commuters."
+                StaffRole.BUS_ADMIN -> "Manage route trips, adjust stop-by-stop timings, and publish schedule updates."
+                StaffRole.SUPER_ADMIN -> "Control fleet registry, trackerHashId assignments, and staff access."
             }
             val roleIcon = when (uiState.selectedRole) {
                 StaffRole.DRIVER -> Icons.Default.DirectionsBus
@@ -135,25 +193,48 @@ fun StaffLoginScreen(
                 StaffRole.SUPER_ADMIN -> Icons.Default.Security
             }
 
-            Card(
+            // Role Header Card
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                ),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Icon(
-                        imageVector = roleIcon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = roleDescription,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = roleIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = roleTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = roleDescription,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -163,77 +244,113 @@ fun StaffLoginScreen(
                 StaffRole.SUPER_ADMIN -> stringResource(R.string.staff_label_admin_id)
             }
             val identifierPlaceholder = when (uiState.selectedRole) {
-                StaffRole.DRIVER -> "e.g., KA-19-F-101"
+                StaffRole.DRIVER -> "e.g., KA-19-F-1201"
                 StaffRole.BUS_ADMIN -> "e.g., ADM001"
                 StaffRole.SUPER_ADMIN -> "e.g., SUP001"
             }
 
-            OutlinedTextField(
-                value = uiState.identifierInput,
-                onValueChange = viewModel::onIdentifierChange,
-                label = { Text(identifierLabel) },
-                placeholder = { Text(identifierPlaceholder) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            // Login Form Card
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            OutlinedTextField(
-                value = uiState.pinInput,
-                onValueChange = viewModel::onPinChange,
-                label = { Text(stringResource(R.string.staff_label_pin)) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Default.Lock, contentDescription = null)
-                },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.NumberPassword,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { triggerLogin() }),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            uiState.authError?.let { error ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(14.dp)
-                    )
-                }
-            }
-
-            Button(
-                onClick = { triggerLogin() },
-                enabled = !uiState.isAuthenticating,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(12.dp)
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(16.dp)
             ) {
-                if (uiState.isAuthenticating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = uiState.identifierInput,
+                        onValueChange = viewModel::onIdentifierChange,
+                        label = { Text(identifierLabel) },
+                        placeholder = { Text(identifierPlaceholder) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (uiState.selectedRole == StaffRole.DRIVER) {
+                                    Icons.Default.DirectionsBus
+                                } else {
+                                    Icons.Default.Badge
+                                },
+                                contentDescription = null
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
                     )
-                } else {
-                    Text(
-                        text = stringResource(R.string.staff_login_sign_in),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+
+                    OutlinedTextField(
+                        value = uiState.pinInput,
+                        onValueChange = viewModel::onPinChange,
+                        label = { Text(stringResource(R.string.staff_label_pin)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.Lock, contentDescription = null)
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { pinVisible = !pinVisible }) {
+                                Icon(
+                                    imageVector = if (pinVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = if (pinVisible) "Hide PIN" else "Show PIN"
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        visualTransformation = if (pinVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { triggerLogin() }),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
                     )
+
+                    uiState.authError?.let { error ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = error,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = { triggerLogin() },
+                        enabled = !uiState.isAuthenticating,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (uiState.isAuthenticating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.staff_login_sign_in),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }

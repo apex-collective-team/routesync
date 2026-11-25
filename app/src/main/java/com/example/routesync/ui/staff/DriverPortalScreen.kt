@@ -2,6 +2,7 @@ package com.example.routesync.ui.staff
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,12 +25,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Traffic
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -92,10 +90,18 @@ fun DriverPortalScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = stringResource(R.string.driver_portal_title),
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column {
+                        Text(
+                            text = stringResource(R.string.driver_portal_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = uiState.loggedInStaff?.displayName.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 },
                 actions = {
                     IconButton(
@@ -106,7 +112,7 @@ fun DriverPortalScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Logout"
+                            contentDescription = stringResource(R.string.action_logout)
                         )
                     }
                 },
@@ -123,41 +129,62 @@ fun DriverPortalScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Assigned Bus Card
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                ),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.DirectionsBus,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.DirectionsBus,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = uiState.assignedBus?.displayName ?: "Assigned Bus",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${uiState.assignedBus?.busNumber.orEmpty()} • ${uiState.loggedInStaff?.displayName.orEmpty()}",
+                            text = uiState.assignedBus?.busNumber.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    uiState.assignedBus?.trackerHashId?.let { hash ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = hash,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -169,44 +196,57 @@ fun DriverPortalScreen(
                 val remainingMin = (remainingMs / 60_000L).toInt()
                 val remainingSec = ((remainingMs % 60_000L) / 1000L).toInt()
 
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = StatusDelayed.copy(alpha = 0.12f)
-                    ),
-                    border = BorderStroke(1.dp, StatusDelayed.copy(alpha = 0.5f)),
+                    color = StatusDelayed.copy(alpha = 0.08f),
+                    border = BorderStroke(1.2.dp, StatusDelayed.copy(alpha = 0.45f)),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = StatusDelayed
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.driver_active_alert_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = StatusDelayed
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = StatusDelayed,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = activeAlert.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = StatusDelayed
+                                )
+                            }
+                            Surface(
+                                color = StatusDelayed,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "${remainingMin}m ${remainingSec}s",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
-                        Text(
-                            text = "${activeAlert.label} • Auto-expires in ${remainingMin}m ${remainingSec}s",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
                         OutlinedButton(
                             onClick = { viewModel.clearDriverAlert() },
                             enabled = !uiState.isActionInProgress,
+                            border = BorderStroke(1.dp, StatusDelayed.copy(alpha = 0.5f)),
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(10.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.driver_clear_alert),
@@ -217,11 +257,10 @@ fun DriverPortalScreen(
                     }
                 }
             } else {
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = StatusNextWindow.copy(alpha = 0.10f)
-                    ),
+                    color = StatusNextWindow.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, StatusNextWindow.copy(alpha = 0.3f)),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Row(
@@ -233,13 +272,14 @@ fun DriverPortalScreen(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = StatusNextWindow
+                            tint = StatusNextWindow,
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = stringResource(R.string.driver_no_active_alert),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = StatusNextWindow
                         )
                     }
@@ -248,100 +288,135 @@ fun DriverPortalScreen(
 
             Text(
                 text = "One-Tap 90-Min Emergency Broadcast",
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // 4 Large Tactile One-Tap Alert Buttons
-            DriverAlertActionButton(
-                label = trafficLabel,
-                icon = Icons.Default.Traffic,
-                isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_TRAFFIC_DELAY,
-                enabled = !uiState.isActionInProgress,
-                onClick = {
-                    viewModel.postDriverAlert(ActiveDriverAlert.TYPE_TRAFFIC_DELAY, trafficLabel)
-                }
-            )
+            // 2x2 Tactile Grid of Alert Tiles
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DriverAlertTile(
+                    label = trafficLabel,
+                    icon = Icons.Default.Traffic,
+                    isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_TRAFFIC_DELAY,
+                    enabled = !uiState.isActionInProgress,
+                    onClick = {
+                        viewModel.postDriverAlert(ActiveDriverAlert.TYPE_TRAFFIC_DELAY, trafficLabel)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                DriverAlertTile(
+                    label = breakdownLabel,
+                    icon = Icons.Default.Build,
+                    isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BREAKDOWN,
+                    enabled = !uiState.isActionInProgress,
+                    onClick = {
+                        viewModel.postDriverAlert(ActiveDriverAlert.TYPE_BREAKDOWN, breakdownLabel)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-            DriverAlertActionButton(
-                label = breakdownLabel,
-                icon = Icons.Default.Build,
-                isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BREAKDOWN,
-                enabled = !uiState.isActionInProgress,
-                onClick = {
-                    viewModel.postDriverAlert(ActiveDriverAlert.TYPE_BREAKDOWN, breakdownLabel)
-                }
-            )
-
-            DriverAlertActionButton(
-                label = roadblockLabel,
-                icon = Icons.Default.ReportProblem,
-                isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_ROADBLOCK,
-                enabled = !uiState.isActionInProgress,
-                onClick = {
-                    viewModel.postDriverAlert(ActiveDriverAlert.TYPE_ROADBLOCK, roadblockLabel)
-                }
-            )
-
-            DriverAlertActionButton(
-                label = busFullLabel,
-                icon = Icons.Default.Groups,
-                isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BUS_FULL,
-                enabled = !uiState.isActionInProgress,
-                onClick = {
-                    viewModel.postDriverAlert(ActiveDriverAlert.TYPE_BUS_FULL, busFullLabel)
-                }
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DriverAlertTile(
+                    label = roadblockLabel,
+                    icon = Icons.Default.ReportProblem,
+                    isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_ROADBLOCK,
+                    enabled = !uiState.isActionInProgress,
+                    onClick = {
+                        viewModel.postDriverAlert(ActiveDriverAlert.TYPE_ROADBLOCK, roadblockLabel)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                DriverAlertTile(
+                    label = busFullLabel,
+                    icon = Icons.Default.Groups,
+                    isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BUS_FULL,
+                    enabled = !uiState.isActionInProgress,
+                    onClick = {
+                        viewModel.postDriverAlert(ActiveDriverAlert.TYPE_BUS_FULL, busFullLabel)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun DriverAlertActionButton(
+private fun DriverAlertTile(
     label: String,
     icon: ImageVector,
     isActive: Boolean,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    if (isActive) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = StatusDelayed,
-                contentColor = MaterialTheme.colorScheme.onError
-            ),
+    Surface(
+        onClick = { if (enabled) onClick() },
+        shape = RoundedCornerShape(16.dp),
+        color = if (isActive) StatusDelayed else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (isActive) 1.5.dp else 1.dp,
+            color = if (isActive) StatusDelayed else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = modifier.height(114.dp)
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp),
-            shape = RoundedCornerShape(16.dp)
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = "$label (Active)",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    } else {
-        FilledTonalButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Surface(
+                shape = CircleShape,
+                color = if (isActive) {
+                    MaterialTheme.colorScheme.onError.copy(alpha = 0.2f)
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                },
+                modifier = Modifier.size(38.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (isActive) {
+                            MaterialTheme.colorScheme.onError
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isActive) {
+                        MaterialTheme.colorScheme.onError
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+                Text(
+                    text = if (isActive) "Active (90m)" else "Tap to broadcast",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isActive) {
+                        MaterialTheme.colorScheme.onError.copy(alpha = 0.85f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.example.routesync.ui.staff
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,7 +36,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -136,7 +138,7 @@ fun BusAdminScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ExtendedFloatingActionButton(
                 onClick = {
                     val baseStops = if (uiState.adminRouteStops.isNotEmpty()) {
                         uiState.adminRouteStops.mapIndexed { idx, stop ->
@@ -162,10 +164,10 @@ fun BusAdminScreen(
                         selectedBusId = uiState.buses.firstOrNull()?.busId.orEmpty(),
                         stopTimings = baseStops
                     )
-                }
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.bus_admin_add_trip))
-            }
+                },
+                icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
+                text = { Text(text = stringResource(R.string.bus_admin_add_trip), fontWeight = FontWeight.Bold) }
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
@@ -175,39 +177,44 @@ fun BusAdminScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Route Selector Chips
+            // Route Selector Pills
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(uiState.routes, key = { it.routeId }) { route ->
-                    FilterChip(
-                        selected = route.routeId == uiState.selectedAdminRouteId,
+                    val isSelected = route.routeId == uiState.selectedAdminRouteId
+                    val shortOrigin = route.outboundLabel.substringBefore(" →").trim()
+                    Surface(
                         onClick = { viewModel.selectAdminRoute(route.routeId) },
-                        label = {
-                            Text(
-                                text = "${route.routeCode}: ${route.name}",
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    )
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Text(
+                            text = "${route.routeCode} • $shortOrigin",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        )
+                    }
                 }
             }
 
             // Direction Bar
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                ),
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -223,17 +230,19 @@ fun BusAdminScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    OutlinedButton(
+                    Surface(
                         onClick = { viewModel.swapAdminDirection() },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Icon(
                             imageVector = Icons.Default.SwapVert,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            contentDescription = stringResource(R.string.swap_direction),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(8.dp)
+                                .size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Swap")
                     }
                 }
             }
@@ -255,34 +264,40 @@ fun BusAdminScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 88.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(uiState.adminTrips, key = { it.tripId }) { tripRow ->
-                        Card(
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
+                                    .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.DirectionsBus,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(28.dp)
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.DirectionsBus,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "${tripRow.busDisplayName} (${tripRow.busNumber})",
+                                        text = tripRow.busDisplayName,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -291,44 +306,56 @@ fun BusAdminScreen(
                                         TimeFormatUtils.minutesTo12Hour(it)
                                     } ?: firstTime
                                     Text(
-                                        text = "$firstTime → $lastTime (${tripRow.stopTimes.size} stops)",
+                                        text = "$firstTime → $lastTime • ${tripRow.stopTimes.size} stops",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                IconButton(
-                                    onClick = {
-                                        val timings = tripRow.stopTimes.ifEmpty {
-                                            uiState.adminRouteStops.mapIndexed { idx, stop ->
-                                                AdminStopTiming(
-                                                    stopId = stop.stopId,
-                                                    stopName = stop.name,
-                                                    stopOrder = idx + 1,
-                                                    arrivalMinutes = tripRow.departureMinutes + idx * 5
-                                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Surface(
+                                        onClick = {
+                                            val timings = tripRow.stopTimes.ifEmpty {
+                                                uiState.adminRouteStops.mapIndexed { idx, stop ->
+                                                    AdminStopTiming(
+                                                        stopId = stop.stopId,
+                                                        stopName = stop.name,
+                                                        stopOrder = idx + 1,
+                                                        arrivalMinutes = tripRow.departureMinutes + idx * 5
+                                                    )
+                                                }
                                             }
-                                        }
-                                        editorState = TripEditorState(
-                                            existingTripId = tripRow.tripId,
-                                            selectedBusId = tripRow.busId,
-                                            stopTimings = timings
+                                            editorState = TripEditorState(
+                                                existingTripId = tripRow.tripId,
+                                                selectedBusId = tripRow.busId,
+                                                stopTimings = timings
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = "Edit Trip",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier
+                                                .padding(7.dp)
+                                                .size(18.dp)
                                         )
                                     }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = "Edit Trip",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { tripToDelete = tripRow }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Delete Trip",
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
+                                    Surface(
+                                        onClick = { tripToDelete = tripRow },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Delete Trip",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier
+                                                .padding(7.dp)
+                                                .size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
