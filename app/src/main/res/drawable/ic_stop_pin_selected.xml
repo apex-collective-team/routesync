@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="36"
+    android:viewportHeight="36">
+    <!-- Pin outer droplet pointing to (18, 35) -->
+    <path
+        android:fillColor="#D32F2F"
+        android:pathData="M18,2 C11.92,2 7,6.92 7,13 C7,22 18,35 18,35 C18,35 29,22 29,13 C29,6.92 24.08,2 18,2 Z" />
+    <!-- Inner white circle centered at (18, 13) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,13m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+</vector>

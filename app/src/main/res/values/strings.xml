@@ -24,6 +24,10 @@
     <string name="stops_along_route">Tap a stop to view full bus stand timetable:</string>
     <string name="map_placeholder_title">Corridor Live Map</string>
     <string name="map_placeholder_subtitle">OSMdroid Map Engine ready for Phase 06</string>
+    <string name="map_expand">Expand map</string>
+    <string name="map_collapse">Collapse map</string>
+    <string name="map_recenter">Center map on route</string>
+    <string name="map_stop_content_description">Bus stop: %1$s</string>
     <string name="saved_favourites_label">Saved Favourites:</string>
     <string name="permission_notification_rationale">Notifications are required to receive departure reminders.</string>
     <string name="foundation_banner_title">Offline-First Transit Ready</string>
