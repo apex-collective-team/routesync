@@ -35,9 +35,15 @@ interface StaffDao {
     @Query("SELECT * FROM staff_accounts WHERE isActive = 1")
     fun getAllStaffAccounts(): Flow<List<StaffAccountEntity>>
 
+    @Query("SELECT * FROM staff_accounts ORDER BY role ASC, displayName ASC")
+    suspend fun getAllStaffAccountsSync(): List<StaffAccountEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStaffAccount(account: StaffAccountEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStaffAccounts(accounts: List<StaffAccountEntity>)
+
+    @Query("DELETE FROM staff_accounts WHERE staffId = :staffId")
+    suspend fun deleteStaffAccountById(staffId: String)
 }
