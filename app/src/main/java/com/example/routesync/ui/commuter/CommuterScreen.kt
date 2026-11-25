@@ -70,6 +70,7 @@ import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.ui.commuter.components.BusTripCard
+import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
@@ -291,7 +292,24 @@ fun CommuterScreen(
                     )
                 }
 
-                // --- 3. Next Bus Summary Banner ---
+                // --- 3. Live Driver Emergency Alert Banner (Phase 08) ---
+                val routeBusIds = remember(uiState.trips) {
+                    uiState.trips.map { it.busId }.toSet()
+                }
+                val routeAlerts = remember(uiState.activeAlerts, routeBusIds, uiState.selectedRouteId) {
+                    val nowMs = System.currentTimeMillis()
+                    uiState.activeAlerts.values.filter { alert ->
+                        !alert.isExpired(nowMs) &&
+                            (alert.busId in routeBusIds || alert.routeId == uiState.selectedRouteId)
+                    }
+                }
+                if (routeAlerts.isNotEmpty()) {
+                    item(key = "driver_alert_banner") {
+                        DriverAlertBanner(alerts = routeAlerts)
+                    }
+                }
+
+                // --- 4. Next Bus Summary Banner ---
                 item(key = "summary_banner") {
                     val summary = uiState.nextBusSummary
                     if (summary.isNextBusTomorrow) {
