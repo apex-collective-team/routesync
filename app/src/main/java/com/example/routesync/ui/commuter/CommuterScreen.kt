@@ -5,9 +5,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,12 +29,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -77,6 +76,7 @@ import com.example.routesync.ui.commuter.components.BusTripCard
 import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
+import com.example.routesync.ui.commuter.components.StopChipsBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -176,11 +176,12 @@ fun CommuterScreen(
         }
     }
 
-    // Auto-scroll to the NEXT_WINDOW bus so commuters don't have to scroll past departed morning buses
+    // Auto-scroll to NEXT_WINDOW when morning trips have already departed (>= 1)
+    // RouteControlBar stays pinned above the LazyColumn so it never gets clipped.
     LaunchedEffect(uiState.selectedRouteId, uiState.selectedDirection, uiState.trips) {
         val nextWindowIndex = uiState.trips.indexOfFirst { it.status == BusStatus.NEXT_WINDOW }
         if (nextWindowIndex > 0) {
-            listState.animateScrollToItem(nextWindowIndex)
+            listState.animateScrollToItem(nextWindowIndex + 2)
         }
     }
 
@@ -319,7 +320,22 @@ fun CommuterScreen(
                             .height(totalHeight * animatedHeightFraction)
                     )
 
-                    // --- 2. Commuter Controls & Bus Trips List ---
+                    // --- 2. Pinned Route Controls (Always visible below collapsed map) ---
+                    AnimatedVisibility(visible = !isMapExpanded) {
+                        RouteControlBar(
+                            routes = uiState.routes,
+                            savedFavourites = uiState.savedFavourites,
+                            selectedRouteId = uiState.selectedRouteId,
+                            selectedDirection = uiState.selectedDirection,
+                            isFavourite = uiState.isFavourite,
+                            onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
+                            onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
+                            onSwapDirection = { viewModel.swapDirection() },
+                            onToggleFavourite = { viewModel.toggleFavourite() }
+                        )
+                    }
+
+                    // --- 3. Scrollable Stop Chips, Alerts & Bus Trips List ---
                     val routeBusIds = remember(uiState.trips) {
                         uiState.trips.map { it.busId }.toSet()
                     }
@@ -336,70 +352,60 @@ fun CommuterScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        // --- 2. Route Control Bar (Favourites, Chips, Direction Swap ⇅, Stop Chips) ---
-                        item(key = "route_control_bar") {
-                    RouteControlBar(
-                        routes = uiState.routes,
-                        savedFavourites = uiState.savedFavourites,
-                        selectedRouteId = uiState.selectedRouteId,
-                        selectedDirection = uiState.selectedDirection,
-                        stops = uiState.stops,
-                        selectedStopId = uiState.selectedStopId,
-                        isFavourite = uiState.isFavourite,
-                        onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
-                        onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
-                        onSwapDirection = { viewModel.swapDirection() },
-                        onToggleFavourite = { viewModel.toggleFavourite() },
-                        onStopTimetableClick = { stop -> viewModel.openStopTimetable(stop) }
-                    )
-                }
+                        item(key = "stop_chips_bar") {
+                            StopChipsBar(
+                                stops = uiState.stops,
+                                selectedStopId = uiState.selectedStopId,
+                                onStopTimetableClick = { stop -> viewModel.openStopTimetable(stop) }
+                            )
+                        }
 
-                // --- 3. Live Driver Emergency Alert Banner (Phase 08) ---
-                if (routeAlerts.isNotEmpty()) {
-                    item(key = "driver_alert_banner") {
-                        DriverAlertBanner(alerts = routeAlerts)
-                    }
-                }
-
-                // --- 4. Next Bus Summary Banner ---
-                item(key = "summary_banner") {
-                    val summary = uiState.nextBusSummary
-                    if (summary.isNextBusTomorrow) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                            ),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Schedule,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.padding(end = 12.dp)
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.all_departed_banner,
-                                        summary.tomorrowFirstTripTimeFormatted ?: "06:00 AM"
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                        // --- Live Driver Emergency Alert Banner ---
+                        if (routeAlerts.isNotEmpty()) {
+                            item(key = "driver_alert_banner") {
+                                DriverAlertBanner(alerts = routeAlerts)
                             }
                         }
-                    }
-                }
+
+                        // --- Next Bus Summary Banner ---
+                        item(key = "summary_banner") {
+                            val summary = uiState.nextBusSummary
+                            if (summary.isNextBusTomorrow) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Schedule,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(end = 10.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.all_departed_banner,
+                                                summary.tomorrowFirstTripTimeFormatted ?: "06:00 AM"
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
                 // --- 4. Bus Trips List ---
                 if (uiState.trips.isEmpty()) {

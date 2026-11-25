@@ -5,19 +5,34 @@ import androidx.compose.ui.graphics.Color
 // Primary Transit Brand Palette
 val TransitBluePrimary = Color(0xFF0F52BA)
 val TransitBlueDark = Color(0xFF0A3A82)
-val TransitBlueLight = Color(0xFFE3EDFA)
+val TransitBlueLight = Color(0xFFE6EFFC)
 
 val TransitNavy = Color(0xFF1B2A47)
-val TransitAccent = Color(0xFF00A896)
+val TransitAccent = Color(0xFF00897B)
+val TransitAccentLight = Color(0xFFE0F2F1)
 
-val SurfaceLight = Color(0xFFF8F9FA)
-val SurfaceDark = Color(0xFF121417)
+// Neutral Slate Surfaces (Eliminates default M3 purple/lavender baseline)
+val SurfaceLight = Color(0xFFFFFFFF)
+val BackgroundLight = Color(0xFFF4F7FB)
+val SurfaceVariantLight = Color(0xFFE9EFF6)
+val OnSurfaceLight = Color(0xFF0F172A)
+val OnSurfaceVariantLight = Color(0xFF475569)
+val OutlineLight = Color(0xFFCBD5E1)
+val OutlineVariantLight = Color(0xFFE2E8F0)
+
+val SurfaceDark = Color(0xFF131C2E)
+val BackgroundDark = Color(0xFF0B1120)
+val SurfaceVariantDark = Color(0xFF1E293B)
+val OnSurfaceDark = Color(0xFFF1F5F9)
+val OnSurfaceVariantDark = Color(0xFF94A3B8)
+val OutlineDark = Color(0xFF334155)
+val OutlineVariantDark = Color(0xFF1E293B)
 
 // Status Pill Semantic Colors (Law 3: Centralized status colors)
-val StatusDeparted = Color(0xFF757575)       // Neutral grey
-val StatusNextWindow = Color(0xFF2E7D32)     // Forest green
-val StatusUpcoming = Color(0xFF1565C0)       // Transit blue
-val StatusDelayed = Color(0xFFC62828)        // Crimson / Amber warning
+val StatusDeparted = Color(0xFF64748B)       // Slate grey
+val StatusNextWindow = Color(0xFF15803D)     // Crisp emerald green
+val StatusUpcoming = Color(0xFF1D4ED8)       // Transit royal blue
+val StatusDelayed = Color(0xFFDC2626)        // High-contrast crimson
 
 // Baseline Theme Compatibility
 val Purple80 = Color(0xFFD0BCFF)

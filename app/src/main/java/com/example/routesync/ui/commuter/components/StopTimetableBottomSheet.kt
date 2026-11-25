@@ -1,5 +1,6 @@
 package com.example.routesync.ui.commuter.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -143,9 +144,17 @@ fun StopTimetableBottomSheet(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (item.status == BusStatus.NEXT_WINDOW) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    MaterialTheme.colorScheme.surface
+                                }
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (item.status == BusStatus.NEXT_WINDOW) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
                                 }
                             ),
                             shape = RoundedCornerShape(12.dp)
