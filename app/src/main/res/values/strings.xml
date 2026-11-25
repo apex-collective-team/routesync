@@ -40,4 +40,22 @@
     <string name="stat_stops">Stops</string>
     <string name="stat_buses">Buses</string>
     <string name="stat_trips">Trips</string>
+    <string name="driver_alert_banner_title">Live Driver Alert</string>
+    <string name="driver_alert_expires_in">%1$dm left</string>
+    <string name="staff_login_sign_in">Sign In</string>
+    <string name="staff_role_driver">Driver</string>
+    <string name="staff_role_bus_admin">Bus Admin</string>
+    <string name="staff_role_super_admin">Super Admin</string>
+    <string name="staff_label_bus_number">Bus Number</string>
+    <string name="staff_label_staff_id">Staff ID</string>
+    <string name="staff_label_admin_id">Admin ID</string>
+    <string name="staff_label_pin">4-Digit PIN</string>
+    <string name="driver_portal_title">Driver Portal</string>
+    <string name="driver_alert_traffic">Traffic Delay</string>
+    <string name="driver_alert_breakdown">Breakdown</string>
+    <string name="driver_alert_roadblock">Roadblock</string>
+    <string name="driver_alert_bus_full">Bus Full</string>
+    <string name="driver_clear_alert">Clear Active Alert</string>
+    <string name="driver_no_active_alert">No active alert — Bus running normally</string>
+    <string name="driver_active_alert_title">Active Emergency Alert</string>
 </resources>

@@ -2,8 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-    // Enable in Phase 08 after adding app/google-services.json
-    // alias(libs.plugins.google.services)
+    // Enabled in Phase 08 after adding app/google-services.json
+    alias(libs.plugins.google.services)
 }
 
 android {

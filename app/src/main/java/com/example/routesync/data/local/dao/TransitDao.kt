@@ -76,6 +76,15 @@ interface TransitDao {
     @Query("SELECT * FROM buses WHERE busId = :busId LIMIT 1")
     fun getBusById(busId: String): Flow<BusEntity?>
 
+    @Query("SELECT * FROM buses WHERE busId = :busId LIMIT 1")
+    suspend fun getBusByIdSync(busId: String): BusEntity?
+
+    @Query("SELECT * FROM buses WHERE LOWER(busNumber) = LOWER(:busNumber) LIMIT 1")
+    suspend fun getBusByNumberSync(busNumber: String): BusEntity?
+
+    @Query("SELECT routeId FROM trips WHERE busId = :busId AND isActive = 1 LIMIT 1")
+    suspend fun getPrimaryRouteIdForBusSync(busId: String): String?
+
     @Query("SELECT COUNT(*) FROM buses")
     fun getBusCountFlow(): Flow<Int>
 

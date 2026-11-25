@@ -46,3 +46,6 @@ captures/
 # Secrets & environment
 *.secret
 secrets.properties
+google-services.json
+app/google-services.json
+

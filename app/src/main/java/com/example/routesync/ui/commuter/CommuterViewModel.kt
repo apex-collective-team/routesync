@@ -45,9 +45,20 @@ class CommuterViewModel(
     private val _clockSeconds = MutableStateFlow(TimeFormatUtils.toSecondsFromMidnight(LocalTime.now()))
 
     init {
-        // Ensure initial database seeding runs if empty
+        // Ensure initial database seeding runs if empty, then silently check Firestore schedule_version
         viewModelScope.launch {
             transitRepository.seedDatabaseIfEmpty()
+            transitRepository.syncScheduleIfNeeded()
+        }
+
+        // Observe live 90-minute auto-expiring driver alerts from Firestore
+        viewModelScope.launch {
+            transitRepository.observeActiveDriverAlerts().collect { alerts ->
+                val nowMs = System.currentTimeMillis()
+                _activeAlerts.value = alerts
+                    .filter { !it.isExpired(nowMs) }
+                    .associateBy { it.busId }
+            }
         }
 
         // 15-second background clock ticker keeps arrival windows and status pills up-to-date while app is open
@@ -55,6 +66,11 @@ class CommuterViewModel(
             while (true) {
                 delay(15_000L)
                 _clockSeconds.value = TimeFormatUtils.toSecondsFromMidnight(LocalTime.now())
+                val nowMs = System.currentTimeMillis()
+                val current = _activeAlerts.value
+                if (current.values.any { it.isExpired(nowMs) }) {
+                    _activeAlerts.value = current.filterValues { !it.isExpired(nowMs) }
+                }
             }
         }
 
@@ -208,12 +224,16 @@ class CommuterViewModel(
                 transitRepository.getStopsForRoute(inputs.routeId, inputs.direction),
                 transitRepository.getTripCalculationInputs(inputs.routeId, inputs.direction, inputs.stopId),
                 transitRepository.isFavourite(inputs.routeId, inputs.direction),
-                timetableFlow
-            ) { stops, tripInputs, isFav, timetableItems ->
+                timetableFlow,
+                _activeAlerts
+            ) { stops, tripInputs, isFav, timetableItems, activeAlerts ->
+                val nowMs = System.currentTimeMillis()
+                val unexpiredAlerts = activeAlerts.filterValues { !it.isExpired(nowMs) }
+
                 val calcResult = ArrivalWindowCalculator.calculate(
                     trips = tripInputs,
                     nowSeconds = inputs.nowSeconds,
-                    activeAlerts = _activeAlerts.value
+                    activeAlerts = unexpiredAlerts
                 )
 
                 val trackedTrip = inputs.trackedId?.let { trackedId ->
@@ -250,7 +270,7 @@ class CommuterViewModel(
                     isFavourite = isFav,
                     trackedTripId = inputs.trackedId,
                     trackedBus = trackedBusUi,
-                    activeAlerts = _activeAlerts.value,
+                    activeAlerts = unexpiredAlerts,
                     timetableStop = inputs.timetableStop,
                     timetableRows = timetableItems,
                     isTimetableLoading = false

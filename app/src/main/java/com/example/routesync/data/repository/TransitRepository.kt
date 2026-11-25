@@ -11,7 +11,9 @@ import com.example.routesync.data.local.entity.RouteEntity
 import com.example.routesync.data.local.entity.StaffAccountEntity
 import com.example.routesync.data.local.entity.StopEntity
 import com.example.routesync.data.prefs.AppPreferences
+import com.example.routesync.data.remote.FirestoreSyncManager
 import com.example.routesync.domain.engine.TripCalculationInput
+import com.example.routesync.domain.model.ActiveDriverAlert
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableRow
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +25,8 @@ class TransitRepository(
     private val userPrefsDao: UserPrefsDao,
     private val staffDao: StaffDao,
     private val appPreferences: AppPreferences,
-    private val seedDataLoader: SeedDataLoader
+    private val seedDataLoader: SeedDataLoader,
+    private val firestoreSyncManager: FirestoreSyncManager
 ) {
     // --- Routes ---
     fun getAllRoutes(): Flow<List<RouteEntity>> = transitDao.getAllRoutes()
@@ -49,6 +52,11 @@ class TransitRepository(
 
     // --- Buses ---
     fun getAllBuses(): Flow<List<BusEntity>> = transitDao.getAllBuses()
+
+    suspend fun getBusByIdSync(busId: String): BusEntity? = transitDao.getBusByIdSync(busId)
+
+    suspend fun getPrimaryRouteIdForBusSync(busId: String): String? =
+        transitDao.getPrimaryRouteIdForBusSync(busId)
 
     // --- Trips with details for ArrivalWindowCalculator ---
     fun getTripCalculationInputs(
@@ -146,6 +154,27 @@ class TransitRepository(
 
     fun getDriverAccount(busNumber: String, pin: String): Flow<StaffAccountEntity?> =
         staffDao.getDriverByBusNumber(busNumber, pin)
+
+    suspend fun authenticateDriver(busNumber: String, pin: String): StaffAccountEntity? =
+        firestoreSyncManager.authenticateDriver(busNumber, pin)
+
+    suspend fun authenticateStaff(
+        staffId: String,
+        pin: String,
+        expectedRole: String
+    ): StaffAccountEntity? = firestoreSyncManager.authenticateStaff(staffId, pin, expectedRole)
+
+    // --- Remote Sync & Live Driver Alerts ---
+    suspend fun syncScheduleIfNeeded(): Boolean = firestoreSyncManager.syncIfNeeded()
+
+    fun observeActiveDriverAlerts(): Flow<List<ActiveDriverAlert>> =
+        firestoreSyncManager.observeActiveDriverAlerts()
+
+    suspend fun postDriverAlert(alert: ActiveDriverAlert): Result<Unit> =
+        firestoreSyncManager.postDriverAlert(alert)
+
+    suspend fun clearDriverAlert(busId: String): Result<Unit> =
+        firestoreSyncManager.clearDriverAlert(busId)
 
     // --- Preferences ---
     val scheduleVersion: Flow<Long> = appPreferences.scheduleVersion

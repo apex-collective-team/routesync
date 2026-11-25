@@ -7,6 +7,7 @@ import com.example.routesync.data.local.dao.StaffDao
 import com.example.routesync.data.local.dao.TransitDao
 import com.example.routesync.data.local.dao.UserPrefsDao
 import com.example.routesync.data.prefs.AppPreferences
+import com.example.routesync.data.remote.FirestoreSyncManager
 import com.example.routesync.data.repository.TransitRepository
 import com.example.routesync.domain.alarm.ReminderScheduler
 
@@ -44,13 +45,22 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val firestoreSyncManager: FirestoreSyncManager by lazy {
+        FirestoreSyncManager(
+            transitDao = transitDao,
+            staffDao = staffDao,
+            appPreferences = appPreferences
+        )
+    }
+
     val transitRepository: TransitRepository by lazy {
         TransitRepository(
             transitDao = transitDao,
             userPrefsDao = userPrefsDao,
             staffDao = staffDao,
             appPreferences = appPreferences,
-            seedDataLoader = seedDataLoader
+            seedDataLoader = seedDataLoader,
+            firestoreSyncManager = firestoreSyncManager
         )
     }
 
