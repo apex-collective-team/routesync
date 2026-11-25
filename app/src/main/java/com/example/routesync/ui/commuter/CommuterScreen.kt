@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SupervisorAccount
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -206,6 +207,25 @@ fun CommuterScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                val updated = viewModel.syncScheduleNow()
+                                val msg = if (updated) {
+                                    context.getString(R.string.schedule_sync_updated)
+                                } else {
+                                    context.getString(R.string.schedule_sync_up_to_date)
+                                }
+                                snackbarHostState.showSnackbar(msg)
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Sync,
+                            contentDescription = stringResource(R.string.action_sync_schedule),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     IconButton(
                         onClick = onStaffPortalClick
                     ) {

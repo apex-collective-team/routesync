@@ -10,9 +10,11 @@ import androidx.navigation.compose.rememberNavController
 import com.example.routesync.RouteSyncApplication
 import com.example.routesync.ui.commuter.CommuterScreen
 import com.example.routesync.ui.commuter.CommuterViewModel
+import com.example.routesync.ui.staff.BusAdminScreen
 import com.example.routesync.ui.staff.DriverPortalScreen
 import com.example.routesync.ui.staff.StaffLoginScreen
 import com.example.routesync.ui.staff.StaffViewModel
+import com.example.routesync.ui.staff.SuperAdminScreen
 
 object NavDestinations {
     const val COMMUTER = "commuter"
@@ -62,12 +64,40 @@ fun AppNavGraph(
                     navController.navigate(NavDestinations.DRIVER) {
                         popUpTo(NavDestinations.STAFF_LOGIN) { inclusive = true }
                     }
+                },
+                onBusAdminAuthenticated = {
+                    navController.navigate(NavDestinations.BUS_ADMIN) {
+                        popUpTo(NavDestinations.STAFF_LOGIN) { inclusive = true }
+                    }
+                },
+                onSuperAdminAuthenticated = {
+                    navController.navigate(NavDestinations.SUPER_ADMIN) {
+                        popUpTo(NavDestinations.STAFF_LOGIN) { inclusive = true }
+                    }
                 }
             )
         }
 
         composable(NavDestinations.DRIVER) {
             DriverPortalScreen(
+                viewModel = staffViewModel,
+                onLogout = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(NavDestinations.BUS_ADMIN) {
+            BusAdminScreen(
+                viewModel = staffViewModel,
+                onLogout = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(NavDestinations.SUPER_ADMIN) {
+            SuperAdminScreen(
                 viewModel = staffViewModel,
                 onLogout = {
                     navController.popBackStack()

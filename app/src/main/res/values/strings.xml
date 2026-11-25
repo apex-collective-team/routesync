@@ -58,4 +58,19 @@
     <string name="driver_clear_alert">Clear Active Alert</string>
     <string name="driver_no_active_alert">No active alert — Bus running normally</string>
     <string name="driver_active_alert_title">Active Emergency Alert</string>
+    <string name="action_sync_schedule">Sync Schedule</string>
+    <string name="schedule_sync_updated">Schedule updated from cloud</string>
+    <string name="schedule_sync_up_to_date">Schedule is already up to date</string>
+    <string name="action_logout">Logout</string>
+    <string name="bus_admin_portal_title">Bus Admin Portal</string>
+    <string name="bus_admin_add_trip">Add New Trip</string>
+    <string name="bus_admin_edit_trip">Edit Trip Timings</string>
+    <string name="bus_admin_save_publish">Save &amp; Publish</string>
+    <string name="super_admin_portal_title">Super Admin Portal</string>
+    <string name="super_admin_tab_fleet">Fleet</string>
+    <string name="super_admin_tab_staff">Staff</string>
+    <string name="super_admin_tab_corridors">Corridors</string>
+    <string name="super_admin_register_bus">Register Bus</string>
+    <string name="super_admin_add_staff">Add Staff Account</string>
+    <string name="super_admin_sync_seed_cloud">Sync Local Seed to Cloud</string>
 </resources>

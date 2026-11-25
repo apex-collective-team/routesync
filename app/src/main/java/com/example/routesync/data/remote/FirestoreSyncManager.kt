@@ -3,13 +3,18 @@ package com.example.routesync.data.remote
 import android.util.Log
 import com.example.routesync.data.local.dao.StaffDao
 import com.example.routesync.data.local.dao.TransitDao
+import com.example.routesync.data.local.entity.BusEntity
 import com.example.routesync.data.local.entity.StaffAccountEntity
+import com.example.routesync.data.local.entity.StopTimeEntity
+import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.data.prefs.AppPreferences
 import com.example.routesync.domain.model.ActiveDriverAlert
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -22,9 +27,19 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
+ * Outcome of an admin catalog or fleet mutation (saved locally to Room and optionally synced to Firestore).
+ */
+data class AdminSyncOutcome(
+    val localSaved: Boolean,
+    val cloudSynced: Boolean,
+    val newVersion: Long? = null,
+    val message: String
+)
+
+/**
  * Offline-tolerant Firebase Firestore sync manager.
  * Performs lightweight startup version checks, streams 90-min auto-expiring driver alerts,
- * and handles staff authentication with automatic Room fallback.
+ * handles staff authentication with automatic Room fallback, and publishes Admin mutations.
  */
 class FirestoreSyncManager(
     private val transitDao: TransitDao,
@@ -39,12 +54,12 @@ class FirestoreSyncManager(
 
     /**
      * Checks `meta/schedule_meta.scheduleVersion` (1 tiny read).
-     * Only downloads catalog collections if remoteVersion > localDataStoreVersion.
+     * Only downloads catalog collections if `force` is true or `remoteVersion > localDataStoreVersion`.
      * Preserves local Favourites and Reminders via TransitDao.replaceTransitCatalog.
      */
-    suspend fun syncIfNeeded(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun syncIfNeeded(force: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         val db = firestore ?: return@withContext false
-        runCatching {
+        try {
             val localVersion = appPreferences.scheduleVersion.first()
             val metaSnap = withTimeoutOrNull(SYNC_TIMEOUT_MS) {
                 db.collection(COL_META).document(DOC_SCHEDULE_META).get().awaitResult()
@@ -53,7 +68,7 @@ class FirestoreSyncManager(
             if (!metaSnap.exists()) return@withContext false
 
             val meta = metaSnap.toObject(ScheduleMetaDto::class.java) ?: return@withContext false
-            if (meta.scheduleVersion <= localVersion) {
+            if (!force && meta.scheduleVersion <= localVersion) {
                 return@withContext false
             }
 
@@ -115,9 +130,12 @@ class FirestoreSyncManager(
             } else {
                 false
             }
-        }.onFailure { e ->
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             Log.w(TAG, "Schedule sync skipped (offline or unavailable): ${e.message}")
-        }.getOrDefault(false)
+            false
+        }
     }
 
     /**
@@ -281,6 +299,316 @@ class FirestoreSyncManager(
             ?.takeIf { it.role == expectedRole }
     }
 
+    /**
+     * One-tap Super Admin utility: uploads current local Room catalog & staff accounts
+     * to Firestore in chunked batches and ensures `meta/schedule_meta` exists.
+     */
+    suspend fun syncLocalSeedToCloud(updatedBy: String): Result<Long> = withContext(Dispatchers.IO) {
+        val db = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore unavailable"))
+        try {
+            val routes = transitDao.getAllRoutesSync()
+            val stops = transitDao.getAllStopsSync()
+            val buses = transitDao.getAllBusesSync()
+            val trips = transitDao.getAllTripsSync()
+            val allStopTimes = transitDao.getAllStopTimesSync().groupBy { it.tripId }
+            val staffAccounts = staffDao.getAllStaffAccountsSync()
+
+            val operations = buildList<Pair<DocumentReference, Any>> {
+                routes.forEach { add(db.collection(COL_ROUTES).document(it.routeId) to RouteDto.fromEntity(it)) }
+                stops.forEach { add(db.collection(COL_STOPS).document(it.stopId) to StopDto.fromEntity(it)) }
+                buses.forEach { add(db.collection(COL_BUSES).document(it.busId) to BusDto.fromEntity(it)) }
+                trips.forEach { trip ->
+                    val tripStops = allStopTimes[trip.tripId].orEmpty()
+                    add(db.collection(COL_TRIPS).document(trip.tripId) to TripDto.fromEntity(trip, tripStops))
+                }
+                staffAccounts.forEach {
+                    add(db.collection(COL_STAFF_ACCOUNTS).document(it.staffId) to StaffAccountDto.fromEntity(it))
+                }
+            }
+
+            operations.chunked(BATCH_CHUNK_SIZE).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { (ref, payload) -> batch.set(ref, payload) }
+                withTimeoutOrNull(CLOUD_SEED_TIMEOUT_MS) {
+                    batch.commit().awaitResult()
+                    true
+                } ?: throw IllegalStateException("Timed out uploading catalog to Firestore.")
+            }
+
+            val currentRemote = withTimeoutOrNull(AUTH_TIMEOUT_MS) {
+                db.collection(COL_META).document(DOC_SCHEDULE_META).get().awaitResult()
+            }?.toObject(ScheduleMetaDto::class.java)?.scheduleVersion ?: 0L
+            val localVersion = appPreferences.scheduleVersion.first()
+            val targetVersion = maxOf(1L, localVersion, currentRemote)
+
+            val metaDto = ScheduleMetaDto(
+                scheduleVersion = targetVersion,
+                updatedAtMs = System.currentTimeMillis(),
+                updatedBy = updatedBy
+            )
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                db.collection(COL_META).document(DOC_SCHEDULE_META).set(metaDto).awaitResult()
+                true
+            } ?: throw IllegalStateException("Timed out writing schedule_meta.")
+
+            appPreferences.setScheduleVersion(targetVersion)
+            Result.success(targetVersion)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to sync local seed to cloud", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Bus Admin: Saves or updates a trip and its stop-by-stop timings locally first,
+     * then publishes to Firestore and bumps `meta/schedule_meta.scheduleVersion` by +1.
+     */
+    suspend fun saveTripWithStopTimes(
+        trip: TripEntity,
+        stopTimes: List<StopTimeEntity>,
+        updatedBy: String
+    ): AdminSyncOutcome = withContext(Dispatchers.IO) {
+        transitDao.upsertTripWithStopTimes(trip, stopTimes)
+
+        val db = firestore ?: return@withContext AdminSyncOutcome(
+            localSaved = true,
+            cloudSynced = false,
+            message = "Saved locally (Firestore unavailable)."
+        )
+
+        try {
+            val dto = TripDto.fromEntity(trip, stopTimes)
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                db.collection(COL_TRIPS).document(trip.tripId).set(dto).awaitResult()
+                true
+            } ?: throw IllegalStateException("Timed out publishing trip to Firestore.")
+
+            val newVersion = bumpScheduleVersion(db, updatedBy)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = true,
+                newVersion = newVersion,
+                message = "Published to cloud (v$newVersion)."
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Trip saved locally but cloud publish failed", e)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = false,
+                message = "Saved locally. Cloud sync pending: ${e.message}"
+            )
+        }
+    }
+
+    /**
+     * Bus Admin: Deletes a trip locally and in Firestore, bumping `scheduleVersion` by +1.
+     */
+    suspend fun deleteTrip(tripId: String, updatedBy: String): AdminSyncOutcome = withContext(Dispatchers.IO) {
+        transitDao.deleteTripById(tripId)
+
+        val db = firestore ?: return@withContext AdminSyncOutcome(
+            localSaved = true,
+            cloudSynced = false,
+            message = "Deleted locally (Firestore unavailable)."
+        )
+
+        try {
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                db.collection(COL_TRIPS).document(tripId).delete().awaitResult()
+                true
+            } ?: throw IllegalStateException("Timed out deleting trip from Firestore.")
+
+            val newVersion = bumpScheduleVersion(db, updatedBy)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = true,
+                newVersion = newVersion,
+                message = "Deleted & published (v$newVersion)."
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Trip deleted locally but cloud delete failed", e)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = false,
+                message = "Deleted locally. Cloud sync pending: ${e.message}"
+            )
+        }
+    }
+
+    /**
+     * Super Admin: Registers or updates a bus (including `trackerHashId`) locally and in Firestore,
+     * bumping `scheduleVersion` so commuters & Bus Admins receive fleet updates.
+     */
+    suspend fun saveBus(bus: BusEntity, updatedBy: String): AdminSyncOutcome = withContext(Dispatchers.IO) {
+        transitDao.insertBus(bus)
+
+        val db = firestore ?: return@withContext AdminSyncOutcome(
+            localSaved = true,
+            cloudSynced = false,
+            message = "Bus saved locally (Firestore unavailable)."
+        )
+
+        try {
+            val dto = BusDto.fromEntity(bus)
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                db.collection(COL_BUSES).document(bus.busId).set(dto).awaitResult()
+                true
+            } ?: throw IllegalStateException("Timed out saving bus to Firestore.")
+
+            val newVersion = bumpScheduleVersion(db, updatedBy)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = true,
+                newVersion = newVersion,
+                message = "Bus synced to cloud (v$newVersion)."
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Bus saved locally but cloud sync failed", e)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = false,
+                message = "Bus saved locally. Cloud sync pending: ${e.message}"
+            )
+        }
+    }
+
+    /**
+     * Super Admin: Deletes a bus locally and in Firestore, bumping `scheduleVersion`.
+     */
+    suspend fun deleteBus(busId: String, updatedBy: String): AdminSyncOutcome = withContext(Dispatchers.IO) {
+        transitDao.deleteBusById(busId)
+
+        val db = firestore ?: return@withContext AdminSyncOutcome(
+            localSaved = true,
+            cloudSynced = false,
+            message = "Bus removed locally (Firestore unavailable)."
+        )
+
+        try {
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                db.collection(COL_BUSES).document(busId).delete().awaitResult()
+                true
+            } ?: throw IllegalStateException("Timed out deleting bus from Firestore.")
+
+            val newVersion = bumpScheduleVersion(db, updatedBy)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = true,
+                newVersion = newVersion,
+                message = "Bus removed & synced (v$newVersion)."
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Bus removed locally but cloud sync failed", e)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = false,
+                message = "Bus removed locally. Cloud sync pending: ${e.message}"
+            )
+        }
+    }
+
+    /**
+     * Super Admin: Creates or updates a Driver / Bus Admin account locally and in Firestore.
+     */
+    suspend fun saveStaffAccount(account: StaffAccountEntity): AdminSyncOutcome = withContext(Dispatchers.IO) {
+        staffDao.insertStaffAccount(account)
+
+        val db = firestore ?: return@withContext AdminSyncOutcome(
+            localSaved = true,
+            cloudSynced = false,
+            message = "Account saved locally (Firestore unavailable)."
+        )
+
+        try {
+            val dto = StaffAccountDto.fromEntity(account)
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                db.collection(COL_STAFF_ACCOUNTS).document(account.staffId).set(dto).awaitResult()
+                true
+            } ?: throw IllegalStateException("Timed out saving staff account to Firestore.")
+
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = true,
+                message = "Staff account synced to cloud."
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Staff saved locally but cloud sync failed", e)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = false,
+                message = "Account saved locally. Cloud sync pending: ${e.message}"
+            )
+        }
+    }
+
+    /**
+     * Super Admin: Deletes a Driver / Bus Admin account locally and in Firestore.
+     */
+    suspend fun deleteStaffAccount(staffId: String): AdminSyncOutcome = withContext(Dispatchers.IO) {
+        staffDao.deleteStaffAccountById(staffId)
+
+        val db = firestore ?: return@withContext AdminSyncOutcome(
+            localSaved = true,
+            cloudSynced = false,
+            message = "Account deleted locally (Firestore unavailable)."
+        )
+
+        try {
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                db.collection(COL_STAFF_ACCOUNTS).document(staffId).delete().awaitResult()
+                true
+            } ?: throw IllegalStateException("Timed out deleting staff account from Firestore.")
+
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = true,
+                message = "Staff account removed from cloud."
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Staff deleted locally but cloud delete failed", e)
+            AdminSyncOutcome(
+                localSaved = true,
+                cloudSynced = false,
+                message = "Account removed locally. Cloud sync pending: ${e.message}"
+            )
+        }
+    }
+
+    private suspend fun bumpScheduleVersion(db: FirebaseFirestore, updatedBy: String): Long {
+        val currentRemote = withTimeoutOrNull(AUTH_TIMEOUT_MS) {
+            db.collection(COL_META).document(DOC_SCHEDULE_META).get().awaitResult()
+        }?.toObject(ScheduleMetaDto::class.java)?.scheduleVersion ?: 0L
+        val localVersion = appPreferences.scheduleVersion.first()
+        val nextVersion = maxOf(currentRemote, localVersion) + 1L
+
+        val metaDto = ScheduleMetaDto(
+            scheduleVersion = nextVersion,
+            updatedAtMs = System.currentTimeMillis(),
+            updatedBy = updatedBy
+        )
+        withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+            db.collection(COL_META).document(DOC_SCHEDULE_META).set(metaDto).awaitResult()
+            true
+        } ?: throw IllegalStateException("Timed out bumping schedule_version.")
+
+        appPreferences.setScheduleVersion(nextVersion)
+        return nextVersion
+    }
+
     private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
         addOnSuccessListener { result ->
             if (cont.isActive) cont.resume(result)
@@ -296,8 +624,10 @@ class FirestoreSyncManager(
     companion object {
         private const val TAG = "RouteSync"
         private const val SYNC_TIMEOUT_MS = 12_000L
+        private const val CLOUD_SEED_TIMEOUT_MS = 25_000L
         private const val AUTH_TIMEOUT_MS = 8_000L
         private const val WRITE_TIMEOUT_MS = 15_000L
+        private const val BATCH_CHUNK_SIZE = 400
 
         const val COL_META = "meta"
         const val DOC_SCHEDULE_META = "schedule_meta"

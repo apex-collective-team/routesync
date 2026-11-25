@@ -3,6 +3,7 @@ package com.example.routesync.data.repository
 import com.example.routesync.data.local.SeedDataLoader
 import com.example.routesync.data.local.dao.StaffDao
 import com.example.routesync.data.local.dao.TransitDao
+import com.example.routesync.data.local.dao.TripWithBusAndRoute
 import com.example.routesync.data.local.dao.UserPrefsDao
 import com.example.routesync.data.local.entity.BusEntity
 import com.example.routesync.data.local.entity.FavouriteEntity
@@ -10,7 +11,10 @@ import com.example.routesync.data.local.entity.ReminderEntity
 import com.example.routesync.data.local.entity.RouteEntity
 import com.example.routesync.data.local.entity.StaffAccountEntity
 import com.example.routesync.data.local.entity.StopEntity
+import com.example.routesync.data.local.entity.StopTimeEntity
+import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.data.prefs.AppPreferences
+import com.example.routesync.data.remote.AdminSyncOutcome
 import com.example.routesync.data.remote.FirestoreSyncManager
 import com.example.routesync.domain.engine.TripCalculationInput
 import com.example.routesync.domain.model.ActiveDriverAlert
@@ -149,6 +153,8 @@ class TransitRepository(
         userPrefsDao.deleteReminderByTripAndStop(tripId, stopId)
 
     // --- Staff Accounts ---
+    fun getAllStaffAccounts(): Flow<List<StaffAccountEntity>> = staffDao.getAllStaffAccounts()
+
     fun getStaffAccount(staffId: String, pin: String): Flow<StaffAccountEntity?> =
         staffDao.getStaffAccount(staffId, pin)
 
@@ -164,8 +170,16 @@ class TransitRepository(
         expectedRole: String
     ): StaffAccountEntity? = firestoreSyncManager.authenticateStaff(staffId, pin, expectedRole)
 
+    // --- Admin Trip & Fleet Queries ---
+    fun getTripsWithBusAndRoute(routeId: String, direction: String): Flow<List<TripWithBusAndRoute>> =
+        transitDao.getTripsWithBusAndRoute(routeId, direction)
+
+    fun getStopTimesForRoute(routeId: String, direction: String): Flow<List<StopTimeEntity>> =
+        transitDao.getStopTimesForRoute(routeId, direction)
+
     // --- Remote Sync & Live Driver Alerts ---
-    suspend fun syncScheduleIfNeeded(): Boolean = firestoreSyncManager.syncIfNeeded()
+    suspend fun syncScheduleIfNeeded(force: Boolean = false): Boolean =
+        firestoreSyncManager.syncIfNeeded(force)
 
     fun observeActiveDriverAlerts(): Flow<List<ActiveDriverAlert>> =
         firestoreSyncManager.observeActiveDriverAlerts()
@@ -175,6 +189,31 @@ class TransitRepository(
 
     suspend fun clearDriverAlert(busId: String): Result<Unit> =
         firestoreSyncManager.clearDriverAlert(busId)
+
+    // --- Admin Mutations (Room Mirror + Firestore + Version Bump) ---
+    suspend fun syncLocalSeedToCloud(updatedBy: String): Result<Long> =
+        firestoreSyncManager.syncLocalSeedToCloud(updatedBy)
+
+    suspend fun saveTripWithStopTimes(
+        trip: TripEntity,
+        stopTimes: List<StopTimeEntity>,
+        updatedBy: String
+    ): AdminSyncOutcome = firestoreSyncManager.saveTripWithStopTimes(trip, stopTimes, updatedBy)
+
+    suspend fun deleteTrip(tripId: String, updatedBy: String): AdminSyncOutcome =
+        firestoreSyncManager.deleteTrip(tripId, updatedBy)
+
+    suspend fun saveBus(bus: BusEntity, updatedBy: String): AdminSyncOutcome =
+        firestoreSyncManager.saveBus(bus, updatedBy)
+
+    suspend fun deleteBus(busId: String, updatedBy: String): AdminSyncOutcome =
+        firestoreSyncManager.deleteBus(busId, updatedBy)
+
+    suspend fun saveStaffAccount(account: StaffAccountEntity): AdminSyncOutcome =
+        firestoreSyncManager.saveStaffAccount(account)
+
+    suspend fun deleteStaffAccount(staffId: String): AdminSyncOutcome =
+        firestoreSyncManager.deleteStaffAccount(staffId)
 
     // --- Preferences ---
     val scheduleVersion: Flow<Long> = appPreferences.scheduleVersion

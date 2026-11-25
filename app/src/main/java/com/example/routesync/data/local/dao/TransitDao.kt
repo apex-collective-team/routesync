@@ -34,6 +34,9 @@ interface TransitDao {
     @Query("SELECT * FROM routes WHERE isActive = 1 ORDER BY routeCode ASC")
     fun getAllRoutes(): Flow<List<RouteEntity>>
 
+    @Query("SELECT * FROM routes ORDER BY routeCode ASC")
+    suspend fun getAllRoutesSync(): List<RouteEntity>
+
     @Query("SELECT * FROM routes WHERE routeId = :routeId LIMIT 1")
     fun getRouteById(routeId: String): Flow<RouteEntity?>
 
@@ -49,6 +52,9 @@ interface TransitDao {
     // --- Stop Queries ---
     @Query("SELECT * FROM stops ORDER BY name ASC")
     fun getAllStops(): Flow<List<StopEntity>>
+
+    @Query("SELECT * FROM stops ORDER BY name ASC")
+    suspend fun getAllStopsSync(): List<StopEntity>
 
     @Query("SELECT * FROM stops WHERE stopId = :stopId LIMIT 1")
     fun getStopById(stopId: String): Flow<StopEntity?>
@@ -72,6 +78,9 @@ interface TransitDao {
     // --- Bus Queries ---
     @Query("SELECT * FROM buses WHERE isActive = 1 ORDER BY busNumber ASC")
     fun getAllBuses(): Flow<List<BusEntity>>
+
+    @Query("SELECT * FROM buses ORDER BY busNumber ASC")
+    suspend fun getAllBusesSync(): List<BusEntity>
 
     @Query("SELECT * FROM buses WHERE busId = :busId LIMIT 1")
     fun getBusById(busId: String): Flow<BusEntity?>
@@ -97,6 +106,12 @@ interface TransitDao {
 
     @Query("SELECT * FROM trips WHERE tripId = :tripId LIMIT 1")
     fun getTripById(tripId: String): Flow<TripEntity?>
+
+    @Query("SELECT * FROM trips ORDER BY departureMinutes ASC")
+    suspend fun getAllTripsSync(): List<TripEntity>
+
+    @Query("SELECT * FROM stop_times ORDER BY tripId, stopOrder ASC")
+    suspend fun getAllStopTimesSync(): List<StopTimeEntity>
 
     @Query("SELECT COUNT(*) FROM trips")
     fun getTripCountFlow(): Flow<Int>
@@ -182,6 +197,29 @@ interface TransitDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStaffAccounts(accounts: List<StaffAccountEntity>)
+
+    // --- Admin Single-Record Operations ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBus(bus: BusEntity)
+
+    @Query("DELETE FROM buses WHERE busId = :busId")
+    suspend fun deleteBusById(busId: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTrip(trip: TripEntity)
+
+    @Query("DELETE FROM trips WHERE tripId = :tripId")
+    suspend fun deleteTripById(tripId: String)
+
+    @Query("DELETE FROM stop_times WHERE tripId = :tripId")
+    suspend fun deleteStopTimesForTrip(tripId: String)
+
+    @Transaction
+    suspend fun upsertTripWithStopTimes(trip: TripEntity, stopTimes: List<StopTimeEntity>) {
+        insertTrip(trip)
+        deleteStopTimesForTrip(trip.tripId)
+        insertStopTimes(stopTimes)
+    }
 
     // --- Clear Catalog (NEVER touches favourites or reminders!) ---
     @Query("DELETE FROM stop_times")

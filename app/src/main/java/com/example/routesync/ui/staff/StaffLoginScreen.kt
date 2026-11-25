@@ -30,16 +30,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +45,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,11 +52,11 @@ fun StaffLoginScreen(
     viewModel: StaffViewModel,
     onNavigateBack: () -> Unit,
     onDriverAuthenticated: () -> Unit,
+    onBusAdminAuthenticated: () -> Unit,
+    onSuperAdminAuthenticated: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
 
     val roles = StaffRole.entries
     val selectedTabIndex = roles.indexOf(uiState.selectedRole).coerceAtLeast(0)
@@ -70,14 +65,8 @@ fun StaffLoginScreen(
         viewModel.login { role ->
             when (role) {
                 StaffRole.DRIVER -> onDriverAuthenticated()
-                StaffRole.BUS_ADMIN,
-                StaffRole.SUPER_ADMIN -> {
-                    coroutineScope.launch {
-                        snackbarHostState.showSnackbar(
-                            "Signed in as ${role.name.replace('_', ' ')}. Admin portals unlock in Phase 09."
-                        )
-                    }
-                }
+                StaffRole.BUS_ADMIN -> onBusAdminAuthenticated()
+                StaffRole.SUPER_ADMIN -> onSuperAdminAuthenticated()
             }
         }
     }
@@ -104,7 +93,6 @@ fun StaffLoginScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { innerPadding ->
         Column(

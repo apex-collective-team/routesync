@@ -71,6 +71,18 @@ data class RouteDto(
         corridorTag = corridorTag,
         isActive = isActive
     )
+
+    companion object {
+        fun fromEntity(entity: RouteEntity): RouteDto = RouteDto(
+            routeId = entity.routeId,
+            routeCode = entity.routeCode,
+            name = entity.name,
+            outboundLabel = entity.outboundLabel,
+            inboundLabel = entity.inboundLabel,
+            corridorTag = entity.corridorTag,
+            isActive = entity.isActive
+        )
+    }
 }
 
 data class StopDto(
@@ -87,6 +99,16 @@ data class StopDto(
         longitude = longitude,
         landmark = landmark
     )
+
+    companion object {
+        fun fromEntity(entity: StopEntity): StopDto = StopDto(
+            stopId = entity.stopId,
+            name = entity.name,
+            latitude = entity.latitude,
+            longitude = entity.longitude,
+            landmark = entity.landmark
+        )
+    }
 }
 
 data class BusDto(
@@ -105,6 +127,16 @@ data class BusDto(
         trackerHashId = trackerHashId,
         isActive = isActive
     )
+
+    companion object {
+        fun fromEntity(entity: BusEntity): BusDto = BusDto(
+            busId = entity.busId,
+            busNumber = entity.busNumber,
+            displayName = entity.displayName,
+            trackerHashId = entity.trackerHashId,
+            isActive = entity.isActive
+        )
+    }
 }
 
 data class StopTimeEmbeddedDto(
@@ -118,6 +150,14 @@ data class StopTimeEmbeddedDto(
         stopOrder = stopOrder,
         arrivalMinutes = arrivalMinutes
     )
+
+    companion object {
+        fun fromEntity(entity: StopTimeEntity): StopTimeEmbeddedDto = StopTimeEmbeddedDto(
+            stopId = entity.stopId,
+            stopOrder = entity.stopOrder,
+            arrivalMinutes = entity.arrivalMinutes
+        )
+    }
 }
 
 data class TripDto(
@@ -141,6 +181,18 @@ data class TripDto(
     )
 
     fun toStopTimeEntities(): List<StopTimeEntity> = stopTimes.map { it.toEntity(tripId) }
+
+    companion object {
+        fun fromEntity(trip: TripEntity, stopTimes: List<StopTimeEntity>): TripDto = TripDto(
+            tripId = trip.tripId,
+            busId = trip.busId,
+            routeId = trip.routeId,
+            direction = trip.direction,
+            departureMinutes = trip.departureMinutes,
+            isActive = trip.isActive,
+            stopTimes = stopTimes.sortedBy { it.stopOrder }.map { StopTimeEmbeddedDto.fromEntity(it) }
+        )
+    }
 }
 
 data class StaffAccountDto(
@@ -161,4 +213,15 @@ data class StaffAccountDto(
         displayName = displayName,
         isActive = isActive
     )
+
+    companion object {
+        fun fromEntity(entity: StaffAccountEntity): StaffAccountDto = StaffAccountDto(
+            staffId = entity.staffId,
+            pin = entity.pin,
+            role = entity.role,
+            assignedBusId = entity.assignedBusId,
+            displayName = entity.displayName,
+            isActive = entity.isActive
+        )
+    }
 }

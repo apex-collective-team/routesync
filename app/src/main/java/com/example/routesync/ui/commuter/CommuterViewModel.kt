@@ -341,6 +341,10 @@ class CommuterViewModel(
         _clockSeconds.value = TimeFormatUtils.toSecondsFromMidnight(LocalTime.now())
     }
 
+    suspend fun syncScheduleNow(): Boolean {
+        return transitRepository.syncScheduleIfNeeded(force = false)
+    }
+
     fun toggleFavourite() {
         val routeId = uiState.value.selectedRouteId
         val direction = uiState.value.selectedDirection
