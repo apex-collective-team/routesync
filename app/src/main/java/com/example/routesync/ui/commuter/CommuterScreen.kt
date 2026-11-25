@@ -267,6 +267,17 @@ fun CommuterScreen(
                     )
 
                     // --- 2. Commuter Controls & Bus Trips List ---
+                    val routeBusIds = remember(uiState.trips) {
+                        uiState.trips.map { it.busId }.toSet()
+                    }
+                    val routeAlerts = remember(uiState.activeAlerts, routeBusIds, uiState.selectedRouteId) {
+                        val nowMs = System.currentTimeMillis()
+                        uiState.activeAlerts.values.filter { alert ->
+                            !alert.isExpired(nowMs) &&
+                                (alert.busId in routeBusIds || alert.routeId == uiState.selectedRouteId)
+                        }
+                    }
+
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
@@ -293,16 +304,6 @@ fun CommuterScreen(
                 }
 
                 // --- 3. Live Driver Emergency Alert Banner (Phase 08) ---
-                val routeBusIds = remember(uiState.trips) {
-                    uiState.trips.map { it.busId }.toSet()
-                }
-                val routeAlerts = remember(uiState.activeAlerts, routeBusIds, uiState.selectedRouteId) {
-                    val nowMs = System.currentTimeMillis()
-                    uiState.activeAlerts.values.filter { alert ->
-                        !alert.isExpired(nowMs) &&
-                            (alert.busId in routeBusIds || alert.routeId == uiState.selectedRouteId)
-                    }
-                }
                 if (routeAlerts.isNotEmpty()) {
                     item(key = "driver_alert_banner") {
                         DriverAlertBanner(alerts = routeAlerts)
