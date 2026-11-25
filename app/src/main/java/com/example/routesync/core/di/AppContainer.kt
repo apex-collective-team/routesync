@@ -8,6 +8,7 @@ import com.example.routesync.data.local.dao.TransitDao
 import com.example.routesync.data.local.dao.UserPrefsDao
 import com.example.routesync.data.prefs.AppPreferences
 import com.example.routesync.data.repository.TransitRepository
+import com.example.routesync.domain.alarm.ReminderScheduler
 
 /**
  * Manual Dependency Injection container initialized in [com.example.routesync.RouteSyncApplication].
@@ -50,6 +51,13 @@ class AppContainer(private val context: Context) {
             staffDao = staffDao,
             appPreferences = appPreferences,
             seedDataLoader = seedDataLoader
+        )
+    }
+
+    val reminderScheduler: ReminderScheduler by lazy {
+        ReminderScheduler(
+            context = context,
+            transitRepository = transitRepository
         )
     }
 

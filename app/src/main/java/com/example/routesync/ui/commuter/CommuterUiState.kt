@@ -9,12 +9,25 @@ import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableItem
 
 /**
+ * Clean UI representation of a user-bookmarked route & direction for one-tap switching.
+ */
+data class SavedFavouriteUi(
+    val favId: Long,
+    val routeId: String,
+    val routeCode: String,
+    val routeName: String,
+    val direction: String,
+    val label: String
+)
+
+/**
  * Immutable UI State for the Commuter Screen.
  * Fully drives the Zero-Login commuter experience with unidirectional data flow.
  */
 data class CommuterUiState(
     val isLoading: Boolean = true,
     val routes: List<RouteOverview> = emptyList(),
+    val savedFavourites: List<SavedFavouriteUi> = emptyList(),
     val selectedRouteId: String = "",
     val selectedDirection: String = TripEntity.DIRECTION_TO_CAMPUS,
     val stops: List<StopPoint> = emptyList(),

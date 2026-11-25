@@ -7,9 +7,12 @@ import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.data.repository.TransitRepository
+import com.example.routesync.domain.alarm.ReminderScheduler
+import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.engine.ArrivalWindowCalculator
 import com.example.routesync.domain.model.ActiveDriverAlert
 import com.example.routesync.domain.model.BusStatus
+import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableItem
@@ -27,7 +30,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 class CommuterViewModel(
-    private val transitRepository: TransitRepository
+    private val transitRepository: TransitRepository,
+    private val reminderScheduler: ReminderScheduler
 ) : ViewModel() {
 
     private val _selectedRouteId = MutableStateFlow<String?>(null)
@@ -68,11 +72,17 @@ class CommuterViewModel(
         }
     }
 
-    private val routesFlow: Flow<List<RouteOverview>> = combine(
+    // Pairs routes with user-saved favourites
+    private data class RoutesAndFavourites(
+        val routes: List<RouteOverview>,
+        val savedFavourites: List<SavedFavouriteUi>
+    )
+
+    private val routesFlow: Flow<RoutesAndFavourites> = combine(
         transitRepository.getAllRoutes(),
         transitRepository.getAllFavourites()
     ) { routes, favourites ->
-        routes.map { route ->
+        val overviews = routes.map { route ->
             val isFav = favourites.any { it.routeId == route.routeId }
             RouteOverview(
                 routeId = route.routeId,
@@ -84,6 +94,22 @@ class CommuterViewModel(
                 isFavourite = isFav
             )
         }
+
+        val favUis = favourites.mapNotNull { fav ->
+            val matchedRoute = overviews.firstOrNull { it.routeId == fav.routeId } ?: return@mapNotNull null
+            val isToCampus = fav.direction == TripEntity.DIRECTION_TO_CAMPUS
+            val dirLabel = if (isToCampus) "To Campus" else "From Campus"
+            SavedFavouriteUi(
+                favId = fav.favId,
+                routeId = fav.routeId,
+                routeCode = matchedRoute.routeCode,
+                routeName = matchedRoute.name,
+                direction = fav.direction,
+                label = "${matchedRoute.routeCode} • $dirLabel"
+            )
+        }
+
+        RoutesAndFavourites(routes = overviews, savedFavourites = favUis)
     }
 
     private data class RouteSelection(
@@ -107,15 +133,16 @@ class CommuterViewModel(
         _trackedTripId,
         _timetableStop,
         tickerFlow
-    ) { routes, selection, trackedId, timetableStop, nowSeconds ->
+    ) { routesAndFavs, selection, trackedId, timetableStop, nowSeconds ->
         val activeRouteId = if (selection.routeId.isNotEmpty()) {
             selection.routeId
         } else {
-            routes.firstOrNull()?.routeId.orEmpty()
+            routesAndFavs.routes.firstOrNull()?.routeId.orEmpty()
         }
 
         MergedStateInputs(
-            routes = routes,
+            routes = routesAndFavs.routes,
+            savedFavourites = routesAndFavs.savedFavourites,
             routeId = activeRouteId,
             direction = selection.direction,
             stopId = selection.stopId,
@@ -126,7 +153,13 @@ class CommuterViewModel(
     }.flatMapLatest { inputs ->
         if (inputs.routes.isEmpty() || inputs.routeId.isEmpty()) {
             flow {
-                emit(CommuterUiState(isLoading = false, routes = inputs.routes))
+                emit(
+                    CommuterUiState(
+                        isLoading = false,
+                        routes = inputs.routes,
+                        savedFavourites = inputs.savedFavourites
+                    )
+                )
             }
         } else {
             val timetableFlow: Flow<List<StopTimetableItem>> = if (inputs.timetableStop != null) {
@@ -183,6 +216,7 @@ class CommuterViewModel(
                 CommuterUiState(
                     isLoading = false,
                     routes = inputs.routes,
+                    savedFavourites = inputs.savedFavourites,
                     selectedRouteId = inputs.routeId,
                     selectedDirection = inputs.direction,
                     stops = stops,
@@ -209,6 +243,16 @@ class CommuterViewModel(
         _selectedStopId.value = null
         viewModelScope.launch {
             transitRepository.setLastRouteId(routeId)
+        }
+    }
+
+    fun selectFavourite(routeId: String, direction: String) {
+        _selectedRouteId.value = routeId
+        _selectedDirection.value = direction
+        _selectedStopId.value = null
+        viewModelScope.launch {
+            transitRepository.setLastRouteId(routeId)
+            transitRepository.setLastDirection(direction)
         }
     }
 
@@ -251,19 +295,27 @@ class CommuterViewModel(
         }
     }
 
+    suspend fun toggleReminder(trip: BusTripUi, stopName: String): ReminderToggleResult {
+        val stopId = _selectedStopId.value ?: trip.stopTimes.firstOrNull()?.stopId ?: "origin"
+        return reminderScheduler.toggleReminder(trip, stopId, stopName)
+    }
+
     companion object {
-        fun factory(transitRepository: TransitRepository): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return CommuterViewModel(transitRepository) as T
-                }
+        fun factory(
+            transitRepository: TransitRepository,
+            reminderScheduler: ReminderScheduler
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return CommuterViewModel(transitRepository, reminderScheduler) as T
             }
+        }
     }
 }
 
 private data class MergedStateInputs(
     val routes: List<RouteOverview>,
+    val savedFavourites: List<SavedFavouriteUi>,
     val routeId: String,
     val direction: String,
     val stopId: String?,

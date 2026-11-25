@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.AssistChip
@@ -26,6 +27,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,16 +42,19 @@ import com.example.routesync.R
 import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
+import com.example.routesync.ui.commuter.SavedFavouriteUi
 
 @Composable
 fun RouteControlBar(
     routes: List<RouteOverview>,
+    savedFavourites: List<SavedFavouriteUi>,
     selectedRouteId: String,
     selectedDirection: String,
     stops: List<StopPoint>,
     selectedStopId: String?,
     isFavourite: Boolean,
     onSelectRoute: (String) -> Unit,
+    onSelectFavourite: (String, String) -> Unit,
     onSwapDirection: () -> Unit,
     onToggleFavourite: () -> Unit,
     onStopTimetableClick: (StopPoint) -> Unit,
@@ -58,7 +64,65 @@ fun RouteControlBar(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // --- 1. Horizontal Route Chips ---
+        // --- 1. Saved Favourites Quick-Switch Bar (Visible when >= 1 favourite saved) ---
+        if (savedFavourites.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.saved_favourites_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    savedFavourites.forEach { fav ->
+                        val isCurrentActive = fav.routeId == selectedRouteId && fav.direction == selectedDirection
+                        SuggestionChip(
+                            onClick = { onSelectFavourite(fav.routeId, fav.direction) },
+                            label = {
+                                Text(
+                                    text = fav.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isCurrentActive) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = if (isCurrentActive) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                }
+                            ),
+                            border = if (isCurrentActive) {
+                                SuggestionChipDefaults.suggestionChipBorder(
+                                    enabled = true,
+                                    borderColor = MaterialTheme.colorScheme.primary
+                                )
+                            } else null
+                        )
+                    }
+                }
+            }
+        }
+
+        // --- 2. Horizontal Route Chips ---
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -105,7 +169,7 @@ fun RouteControlBar(
             activeRoute?.outboundLabel ?: "City Origin"
         }
 
-        // --- 2. Direction Bar with One-Tap Swap ---
+        // --- 3. Direction Bar with One-Tap Swap & Favourite Star/Heart ---
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -170,7 +234,7 @@ fun RouteControlBar(
             }
         }
 
-        // --- 3. Stops Along Route (Tap to open Stop Timetable) ---
+        // --- 4. Stops Along Route (Tap to open Stop Timetable) ---
         if (stops.isNotEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth()

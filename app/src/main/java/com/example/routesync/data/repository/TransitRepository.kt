@@ -125,8 +125,13 @@ class TransitRepository(
 
     fun getActiveReminders(): Flow<List<ReminderEntity>> = userPrefsDao.getActiveReminders()
 
+    suspend fun getActiveRemindersSync(): List<ReminderEntity> = userPrefsDao.getActiveRemindersSync()
+
     fun getReminder(tripId: String, stopId: String): Flow<ReminderEntity?> =
         userPrefsDao.getReminderByTripAndStop(tripId, stopId)
+
+    suspend fun getReminderSync(tripId: String, stopId: String): ReminderEntity? =
+        userPrefsDao.getReminderByTripAndStopSync(tripId, stopId)
 
     suspend fun saveReminder(reminder: ReminderEntity): Long = userPrefsDao.insertReminder(reminder)
 
