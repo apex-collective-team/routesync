@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +66,7 @@ import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.domain.engine.PositionState
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.TrackedBusUi
+import com.example.routesync.ui.theme.TransitBluePrimary
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -98,6 +100,8 @@ fun ExpandableTransitMap(
     }
 
     var lastTrackedTripId by remember { mutableStateOf<String?>(null) }
+
+    val routeLineColor = TransitBluePrimary.toArgb()
 
     val mapView = remember(context) {
         MapView(context).apply {
@@ -184,7 +188,7 @@ fun ExpandableTransitMap(
                     if (polyline == null) {
                         polyline = Polyline(view).apply {
                             id = "tracked_route_polyline"
-                            outlinePaint.color = android.graphics.Color.parseColor("#0F52BA")
+                            outlinePaint.color = routeLineColor
                             outlinePaint.strokeWidth = 10f
                             outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                             outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND

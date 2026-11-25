@@ -80,12 +80,28 @@ object TimeFormatUtils {
             diffSeconds in -halfWindowSeconds..halfWindowSeconds -> "Arriving now"
             diffSeconds > halfWindowSeconds -> {
                 val min = (diffSeconds + 30) / 60
-                if (min <= 1) "In 1 min" else "In $min min"
+                when {
+                    min <= 1 -> "In 1 min"
+                    min < 60 -> "In $min min"
+                    else -> {
+                        val h = min / 60
+                        val m = min % 60
+                        if (m == 0) "In ${h}h" else "In ${h}h ${m}m"
+                    }
+                }
             }
             else -> {
                 val passedSec = -diffSeconds
                 val passedMin = (passedSec + 30) / 60
-                if (passedMin <= 1) "Departed 1m ago" else "Departed ${passedMin}m ago"
+                when {
+                    passedMin <= 1 -> "Departed 1m ago"
+                    passedMin < 60 -> "Departed ${passedMin}m ago"
+                    else -> {
+                        val h = passedMin / 60
+                        val m = passedMin % 60
+                        if (m == 0) "Departed ${h}h ago" else "Departed ${h}h ${m}m ago"
+                    }
+                }
             }
         }
     }
