@@ -58,7 +58,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.routesync.R
 import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
@@ -70,6 +73,7 @@ import com.example.routesync.ui.commuter.components.BusTripCard
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,11 +87,24 @@ fun CommuterScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    val trackingMessage = stringResource(R.string.tracking_toast)
     val permissionRationale = stringResource(R.string.permission_notification_rationale)
 
     val listState = rememberLazyListState()
+
+    // Battery-Safe Tracking Loop:
+    // Runs simulated movement coroutine (SIMULATION_TICK_MS = 2000ms) ONLY while trackedTripId != null and Lifecycle is STARTED
+    LaunchedEffect(uiState.trackedTripId, lifecycleOwner) {
+        if (uiState.trackedTripId != null) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    viewModel.tickSimulation()
+                    delay(TransitConfig.SIMULATION_TICK_MS)
+                }
+            }
+        }
+    }
 
     // Holds pending trip while permission dialog is shown
     var pendingReminderTrip by remember { mutableStateOf<BusTripUi?>(null) }
@@ -234,13 +251,15 @@ fun CommuterScreen(
                 )
 
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // --- 1. Single-Screen Expandable OSMdroid Map (Phase 06) ---
+                    // --- 1. Single-Screen Expandable OSMdroid Map (Phase 06 & 07) ---
                     ExpandableTransitMap(
                         stops = uiState.stops,
                         selectedStopId = uiState.selectedStopId,
                         isExpanded = isMapExpanded,
                         onToggleExpand = { isMapExpanded = !isMapExpanded },
                         onStopClick = { stop -> viewModel.openStopTimetable(stop) },
+                        trackedBus = uiState.trackedBus,
+                        onStopTracking = { viewModel.stopTracking() },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(totalHeight * animatedHeightFraction)
@@ -335,9 +354,15 @@ fun CommuterScreen(
                             trip = trip,
                             isTracked = uiState.trackedTripId == trip.tripId,
                             onTrackClick = {
+                                val willTrack = uiState.trackedTripId != trip.tripId
                                 viewModel.toggleTrackedBus(trip.tripId)
                                 coroutineScope.launch {
-                                    snackbarHostState.showSnackbar(trackingMessage)
+                                    val message = if (willTrack) {
+                                        context.getString(R.string.tracking_toast)
+                                    } else {
+                                        context.getString(R.string.tracking_stopped_toast)
+                                    }
+                                    snackbarHostState.showSnackbar(message)
                                 }
                             },
                             onRemindClick = {
