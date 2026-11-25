@@ -168,6 +168,7 @@ class FirestoreSyncManager(
                     .document(alert.busId)
                     .set(dto)
                     .awaitResult()
+                true
             } ?: throw IllegalStateException("Timed out posting alert. Check your internet connection.")
             Unit
         }.onFailure { e ->
@@ -186,6 +187,7 @@ class FirestoreSyncManager(
                     .document(busId)
                     .delete()
                     .awaitResult()
+                true
             } ?: throw IllegalStateException("Timed out clearing alert. Check your internet connection.")
             Unit
         }.onFailure { e ->
