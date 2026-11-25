@@ -1,5 +1,6 @@
 package com.example.routesync.ui.commuter.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsBus
@@ -18,17 +20,9 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,85 +38,88 @@ import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.ui.commuter.SavedFavouriteUi
 
+/**
+ * Pinned Route Selector + Direction Swap + Favourites header shown below the map.
+ */
 @Composable
 fun RouteControlBar(
     routes: List<RouteOverview>,
     savedFavourites: List<SavedFavouriteUi>,
     selectedRouteId: String,
     selectedDirection: String,
-    stops: List<StopPoint>,
-    selectedStopId: String?,
     isFavourite: Boolean,
     onSelectRoute: (String) -> Unit,
     onSelectFavourite: (String, String) -> Unit,
     onSwapDirection: () -> Unit,
     onToggleFavourite: () -> Unit,
-    onStopTimetableClick: (StopPoint) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // --- 1. Saved Favourites Quick-Switch Bar (Visible when >= 1 favourite saved) ---
+        // --- 1. Saved Favourites Quick-Switch Bar ---
         if (savedFavourites.isNotEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = stringResource(R.string.saved_favourites_label),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(end = 2.dp)
                 )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    savedFavourites.forEach { fav ->
-                        val isCurrentActive = fav.routeId == selectedRouteId && fav.direction == selectedDirection
-                        SuggestionChip(
-                            onClick = { onSelectFavourite(fav.routeId, fav.direction) },
-                            label = {
-                                Text(
-                                    text = fav.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isCurrentActive) FontWeight.Bold else FontWeight.Medium
-                                )
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = if (isCurrentActive) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                }
-                            ),
-                            border = if (isCurrentActive) {
-                                SuggestionChipDefaults.suggestionChipBorder(
-                                    enabled = true,
-                                    borderColor = MaterialTheme.colorScheme.primary
-                                )
-                            } else null
+                savedFavourites.forEach { fav ->
+                    val isCurrentActive = fav.routeId == selectedRouteId && fav.direction == selectedDirection
+                    Surface(
+                        onClick = { onSelectFavourite(fav.routeId, fav.direction) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isCurrentActive) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (isCurrentActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                         )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = fav.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isCurrentActive) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isCurrentActive) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // --- 2. Horizontal Route Chips ---
+        // --- 2. Compact Horizontal Route Selector Pills ---
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -132,63 +129,76 @@ fun RouteControlBar(
         ) {
             routes.forEach { route ->
                 val isSelected = route.routeId == selectedRouteId
-                FilterChip(
-                    selected = isSelected,
+                val shortOrigin = route.outboundLabel.substringBefore(" →").trim()
+                Surface(
                     onClick = { onSelectRoute(route.routeId) },
-                    label = {
-                        Text(
-                            text = "${route.routeCode} • ${route.name}",
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surface
                     },
-                    leadingIcon = {
+                    border = if (isSelected) {
+                        null
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Default.DirectionsBus,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            tint = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                            modifier = Modifier.size(15.dp)
                         )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                )
+                        Text(
+                            text = "${route.routeCode} • $shortOrigin",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                    }
+                }
             }
         }
 
         val activeRoute = routes.firstOrNull { it.routeId == selectedRouteId }
         val isToCampus = selectedDirection == TripEntity.DIRECTION_TO_CAMPUS
-        val originLabel = if (isToCampus) {
-            activeRoute?.outboundLabel ?: "City Origin"
+        val directionRouteText = if (isToCampus) {
+            activeRoute?.outboundLabel ?: stringResource(R.string.direction_to_campus)
         } else {
-            activeRoute?.inboundLabel ?: "Sahyadri Campus"
-        }
-        val destLabel = if (isToCampus) {
-            activeRoute?.inboundLabel ?: "Sahyadri Campus"
-        } else {
-            activeRoute?.outboundLabel ?: "City Origin"
+            activeRoute?.inboundLabel ?: stringResource(R.string.direction_from_campus)
         }
 
-        // --- 3. Direction Bar with One-Tap Swap & Favourite Star/Heart ---
-        Card(
+        // --- 3. Sleek Direction Bar with One-Tap Swap & Favourite ---
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            ),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shape = RoundedCornerShape(12.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isToCampus) {
                             stringResource(R.string.direction_to_campus)
@@ -200,81 +210,110 @@ fun RouteControlBar(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "$originLabel ➔ $destLabel",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = directionRouteText,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    IconButton(
-                        onClick = onSwapDirection
+                    Surface(
+                        onClick = onSwapDirection,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Icon(
                             imageVector = Icons.Default.SwapVert,
                             contentDescription = stringResource(R.string.swap_direction),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(7.dp)
+                                .size(18.dp)
                         )
                     }
 
                     IconButton(
-                        onClick = onToggleFavourite
+                        onClick = onToggleFavourite,
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = "Toggle Favourite",
-                            tint = if (isFavourite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (isFavourite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
             }
         }
+    }
+}
 
-        // --- 4. Stops Along Route (Tap to open Stop Timetable) ---
-        if (stops.isNotEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.stops_along_route),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+/**
+ * Scrollable horizontal stop chips for opening the Tap-a-Stop Bus Stand Timetable.
+ */
+@Composable
+fun StopChipsBar(
+    stops: List<StopPoint>,
+    selectedStopId: String?,
+    onStopTimetableClick: (StopPoint) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (stops.isEmpty()) return
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Stops:",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 2.dp)
+        )
+        stops.forEach { stop ->
+            val isSelectedStop = stop.stopId == selectedStopId
+            Surface(
+                onClick = { onStopTimetableClick(stop) },
+                shape = RoundedCornerShape(8.dp),
+                color = if (isSelectedStop) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                border = BorderStroke(
+                    1.dp,
+                    if (isSelectedStop) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                 )
-
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    stops.forEach { stop ->
-                        AssistChip(
-                            onClick = { onStopTimetableClick(stop) },
-                            label = {
-                                Text(
-                                    text = stop.name,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Place,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Place,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stop.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
                 }
             }
         }

@@ -56,6 +56,12 @@ class TimeFormatUtilsTest {
 
         // Departed 3 minutes ago -> "Departed 3m ago"
         assertEquals("Departed 3m ago", TimeFormatUtils.formatCountdown(scheduledMinutes, 28800 + 180))
+
+        // 2 hours 15 minutes away -> "In 2h 15m"
+        assertEquals("In 2h 15m", TimeFormatUtils.formatCountdown(scheduledMinutes, 28800 - 135 * 60))
+
+        // Departed 2 hours ago -> "Departed 2h ago"
+        assertEquals("Departed 2h ago", TimeFormatUtils.formatCountdown(scheduledMinutes, 28800 + 120 * 60))
     }
 
     @Test

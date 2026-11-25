@@ -12,13 +12,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = TransitBluePrimary,
-    onPrimary = Color.White,
+    primary = Color(0xFF60A5FA),
+    onPrimary = Color(0xFF0A192F),
     primaryContainer = TransitBlueDark,
     onPrimaryContainer = TransitBlueLight,
     secondary = TransitAccent,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF134E4A),
+    onSecondaryContainer = Color(0xFFCCFBF1),
+    background = BackgroundDark,
+    onBackground = OnSurfaceDark,
     surface = SurfaceDark,
-    background = SurfaceDark
+    onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = OnSurfaceVariantDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -27,8 +36,17 @@ private val LightColorScheme = lightColorScheme(
     primaryContainer = TransitBlueLight,
     onPrimaryContainer = TransitBlueDark,
     secondary = TransitAccent,
+    onSecondary = Color.White,
+    secondaryContainer = SurfaceVariantLight,
+    onSecondaryContainer = TransitNavy,
+    background = BackgroundLight,
+    onBackground = OnSurfaceLight,
     surface = SurfaceLight,
-    background = Color.White
+    onSurface = OnSurfaceLight,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = OnSurfaceVariantLight,
+    outline = OutlineLight,
+    outlineVariant = OutlineVariantLight
 )
 
 @Composable

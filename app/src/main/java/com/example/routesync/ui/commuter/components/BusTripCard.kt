@@ -1,9 +1,9 @@
 package com.example.routesync.ui.commuter.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +17,10 @@ import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -30,12 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.routesync.R
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
@@ -61,27 +56,33 @@ fun BusTripCard(
     }
 
     val isNextWindow = trip.status == BusStatus.NEXT_WINDOW
+    val isDelayed = trip.status == BusStatus.DELAYED
+    val isDeparted = trip.status == BusStatus.DEPARTED
 
-    Card(
+    val borderStroke = when {
+        isDelayed -> BorderStroke(1.2.dp, StatusDelayed.copy(alpha = 0.45f))
+        isNextWindow -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+
+    val containerColor = when {
+        isNextWindow -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+        isDeparted -> MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isNextWindow) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isNextWindow) 3.dp else 1.dp
-        ),
-        shape = RoundedCornerShape(16.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        color = containerColor,
+        border = borderStroke,
+        shape = RoundedCornerShape(14.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             // --- Header: Bus Name, Number & Status Pill ---
             Row(
@@ -94,7 +95,11 @@ fun BusTripCard(
                         text = trip.busDisplayName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = if (isDeparted) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     )
                     Text(
                         text = "${trip.routeCode} • ${trip.busNumber}",
@@ -103,132 +108,165 @@ fun BusTripCard(
                     )
                 }
 
-                // Status Pill
                 Surface(
-                    color = statusColor.copy(alpha = 0.14f),
+                    color = statusColor.copy(alpha = 0.12f),
                     contentColor = statusColor,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = trip.statusLabel,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // --- Middle: Arrival Window (±2.5 min) & Countdown ---
+            // --- Middle: Expected Window & Countdown Pill ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
                     Text(
-                        text = "Expected Window",
+                        text = "Expected window",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = trip.windowFormatted,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (trip.status == BusStatus.DEPARTED) {
-                            StatusDeparted
-                        } else {
-                            MaterialTheme.colorScheme.primary
+                        color = when {
+                            isDeparted -> StatusDeparted
+                            isDelayed -> StatusDelayed
+                            else -> MaterialTheme.colorScheme.primary
                         }
                     )
                 }
 
-                // Countdown badge
+                val countdownBg = when {
+                    isNextWindow -> MaterialTheme.colorScheme.primary
+                    isDelayed -> StatusDelayed.copy(alpha = 0.12f)
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                }
+                val countdownFg = when {
+                    isNextWindow -> MaterialTheme.colorScheme.onPrimary
+                    isDelayed -> StatusDelayed
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
                 Surface(
-                    color = if (isNextWindow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = if (isNextWindow) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = countdownBg,
+                    contentColor = countdownFg,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = trip.countdownText,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // --- Action Row: Track, Remind, Share ---
+            // --- Compact Action Bar: Track, Remind, Share ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Track Button
                 if (isTracked) {
-                    FilledTonalButton(
+                    Button(
                         onClick = { onTrackClick(trip) },
-                        colors = ButtonDefaults.filledTonalButtonColors(
+                        colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                        modifier = Modifier.height(34.dp),
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Navigation,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.action_tracking),
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 } else {
                     OutlinedButton(
                         onClick = { onTrackClick(trip) },
-                        shape = RoundedCornerShape(10.dp)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                        modifier = Modifier.height(34.dp),
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Navigation,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.action_track),
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Remind Bell Button
-                    IconButton(
-                        onClick = { onRemindClick(trip) }
+                    Surface(
+                        onClick = { onRemindClick(trip) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (trip.isReminded) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        },
+                        border = if (trip.isReminded) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                        } else null
                     ) {
                         Icon(
                             imageVector = if (trip.isReminded) Icons.Filled.Notifications else Icons.Outlined.Notifications,
                             contentDescription = stringResource(R.string.action_remind),
-                            tint = if (trip.isReminded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (trip.isReminded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .padding(7.dp)
+                                .size(18.dp)
                         )
                     }
 
-                    // Share Button
-                    IconButton(
-                        onClick = { onShareClick(trip) }
+                    Surface(
+                        onClick = { onShareClick(trip) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = stringResource(R.string.action_share),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .padding(7.dp)
+                                .size(18.dp)
                         )
                     }
                 }

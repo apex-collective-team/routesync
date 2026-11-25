@@ -73,4 +73,5 @@
     <string name="super_admin_register_bus">Register Bus</string>
     <string name="super_admin_add_staff">Add Staff Account</string>
     <string name="super_admin_sync_seed_cloud">Sync Local Seed to Cloud</string>
+    <string name="offline_mode_pill">Offline</string>
 </resources>

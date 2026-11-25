@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +66,7 @@ import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.domain.engine.PositionState
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.TrackedBusUi
+import com.example.routesync.ui.theme.TransitBluePrimary
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -98,6 +100,8 @@ fun ExpandableTransitMap(
     }
 
     var lastTrackedTripId by remember { mutableStateOf<String?>(null) }
+
+    val routeLineColor = TransitBluePrimary.toArgb()
 
     val mapView = remember(context) {
         MapView(context).apply {
@@ -144,7 +148,7 @@ fun ExpandableTransitMap(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         AndroidView(
@@ -184,7 +188,7 @@ fun ExpandableTransitMap(
                     if (polyline == null) {
                         polyline = Polyline(view).apply {
                             id = "tracked_route_polyline"
-                            outlinePaint.color = android.graphics.Color.parseColor("#0F52BA")
+                            outlinePaint.color = routeLineColor
                             outlinePaint.strokeWidth = 10f
                             outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                             outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
@@ -241,10 +245,10 @@ fun ExpandableTransitMap(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(12.dp),
+                .padding(10.dp),
             shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-            shadowElevation = 2.dp
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Text(
                 text = if (stops.isNotEmpty()) {
@@ -263,22 +267,22 @@ fun ExpandableTransitMap(
         Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(12.dp),
+                .padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Recenter Camera Button
             SmallFloatingActionButton(
                 onClick = { frameStops(mapView, stops, animate = true) },
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                 contentColor = MaterialTheme.colorScheme.primary,
                 shape = CircleShape,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(34.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.MyLocation,
                     contentDescription = stringResource(R.string.map_recenter),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
 
@@ -288,14 +292,14 @@ fun ExpandableTransitMap(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 shape = CircleShape,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(36.dp)
             ) {
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
                     contentDescription = stringResource(
                         if (isExpanded) R.string.map_collapse else R.string.map_expand
                     ),
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
