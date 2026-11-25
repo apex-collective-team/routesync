@@ -10,7 +10,9 @@ import androidx.navigation.compose.rememberNavController
 import com.example.routesync.RouteSyncApplication
 import com.example.routesync.ui.commuter.CommuterScreen
 import com.example.routesync.ui.commuter.CommuterViewModel
+import com.example.routesync.ui.staff.DriverPortalScreen
 import com.example.routesync.ui.staff.StaffLoginScreen
+import com.example.routesync.ui.staff.StaffViewModel
 
 object NavDestinations {
     const val COMMUTER = "commuter"
@@ -31,6 +33,11 @@ fun AppNavGraph(
             reminderScheduler = context.container.reminderScheduler
         )
     )
+    val staffViewModel: StaffViewModel = viewModel(
+        factory = StaffViewModel.factory(
+            transitRepository = context.container.transitRepository
+        )
+    )
 
     NavHost(
         navController = navController,
@@ -47,7 +54,22 @@ fun AppNavGraph(
 
         composable(NavDestinations.STAFF_LOGIN) {
             StaffLoginScreen(
+                viewModel = staffViewModel,
                 onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onDriverAuthenticated = {
+                    navController.navigate(NavDestinations.DRIVER) {
+                        popUpTo(NavDestinations.STAFF_LOGIN) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(NavDestinations.DRIVER) {
+            DriverPortalScreen(
+                viewModel = staffViewModel,
+                onLogout = {
                     navController.popBackStack()
                 }
             )
