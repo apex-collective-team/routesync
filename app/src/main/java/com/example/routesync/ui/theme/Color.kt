@@ -2,7 +2,7 @@ package com.example.routesync.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Transit Brand Palette
+// Primary Transit Brand Palette (High-contrast outdoor legibility)
 val TransitBluePrimary = Color(0xFF0F52BA)
 val TransitBlueDark = Color(0xFF0A3A82)
 val TransitBlueLight = Color(0xFFE6EFFC)
@@ -28,11 +28,22 @@ val OnSurfaceVariantDark = Color(0xFF94A3B8)
 val OutlineDark = Color(0xFF334155)
 val OutlineVariantDark = Color(0xFF1E293B)
 
-// Status Pill Semantic Colors (Law 3: Centralized status colors)
+// Status Pill Semantic Colors (Law 3: Centralized status colors, WCAG-friendly)
 val StatusDeparted = Color(0xFF64748B)       // Slate grey
 val StatusNextWindow = Color(0xFF15803D)     // Crisp emerald green
 val StatusUpcoming = Color(0xFF1D4ED8)       // Transit royal blue
 val StatusDelayed = Color(0xFFDC2626)        // High-contrast crimson
+val StatusWarningAmber = Color(0xFFD97706)   // Outdoor-readable amber
+
+// Semantic Container Colors (Light & Dark)
+val StatusNextWindowContainerLight = Color(0xFFDCFCE7)
+val StatusNextWindowContainerDark = Color(0xFF14532D)
+val StatusDelayedContainerLight = Color(0xFFFEE2E2)
+val StatusDelayedContainerDark = Color(0xFF7F1D1D)
+val StatusUpcomingContainerLight = Color(0xFFDBEAFE)
+val StatusUpcomingContainerDark = Color(0xFF1E3A8A)
+val StatusDepartedContainerLight = Color(0xFFF1F5F9)
+val StatusDepartedContainerDark = Color(0xFF1E293B)
 
 // Baseline Theme Compatibility
 val Purple80 = Color(0xFFD0BCFF)

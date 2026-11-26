@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -90,7 +91,7 @@ fun StaffLoginScreen(
                         Text(
                             text = stringResource(R.string.staff_portal),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = "Authorized fleet & schedule access",
@@ -100,7 +101,10 @@ fun StaffLoginScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
@@ -153,16 +157,20 @@ fun StaffLoginScreen(
                             border = if (isSelected) {
                                 BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             } else null,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .padding(vertical = 10.dp, horizontal = 6.dp)
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (isSelected) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
@@ -225,7 +233,7 @@ fun StaffLoginScreen(
                         Text(
                             text = roleTitle,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(2.dp))
@@ -291,7 +299,10 @@ fun StaffLoginScreen(
                             Icon(imageVector = Icons.Default.Lock, contentDescription = null)
                         },
                         trailingIcon = {
-                            IconButton(onClick = { pinVisible = !pinVisible }) {
+                            IconButton(
+                                onClick = { pinVisible = !pinVisible },
+                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            ) {
                                 Icon(
                                     imageVector = if (pinVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                     contentDescription = if (pinVisible) "Hide PIN" else "Show PIN"
@@ -347,7 +358,7 @@ fun StaffLoginScreen(
                             Text(
                                 text = stringResource(R.string.staff_login_sign_in),
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }

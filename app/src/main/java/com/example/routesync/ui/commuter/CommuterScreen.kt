@@ -6,9 +6,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -72,10 +72,13 @@ import com.example.routesync.core.util.ShareUtils
 import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
+import com.example.routesync.ui.commuter.components.BusStatusPill
 import com.example.routesync.ui.commuter.components.BusTripCard
 import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
+import com.example.routesync.ui.commuter.components.RouteBadge
 import com.example.routesync.ui.commuter.components.RouteControlBar
+import com.example.routesync.ui.commuter.components.RouteTimelineBottomSheet
 import com.example.routesync.ui.commuter.components.StopChipsBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
 import kotlinx.coroutines.delay
@@ -116,6 +119,11 @@ fun CommuterScreen(
 
     // Holds pending trip while permission dialog is shown
     var pendingReminderTrip by remember { mutableStateOf<BusTripUi?>(null) }
+    // Holds selected trip for the Route & Live Bus Detail Timeline Sheet
+    var detailTripId by rememberSaveable { mutableStateOf<String?>(null) }
+    val detailTrip = remember(uiState.trips, detailTripId) {
+        detailTripId?.let { id -> uiState.trips.firstOrNull { it.tripId == id } }
+    }
 
     // Polite runtime permission launcher for Android 13+ (POST_NOTIFICATIONS)
     // ONLY invoked when user explicitly taps Remind bell
@@ -301,7 +309,7 @@ fun CommuterScreen(
                     } else {
                         TransitConfig.MAP_COLLAPSED_HEIGHT_FRACTION
                     },
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
                     label = "map_height_animation"
                 )
 
@@ -404,6 +412,52 @@ fun CommuterScreen(
                                         )
                                     }
                                 }
+                            } else {
+                                summary.nextTrip?.let { nextTrip ->
+                                    Surface(
+                                        onClick = { detailTripId = nextTrip.tripId },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(R.string.next_bus_hero_label),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    RouteBadge(routeCode = nextTrip.routeCode)
+                                                    Text(
+                                                        text = "${nextTrip.busDisplayName} · ${nextTrip.windowFormatted}",
+                                                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            }
+                                            BusStatusPill(
+                                                status = nextTrip.status,
+                                                label = nextTrip.countdownText
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -454,6 +508,9 @@ fun CommuterScreen(
                                     stopName = uiState.currentStopName,
                                     arrivalWindow = trip.windowFormatted
                                 )
+                            },
+                            onViewStopsClick = {
+                                detailTripId = trip.tripId
                             }
                         )
                     }
@@ -474,6 +531,41 @@ fun CommuterScreen(
             stop = stop,
             timetableItems = uiState.timetableRows,
             onDismissRequest = { viewModel.closeStopTimetable() }
+        )
+    }
+
+    // --- 6. Route & Live Bus Stop-by-Stop Timeline Detail Sheet ---
+    detailTrip?.let { trip ->
+        RouteTimelineBottomSheet(
+            trip = trip,
+            trackedBus = uiState.trackedBus,
+            onDismissRequest = { detailTripId = null },
+            onTrackClick = { target ->
+                val willTrack = uiState.trackedTripId != target.tripId
+                viewModel.toggleTrackedBus(target.tripId)
+                coroutineScope.launch {
+                    val message = if (willTrack) {
+                        context.getString(R.string.tracking_toast)
+                    } else {
+                        context.getString(R.string.tracking_stopped_toast)
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            },
+            onRemindClick = { target -> onRemindClick(target) },
+            onShareClick = { target ->
+                ShareUtils.shareBusArrival(
+                    context = context,
+                    busDisplayName = target.busDisplayName,
+                    routeCode = target.routeCode,
+                    stopName = uiState.currentStopName,
+                    arrivalWindow = target.windowFormatted
+                )
+            },
+            onStopClick = { stop ->
+                detailTripId = null
+                viewModel.openStopTimetable(stop)
+            }
         )
     }
 }

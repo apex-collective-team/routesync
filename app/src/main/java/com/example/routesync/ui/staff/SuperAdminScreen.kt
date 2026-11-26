@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,15 +21,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,14 +48,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +66,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
 import com.example.routesync.data.local.entity.BusEntity
 import com.example.routesync.data.local.entity.StaffAccountEntity
+import com.example.routesync.ui.commuter.components.RouteBadge
+import com.example.routesync.ui.staff.components.StaffActionIconButton
+import com.example.routesync.ui.staff.components.StaffPortalTopBar
 
 private data class BusDialogState(
     val existingBusId: String? = null,
@@ -104,37 +108,14 @@ fun SuperAdminScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.super_admin_portal_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Schedule v${uiState.scheduleVersion} • ${uiState.loggedInStaff?.displayName.orEmpty()}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            viewModel.logout()
-                            onLogout()
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = stringResource(R.string.action_logout)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+            StaffPortalTopBar(
+                title = stringResource(R.string.super_admin_portal_title),
+                subtitle = uiState.loggedInStaff?.displayName.orEmpty(),
+                scheduleVersion = uiState.scheduleVersion,
+                onLogout = {
+                    viewModel.logout()
+                    onLogout()
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -173,11 +154,15 @@ fun SuperAdminScreen(
                             border = if (isSelected) {
                                 BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             } else null,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(vertical = 8.dp)
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .padding(vertical = 8.dp)
                             ) {
                                 Text(
                                     text = title,
@@ -320,6 +305,20 @@ private fun FleetRegistryTab(
     onEditBusClick: (BusEntity) -> Unit,
     onDeleteBusClick: (BusEntity) -> Unit
 ) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val filteredBuses = remember(buses, searchQuery) {
+        if (searchQuery.isBlank()) {
+            buses
+        } else {
+            val q = searchQuery.trim()
+            buses.filter {
+                it.displayName.contains(q, ignoreCase = true) ||
+                    it.busNumber.contains(q, ignoreCase = true) ||
+                    it.trackerHashId.contains(q, ignoreCase = true)
+            }
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -339,7 +338,26 @@ private fun FleetRegistryTab(
             }
         }
 
-        items(buses, key = { it.busId }) { bus ->
+        item(key = "fleet_search") {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search fleet", style = MaterialTheme.typography.bodySmall) },
+                leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        items(filteredBuses, key = { it.busId }) { bus ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surface,
@@ -392,35 +410,21 @@ private fun FleetRegistryTab(
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(
-                            onClick = { onEditBusClick(bus) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit Bus",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .padding(7.dp)
-                                    .size(18.dp)
-                            )
-                        }
-                        Surface(
-                            onClick = { onDeleteBusClick(bus) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete Bus",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier
-                                    .padding(7.dp)
-                                    .size(18.dp)
-                            )
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        StaffActionIconButton(
+                            icon = Icons.Default.Edit,
+                            contentDescription = "Edit Bus",
+                            tint = MaterialTheme.colorScheme.primary,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            onClick = { onEditBusClick(bus) }
+                        )
+                        StaffActionIconButton(
+                            icon = Icons.Default.Delete,
+                            contentDescription = "Delete Bus",
+                            tint = MaterialTheme.colorScheme.error,
+                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+                            onClick = { onDeleteBusClick(bus) }
+                        )
                     }
                 }
             }
@@ -437,6 +441,19 @@ private fun StaffAccountsTab(
     onDeleteStaffClick: (StaffAccountEntity) -> Unit
 ) {
     val busById = remember(buses) { buses.associateBy { it.busId } }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val filteredStaff = remember(staffAccounts, searchQuery) {
+        if (searchQuery.isBlank()) {
+            staffAccounts
+        } else {
+            val q = searchQuery.trim()
+            staffAccounts.filter {
+                it.displayName.contains(q, ignoreCase = true) ||
+                    it.staffId.contains(q, ignoreCase = true) ||
+                    it.role.contains(q, ignoreCase = true)
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -457,7 +474,26 @@ private fun StaffAccountsTab(
             }
         }
 
-        items(staffAccounts, key = { it.staffId }) { account ->
+        item(key = "staff_search") {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search staff", style = MaterialTheme.typography.bodySmall) },
+                leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        items(filteredStaff, key = { it.staffId }) { account ->
             val assignedBusText = account.assignedBusId?.let { id ->
                 busById[id]?.let { "${it.displayName} (${it.busNumber})" } ?: id
             }
@@ -508,20 +544,13 @@ private fun StaffAccountsTab(
                         }
                     }
                     if (account.staffId != currentStaffId) {
-                        Surface(
-                            onClick = { onDeleteStaffClick(account) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete Staff",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier
-                                    .padding(7.dp)
-                                    .size(18.dp)
-                            )
-                        }
+                        StaffActionIconButton(
+                            icon = Icons.Default.Delete,
+                            contentDescription = "Delete Staff",
+                            tint = MaterialTheme.colorScheme.error,
+                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+                            onClick = { onDeleteStaffClick(account) }
+                        )
                     }
                 }
             }
@@ -542,18 +571,18 @@ private fun CorridorsAndCloudTab(
         item(key = "cloud_seed_card") {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Cloud Catalog Initializer",
+                        text = "Cloud catalog initializer",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = "Upload all local routes, stops, buses, trips, and staff accounts to Firestore (runs once when setting up a fresh cloud database).",
@@ -622,24 +651,11 @@ private fun CorridorsAndCloudTab(
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Route,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
+                    RouteBadge(routeCode = route.routeCode, showIcon = true)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "${route.routeCode} • ${route.name}",
+                            text = route.name,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -665,8 +681,8 @@ private fun StatColumn(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary
         )
         Text(

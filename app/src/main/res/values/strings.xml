@@ -74,4 +74,14 @@
     <string name="super_admin_add_staff">Add Staff Account</string>
     <string name="super_admin_sync_seed_cloud">Sync Local Seed to Cloud</string>
     <string name="offline_mode_pill">Offline</string>
+    <string name="search_stops_hint">Filter stops</string>
+    <string name="clear_search">Clear filter</string>
+    <string name="next_bus_hero_label">Next departure</string>
+    <string name="action_stops_timeline">Stops</string>
+    <string name="route_timeline_title">Route Stop Timeline</string>
+    <string name="route_timeline_live_banner">Live Interpolated Position</string>
+    <string name="route_timeline_scheduled_banner">Scheduled Route Stops</string>
+    <string name="timetable_filter_all">All</string>
+    <string name="live_indicator_label">Live</string>
+    <string name="scheduled_indicator_label">Timetable</string>
 </resources>
