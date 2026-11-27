@@ -85,6 +85,11 @@ data class BusTripUi(
     val direction: String,
     val departureMinutes: Int,
     val targetStopArrivalMinutes: Int,
+    val destinationArrivalMinutes: Int = targetStopArrivalMinutes,
+    val originStopName: String = "",
+    val destinationStopName: String = "",
+    val targetStopName: String = "",
+    val isTargetOrigin: Boolean = true,
     val windowStartMinutes: Int,
     val windowEndMinutes: Int,
     val windowFormatted: String,
@@ -115,7 +120,15 @@ data class StopTimetableItem(
     val countdownText: String,
     val stopOrder: Int,
     val stopId: String,
-    val stopName: String
+    val stopName: String,
+    val originStopName: String = "",
+    val destinationStopName: String = "",
+    val routeEndpointLabel: String = "",
+    val standArrivalLabel: String = "",
+    val livePositionText: String = "",
+    val downstreamStops: List<StopPoint> = emptyList(),
+    val destinationArrivalMinutes: Int = arrivalMinutes,
+    val isReminded: Boolean = false
 )
 
 /**
@@ -139,5 +152,8 @@ data class TrackedBusUi(
     val trackerHashId: String,
     val routeCode: String,
     val positionState: com.example.routesync.domain.engine.PositionState,
-    val routeStops: List<StopPoint> = emptyList()
+    val routeStops: List<StopPoint> = emptyList(),
+    val boardingStopName: String? = null,
+    val etaToBoardingStopMinutes: Int? = null,
+    val passedBoardingStopMinutes: Int? = null
 )

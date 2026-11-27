@@ -19,6 +19,7 @@ data class TripCalculationInput(
     val direction: String,
     val departureMinutes: Int,
     val targetStopArrivalMinutes: Int,
+    val targetStopId: String? = null,
     val trackerHashId: String,
     val stopTimes: List<StopPoint> = emptyList(),
     val isReminded: Boolean = false
@@ -63,6 +64,13 @@ object ArrivalWindowCalculator {
         var nextWindowAssigned = false
 
         val evaluatedTrips = trips.map { input ->
+            val originStop = input.stopTimes.firstOrNull()
+            val destinationStop = input.stopTimes.lastOrNull()
+            val originDepartureMinutes = originStop?.arrivalMinutes ?: input.departureMinutes
+            val destinationArrivalMinutes = destinationStop?.arrivalMinutes ?: input.targetStopArrivalMinutes
+            val originDepartureSec = originDepartureMinutes * 60
+            val destinationArrivalSec = destinationArrivalMinutes * 60
+
             val scheduledSeconds = input.targetStopArrivalMinutes * 60
             val windowStartSec = scheduledSeconds - halfWindowSeconds
             val windowEndSec = scheduledSeconds + halfWindowSeconds
@@ -70,10 +78,26 @@ object ArrivalWindowCalculator {
             val windowStartMin = (windowStartSec / 60L).toInt()
             val windowEndMin = (windowEndSec / 60L).toInt()
 
+            val targetStopPoint = if (!input.targetStopId.isNullOrBlank()) {
+                input.stopTimes.firstOrNull { it.stopId == input.targetStopId } ?: originStop
+            } else {
+                input.stopTimes.firstOrNull { it.arrivalMinutes == input.targetStopArrivalMinutes }
+                    ?: originStop
+            }
+            val isTargetOrigin = if (targetStopPoint != null && originStop != null) {
+                targetStopPoint.stopId == originStop.stopId
+            } else {
+                input.targetStopArrivalMinutes == originDepartureMinutes
+            }
+
             val alert = activeAlerts[input.busId]?.takeIf { !it.isExpired() }
+
+            val isMidTrip = destinationArrivalSec > originDepartureSec &&
+                nowSeconds in originDepartureSec until destinationArrivalSec
 
             val status = when {
                 alert != null -> BusStatus.DELAYED
+                isMidTrip -> BusStatus.EN_ROUTE
                 nowSeconds > windowEndSec -> BusStatus.DEPARTED
                 !nextWindowAssigned -> {
                     nextWindowAssigned = true
@@ -84,16 +108,62 @@ object ArrivalWindowCalculator {
 
             val statusLabel = when (status) {
                 BusStatus.DEPARTED -> "Departed"
+                BusStatus.EN_ROUTE -> "En Route"
                 BusStatus.NEXT_WINDOW -> "Next Window"
                 BusStatus.UPCOMING -> "Upcoming"
                 BusStatus.DELAYED -> alert?.label ?: "Delayed"
             }
 
-            val countdownText = TimeFormatUtils.formatCountdown(
-                scheduledMinutes = input.targetStopArrivalMinutes,
-                nowSeconds = nowSeconds,
-                halfWindowSeconds = halfWindowSeconds
+            val targetStopShort = TimeFormatUtils.shortStopName(
+                targetStopPoint?.name.orEmpty().ifBlank { "Stop" }
             )
+            val originStopShort = TimeFormatUtils.shortStopName(
+                originStop?.name.orEmpty().ifBlank { "Origin" }
+            )
+
+            val countdownText = when {
+                // Before origin departure (AtOrigin): never show "Arriving now"
+                nowSeconds < originDepartureSec -> {
+                    val minsUntil = TimeFormatUtils.remainingMinutes(scheduledSeconds, nowSeconds)
+                    if (isTargetOrigin) {
+                        "Departs in ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
+                    } else {
+                        "In ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
+                    }
+                }
+                status == BusStatus.EN_ROUTE -> {
+                    if (!isTargetOrigin) {
+                        if (nowSeconds <= windowEndSec) {
+                            if (nowSeconds >= scheduledSeconds - halfWindowSeconds) {
+                                "Arriving now"
+                            } else {
+                                val minsUntil = TimeFormatUtils.remainingMinutes(scheduledSeconds, nowSeconds)
+                                "In ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
+                            }
+                        } else {
+                            val passedMin = ((nowSeconds - scheduledSeconds + 30) / 60).coerceAtLeast(1)
+                            "Passed $targetStopShort ${TimeFormatUtils.formatDurationCompact(passedMin)} ago"
+                        }
+                    } else {
+                        // No boarding stop selected: never mislead with final-destination ETA
+                        val passedOriginMin = ((nowSeconds - originDepartureSec + 30) / 60).coerceAtLeast(0)
+                        if (passedOriginMin == 0) {
+                            "Left $originStopShort now"
+                        } else {
+                            "Left $originStopShort ${TimeFormatUtils.formatDurationCompact(passedOriginMin)} ago"
+                        }
+                    }
+                }
+                !isTargetOrigin && nowSeconds > windowEndSec -> {
+                    val passedMin = ((nowSeconds - scheduledSeconds + 30) / 60).coerceAtLeast(1)
+                    "Passed $targetStopShort ${TimeFormatUtils.formatDurationCompact(passedMin)} ago"
+                }
+                else -> TimeFormatUtils.formatCountdown(
+                    scheduledMinutes = input.targetStopArrivalMinutes,
+                    nowSeconds = nowSeconds,
+                    halfWindowSeconds = halfWindowSeconds
+                )
+            }
 
             val windowFormatted = TimeFormatUtils.formatArrivalWindow(
                 scheduledMinutes = input.targetStopArrivalMinutes,
@@ -109,8 +179,13 @@ object ArrivalWindowCalculator {
                 routeName = input.routeName,
                 routeCode = input.routeCode,
                 direction = input.direction,
-                departureMinutes = input.departureMinutes,
+                departureMinutes = originDepartureMinutes,
                 targetStopArrivalMinutes = input.targetStopArrivalMinutes,
+                destinationArrivalMinutes = destinationArrivalMinutes,
+                originStopName = originStop?.name.orEmpty(),
+                destinationStopName = destinationStop?.name.orEmpty(),
+                targetStopName = targetStopPoint?.name.orEmpty(),
+                isTargetOrigin = isTargetOrigin,
                 windowStartMinutes = windowStartMin,
                 windowEndMinutes = windowEndMin,
                 windowFormatted = windowFormatted,
@@ -135,6 +210,7 @@ object ArrivalWindowCalculator {
             firstTripTomorrow
         } else {
             evaluatedTrips.firstOrNull { it.status == BusStatus.NEXT_WINDOW }
+                ?: evaluatedTrips.firstOrNull { it.status == BusStatus.EN_ROUTE }
                 ?: evaluatedTrips.firstOrNull { it.status != BusStatus.DEPARTED }
         }
 
