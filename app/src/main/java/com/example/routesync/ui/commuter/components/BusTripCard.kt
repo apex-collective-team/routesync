@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,13 +37,17 @@ import com.example.routesync.ui.theme.TABULAR_NUMBERS
 private val LEFT_STOP_AGO_REGEX = Regex("^Left\\s+.+?\\s+(\\d+h(?:\\s+\\d+m)?|\\d+m)\\s+ago$")
 private val PASSED_STOP_AGO_REGEX = Regex("^Passed\\s+.+?\\s+(\\d+h(?:\\s+\\d+m)?|\\d+m)\\s+ago$")
 
-private fun compactCardCountdown(countdownText: String): String {
+private fun compactEnRouteOriginText(countdownText: String): String {
     LEFT_STOP_AGO_REGEX.matchEntire(countdownText)?.let { match ->
-        return "Left ${match.groupValues[1]} ago"
+        return "En Route • ${match.groupValues[1]} ago"
     }
     if (countdownText.startsWith("Left ") && countdownText.endsWith(" now")) {
-        return "Left now"
+        return "En Route • Just left"
     }
+    return "En Route"
+}
+
+private fun compactStopCountdown(countdownText: String): String {
     PASSED_STOP_AGO_REGEX.matchEntire(countdownText)?.let { match ->
         return "Passed ${match.groupValues[1]} ago"
     }
@@ -70,23 +73,19 @@ fun BusTripCard(
         BusStatus.DEPARTED -> colors.surfaceSubtle to colors.inkSecondary
     }
 
-    val subStatusColor = when (trip.status) {
-        BusStatus.EN_ROUTE -> colors.statusLive
-        BusStatus.NEXT_WINDOW -> colors.statusOrigin
-        BusStatus.UPCOMING -> colors.transitAccent
-        BusStatus.DELAYED -> colors.statusAlert
-        BusStatus.DEPARTED -> colors.inkMuted
-    }
-
-    val compactCountdown = compactCardCountdown(trip.countdownText)
     val pillText = when (trip.status) {
         BusStatus.EN_ROUTE -> if (trip.isTargetOrigin) {
-            "En Route • $compactCountdown"
+            compactEnRouteOriginText(trip.countdownText)
         } else {
-            compactCountdown
+            compactStopCountdown(trip.countdownText)
         }
         BusStatus.DELAYED -> trip.statusLabel
-        else -> compactCountdown
+        BusStatus.DEPARTED -> if (!trip.isTargetOrigin && trip.countdownText.startsWith("Passed ")) {
+            compactStopCountdown(trip.countdownText)
+        } else {
+            stringResource(R.string.status_departed)
+        }
+        else -> compactStopCountdown(trip.countdownText)
     }
 
     val borderStroke = if (isTracked) {
@@ -109,7 +108,7 @@ fun BusTripCard(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // --- Tier 1 (Top Row): Route Tag + Bus Name (Left) & Tabular Status/ETA Pill (Right) ---
+            // --- Top Row: Crisp 6.dp Route Tag + Bus Name (Left) & Color-Coded Status/ETA Pill (Right) ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -162,7 +161,7 @@ fun BusTripCard(
                 }
             }
 
-            // --- Tier 2 (Middle Full-Width Line): Plate + Final Destination Arrival ---
+            // --- Middle Line: Full-Width Vehicle Plate + Destination Arrival ---
             val destArrivalSuffix = if (trip.destinationStopName.isNotBlank() &&
                 (trip.isTargetOrigin || trip.destinationStopName != trip.targetStopName)
             ) {
@@ -183,58 +182,53 @@ fun BusTripCard(
                 maxLines = 2
             )
 
-            // --- Tier 3 (Bottom Split Row): Window + Semantic Status (Left) & Bell + Track (Right) ---
+            // --- Bottom Split Row: Single-Line Tabular Clock + Stop Context (Left) & Unified Bell + Track (Right) ---
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    val stopNameForWindow = if (trip.isTargetOrigin) {
-                        TimeFormatUtils.shortStopName(trip.originStopName.ifBlank { "Origin" })
-                    } else {
-                        TimeFormatUtils.shortStopName(trip.targetStopName.ifBlank { "Stop" })
-                    }
-                    val windowWithStop = if (trip.isTargetOrigin) {
-                        "${trip.windowFormatted} • Departs $stopNameForWindow"
-                    } else {
-                        "${trip.windowFormatted} • $stopNameForWindow"
-                    }
-
                     Text(
-                        text = windowWithStop,
+                        text = trip.windowFormatted,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFeatureSettings = TABULAR_NUMBERS
                         ),
                         color = if (isDeparted) colors.inkMuted else colors.inkPrimary,
-                        maxLines = 2
+                        maxLines = 1,
+                        softWrap = false
                     )
 
-                    val subStatusText = when (trip.status) {
-                        BusStatus.EN_ROUTE -> if (!trip.isTargetOrigin && trip.originStopName.isNotBlank()) {
-                            "En Route • From ${TimeFormatUtils.shortStopName(trip.originStopName)}"
-                        } else {
-                            "En Route"
-                        }
-                        BusStatus.NEXT_WINDOW -> "Next Window"
-                        BusStatus.UPCOMING -> "Upcoming"
-                        BusStatus.DELAYED -> trip.statusLabel
-                        BusStatus.DEPARTED -> "Departed"
+                    val stopNameForWindow = if (trip.isTargetOrigin) {
+                        TimeFormatUtils.shortStopName(trip.originStopName.ifBlank { "Origin" })
+                    } else {
+                        TimeFormatUtils.shortStopName(trip.targetStopName.ifBlank { "Stop" })
+                    }
+                    val stopContextLine = if (trip.isTargetOrigin) {
+                        "Departs $stopNameForWindow"
+                    } else {
+                        "At $stopNameForWindow"
                     }
 
                     Text(
-                        text = subStatusText,
+                        text = stopContextLine,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Normal,
-                            fontFeatureSettings = TABULAR_NUMBERS
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = 16.sp
                         ),
-                        color = subStatusColor,
+                        color = if (trip.status == BusStatus.EN_ROUTE) {
+                            colors.statusLive
+                        } else {
+                            colors.inkSecondary
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -249,13 +243,25 @@ fun BusTripCard(
                     Surface(
                         onClick = { onRemindClick(trip) },
                         shape = RoundedCornerShape(8.dp),
-                        color = if (trip.isReminded) colors.transitAccentContainer else colors.surfaceSubtle,
+                        color = if (trip.isReminded) {
+                            colors.transitAccentContainer
+                        } else {
+                            colors.surfaceSubtle
+                        },
                         modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
-                            imageVector = if (trip.isReminded) Icons.Filled.Notifications else Icons.Outlined.Notifications,
+                            imageVector = if (trip.isReminded) {
+                                Icons.Filled.Notifications
+                            } else {
+                                Icons.Outlined.Notifications
+                            },
                             contentDescription = stringResource(R.string.action_remind),
-                            tint = if (trip.isReminded) colors.transitAccent else colors.inkSecondary,
+                            tint = if (trip.isReminded) {
+                                colors.transitAccent
+                            } else {
+                                colors.inkSecondary
+                            },
                             modifier = Modifier
                                 .padding(12.dp)
                                 .size(20.dp)
@@ -276,14 +282,22 @@ fun BusTripCard(
                             Icon(
                                 imageVector = Icons.Default.Navigation,
                                 contentDescription = null,
-                                tint = if (isTracked) Color.White else colors.transitAccent,
+                                tint = if (isTracked) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    colors.transitAccent
+                                },
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = stringResource(if (isTracked) R.string.action_tracking else R.string.action_track),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (isTracked) Color.White else colors.inkPrimary,
+                                color = if (isTracked) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    colors.inkPrimary
+                                },
                                 maxLines = 1
                             )
                         }
