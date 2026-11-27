@@ -331,6 +331,46 @@ class StaffViewModel(
         }
     }
 
+    /**
+     * Adjusts the active driver alert's expiry by [deltaMinutes], clamped between
+     * 5 minutes and 180 minutes from now, immediately updating the UI badge and syncing to Firestore.
+     */
+    fun adjustAlertDuration(deltaMinutes: Int) {
+        val currentAlert = _uiState.value.activeDriverAlert ?: return
+        val nowMs = System.currentTimeMillis()
+        if (currentAlert.isExpired(nowMs)) return
+
+        val minExpiresAtMs = nowMs + TransitConfig.MIN_DRIVER_ALERT_DURATION_MS
+        val maxExpiresAtMs = nowMs + TransitConfig.MAX_DRIVER_ALERT_DURATION_MS
+        val adjustedExpiresAtMs = (currentAlert.expiresAtMs + deltaMinutes * 60_000L)
+            .coerceIn(minExpiresAtMs, maxExpiresAtMs)
+        val updatedAlert = currentAlert.copy(expiresAtMs = adjustedExpiresAtMs)
+
+        _uiState.update {
+            it.copy(
+                activeDriverAlert = updatedAlert,
+                isActionInProgress = true,
+                actionMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+            val result = transitRepository.postDriverAlert(updatedAlert)
+            _uiState.update { state ->
+                if (result.isSuccess) {
+                    state.copy(isActionInProgress = false)
+                } else {
+                    state.copy(
+                        isActionInProgress = false,
+                        activeDriverAlert = currentAlert,
+                        actionMessage = result.exceptionOrNull()?.message
+                            ?: "Unable to update alert duration. Check internet connection."
+                    )
+                }
+            }
+        }
+    }
+
     // --- Bus Admin Actions (Phase 09) ---
 
     fun selectAdminRoute(routeId: String) {
