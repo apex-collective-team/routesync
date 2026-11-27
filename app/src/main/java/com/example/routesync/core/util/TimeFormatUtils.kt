@@ -65,6 +65,37 @@ object TimeFormatUtils {
     }
 
     /**
+     * Unified ceiling calculation for remaining minutes from [nowSeconds] to [targetSeconds].
+     * Shared across ArrivalWindowCalculator and BusPositionInterpolator so card badges and
+     * map tracking pills always agree to the exact minute.
+     */
+    fun remainingMinutes(targetSeconds: Int, nowSeconds: Int): Int {
+        return ((targetSeconds - nowSeconds + 59) / 60).coerceAtLeast(0)
+    }
+
+    /**
+     * Formats a non-negative minute count compactly (e.g. "8m", "1h 15m").
+     */
+    fun formatDurationCompact(minutes: Int): String {
+        val safeMin = minutes.coerceAtLeast(0)
+        return if (safeMin < 60) {
+            "${safeMin}m"
+        } else {
+            val h = safeMin / 60
+            val m = safeMin % 60
+            if (m == 0) "${h}h" else "${h}h ${m}m"
+        }
+    }
+
+    /**
+     * Strips parenthetical subtitles (e.g. "Statebank (Hampankatta)" -> "Statebank")
+     * for crisp stop labels on cards and timetable rows.
+     */
+    fun shortStopName(fullName: String): String {
+        return fullName.substringBefore(" (").trim()
+    }
+
+    /**
      * Computes human-readable relative countdown text.
      * E.g. "Arriving now", "In 8 min", "Departed 12m ago".
      */
@@ -79,7 +110,7 @@ object TimeFormatUtils {
         return when {
             diffSeconds in -halfWindowSeconds..halfWindowSeconds -> "Arriving now"
             diffSeconds > halfWindowSeconds -> {
-                val min = (diffSeconds + 30) / 60
+                val min = remainingMinutes(scheduledSeconds, nowSeconds)
                 when {
                     min <= 1 -> "In 1 min"
                     min < 60 -> "In $min min"
