@@ -63,6 +63,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.routesync.R
 import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
+import com.example.routesync.core.util.OsmdroidConfigHelper
+import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.domain.engine.PositionState
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.TrackedBusUi
@@ -104,8 +106,10 @@ fun ExpandableTransitMap(
     val routeLineColor = TransitBluePrimary.toArgb()
 
     val mapView = remember(context) {
+        OsmdroidConfigHelper.ensureInitialized(context)
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
+            setUseDataConnection(true)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(TransitConfig.DEFAULT_MAP_ZOOM)
@@ -162,8 +166,9 @@ fun ExpandableTransitMap(
                     .filter { it.id?.startsWith("stop_pin_") == true }
                 view.overlays.removeAll(existingStopMarkers)
 
-                // Add pins for current stops
-                stops.forEach { stop ->
+                // Add pins for current stops (skipping invalid 0.0, 0.0 coordinates)
+                val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                validStops.forEach { stop ->
                     val isSelected = stop.stopId == selectedStopId
                     val marker = Marker(view).apply {
                         id = "stop_pin_${stop.stopId}"
@@ -195,27 +200,41 @@ fun ExpandableTransitMap(
                         }
                         view.overlays.add(0, polyline)
                     }
-                    val routePoints = trackedBus.routeStops.map { GeoPoint(it.latitude, it.longitude) }
+                    val routePoints = trackedBus.routeStops
+                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                        .map { GeoPoint(it.latitude, it.longitude) }
                     polyline.setPoints(routePoints)
 
-                    var busMarker = view.overlays.filterIsInstance<Marker>().firstOrNull { it.id == "tracked_bus_marker" }
-                    if (busMarker == null) {
-                        busMarker = Marker(view).apply {
-                            id = "tracked_bus_marker"
-                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                            icon = busMarkerDrawable
-                            infoWindow = null
-                        }
-                        view.overlays.add(busMarker)
-                    }
-                    val targetGeoPoint = GeoPoint(trackedBus.positionState.latitude, trackedBus.positionState.longitude)
-                    busMarker.position = targetGeoPoint
-                    busMarker.title = trackedBus.busDisplayName
-                    busMarker.snippet = trackedBus.trackerHashId
+                    val posLat = trackedBus.positionState.latitude
+                    val posLng = trackedBus.positionState.longitude
+                    val hasValidPosition = posLat != 0.0 || posLng != 0.0
 
-                    if (lastTrackedTripId != trackedBus.tripId) {
-                        lastTrackedTripId = trackedBus.tripId
-                        view.controller.animateTo(targetGeoPoint)
+                    if (hasValidPosition) {
+                        var busMarker = view.overlays.filterIsInstance<Marker>().firstOrNull { it.id == "tracked_bus_marker" }
+                        if (busMarker == null) {
+                            busMarker = Marker(view).apply {
+                                id = "tracked_bus_marker"
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                                icon = busMarkerDrawable
+                                infoWindow = null
+                            }
+                            view.overlays.add(busMarker)
+                        }
+                        val targetGeoPoint = GeoPoint(posLat, posLng)
+                        busMarker.position = targetGeoPoint
+                        busMarker.title = trackedBus.busDisplayName
+                        busMarker.snippet = trackedBus.trackerHashId
+
+                        if (lastTrackedTripId != trackedBus.tripId) {
+                            lastTrackedTripId = trackedBus.tripId
+                            if (validStops.isNotEmpty()) {
+                                frameStops(view, validStops, animate = true)
+                            } else {
+                                view.controller.animateTo(targetGeoPoint)
+                            }
+                        }
+                    } else {
+                        view.overlays.removeAll { it is Marker && it.id == "tracked_bus_marker" }
                     }
                 } else {
                     if (lastTrackedTripId != null) {
@@ -231,9 +250,9 @@ fun ExpandableTransitMap(
                 }
 
                 // If route stops changed, auto-frame camera to enclose route
-                if (stopsKey != lastFramedKey && stops.isNotEmpty()) {
+                if (stopsKey != lastFramedKey && validStops.isNotEmpty()) {
                     lastFramedKey = stopsKey
-                    frameStops(view, stops, animate = true)
+                    frameStops(view, validStops, animate = true)
                 }
 
                 view.invalidate()
@@ -366,16 +385,52 @@ fun ExpandableTransitMap(
                                     )
                                 }
                             }
+                            val boardingShort = bus.boardingStopName
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let { TimeFormatUtils.shortStopName(it) }
                             val segmentText = when (val state = bus.positionState) {
-                                is PositionState.AtOrigin -> "At Origin – Departs in ${state.minutesUntilDeparture}m"
-                                is PositionState.EnRoute -> "Between ${state.prevStopName} → ${state.nextStopName} (ETA ${state.etaMinutesToNextStop}m)"
-                                is PositionState.Completed -> "Trip Completed at ${state.destStopName}"
+                                is PositionState.AtOrigin -> when {
+                                    boardingShort != null && bus.etaToBoardingStopMinutes != null ->
+                                        "At Origin – Departs in ${state.minutesUntilDeparture}m • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
+                                    boardingShort != null && bus.passedBoardingStopMinutes != null ->
+                                        "At Origin • Passed $boardingShort ${bus.passedBoardingStopMinutes}m ago"
+                                    else -> stringResource(
+                                        R.string.tracking_at_origin,
+                                        state.minutesUntilDeparture
+                                    )
+                                }
+                                is PositionState.EnRoute -> {
+                                    val prevShort = TimeFormatUtils.shortStopName(state.prevStopName)
+                                    when {
+                                        boardingShort != null && bus.etaToBoardingStopMinutes != null -> {
+                                            if (bus.etaToBoardingStopMinutes == 0) {
+                                                "Near $prevShort • Arriving at $boardingShort"
+                                            } else {
+                                                "Near $prevShort • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
+                                            }
+                                        }
+                                        boardingShort != null && bus.passedBoardingStopMinutes != null ->
+                                            "Near $prevShort • Passed $boardingShort ${bus.passedBoardingStopMinutes}m ago"
+                                        else -> stringResource(
+                                            R.string.tracking_en_route,
+                                            state.prevStopName,
+                                            state.nextStopName,
+                                            state.etaMinutesToNextStop
+                                        )
+                                    }
+                                }
+                                is PositionState.Completed -> {
+                                    val destination = state.destStopName.ifBlank {
+                                        bus.routeStops.lastOrNull()?.name.orEmpty().ifBlank { "Destination" }
+                                    }
+                                    stringResource(R.string.tracking_trip_completed, destination)
+                                }
                             }
                             Text(
                                 text = segmentText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -398,7 +453,8 @@ fun ExpandableTransitMap(
 }
 
 private fun frameStops(mapView: MapView, stops: List<StopPoint>, animate: Boolean = true) {
-    if (stops.isEmpty()) {
+    val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+    if (validStops.isEmpty()) {
         val defaultPoint = GeoPoint(TransitConfig.DEFAULT_MAP_LAT, TransitConfig.DEFAULT_MAP_LNG)
         if (animate) {
             mapView.controller.animateTo(defaultPoint)
@@ -409,8 +465,8 @@ private fun frameStops(mapView: MapView, stops: List<StopPoint>, animate: Boolea
         return
     }
 
-    if (stops.size == 1) {
-        val singlePoint = GeoPoint(stops.first().latitude, stops.first().longitude)
+    if (validStops.size == 1) {
+        val singlePoint = GeoPoint(validStops.first().latitude, validStops.first().longitude)
         if (animate) {
             mapView.controller.animateTo(singlePoint)
         } else {
@@ -420,10 +476,10 @@ private fun frameStops(mapView: MapView, stops: List<StopPoint>, animate: Boolea
         return
     }
 
-    val minLat = stops.minOf { it.latitude }
-    val maxLat = stops.maxOf { it.latitude }
-    val minLng = stops.minOf { it.longitude }
-    val maxLng = stops.maxOf { it.longitude }
+    val minLat = validStops.minOf { it.latitude }
+    val maxLat = validStops.maxOf { it.latitude }
+    val minLng = validStops.minOf { it.longitude }
+    val maxLng = validStops.maxOf { it.longitude }
 
     val latDelta = (maxLat - minLat).coerceAtLeast(0.002)
     val lngDelta = (maxLng - minLng).coerceAtLeast(0.002)
@@ -437,7 +493,13 @@ private fun frameStops(mapView: MapView, stops: List<StopPoint>, animate: Boolea
 
     val applyZoom = Runnable {
         try {
-            mapView.zoomToBoundingBox(boundingBox, animate, 72)
+            if (mapView.width > 0 && mapView.height > 0) {
+                mapView.zoomToBoundingBox(boundingBox, animate, 72)
+            } else {
+                val center = GeoPoint((minLat + maxLat) / 2.0, (minLng + maxLng) / 2.0)
+                mapView.controller.setCenter(center)
+                mapView.controller.setZoom(TransitConfig.DEFAULT_MAP_ZOOM)
+            }
         } catch (e: Exception) {
             val center = GeoPoint((minLat + maxLat) / 2.0, (minLng + maxLng) / 2.0)
             mapView.controller.setCenter(center)

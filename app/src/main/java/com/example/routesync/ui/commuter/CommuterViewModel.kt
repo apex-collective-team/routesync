@@ -11,6 +11,7 @@ import com.example.routesync.domain.alarm.ReminderScheduler
 import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.engine.ArrivalWindowCalculator
 import com.example.routesync.domain.engine.BusPositionInterpolator
+import com.example.routesync.domain.engine.PositionState
 import com.example.routesync.domain.model.ActiveDriverAlert
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -38,7 +40,8 @@ class CommuterViewModel(
 
     private val _selectedRouteId = MutableStateFlow<String?>(null)
     private val _selectedDirection = MutableStateFlow(TripEntity.DIRECTION_TO_CAMPUS)
-    private val _selectedStopId = MutableStateFlow<String?>(null)
+    private val _selectedBoardingStopId = MutableStateFlow<String?>(null)
+    private val _selectedBoardingStopName = MutableStateFlow<String?>(null)
     private val _trackedTripId = MutableStateFlow<String?>(null)
     private val _activeAlerts = MutableStateFlow<Map<String, ActiveDriverAlert>>(emptyMap())
     private val _timetableStop = MutableStateFlow<StopPoint?>(null)
@@ -74,19 +77,15 @@ class CommuterViewModel(
             }
         }
 
-        // Restore last remembered direction & route
+        // Restore last remembered direction & route once on startup
         viewModelScope.launch {
-            transitRepository.lastDirection.collect { savedDir ->
-                if (_selectedDirection.value != savedDir) {
-                    _selectedDirection.value = savedDir
-                }
-            }
+            val savedDir = transitRepository.lastDirection.first()
+            _selectedDirection.value = savedDir
         }
         viewModelScope.launch {
-            transitRepository.lastRouteId.collect { savedRouteId ->
-                if (_selectedRouteId.value == null && !savedRouteId.isNullOrEmpty()) {
-                    _selectedRouteId.value = savedRouteId
-                }
+            val savedRouteId = transitRepository.lastRouteId.first()
+            if (_selectedRouteId.value == null && !savedRouteId.isNullOrEmpty()) {
+                _selectedRouteId.value = savedRouteId
             }
         }
     }
@@ -134,15 +133,22 @@ class CommuterViewModel(
     private data class RouteSelection(
         val routeId: String,
         val direction: String,
-        val stopId: String?
+        val boardingStopId: String?,
+        val boardingStopName: String?
     )
 
     private val routeSelectionFlow: Flow<RouteSelection> = combine(
         _selectedRouteId,
         _selectedDirection,
-        _selectedStopId
-    ) { routeId, direction, stopId ->
-        RouteSelection(routeId = routeId.orEmpty(), direction = direction, stopId = stopId)
+        _selectedBoardingStopId,
+        _selectedBoardingStopName
+    ) { routeId, direction, stopId, stopName ->
+        RouteSelection(
+            routeId = routeId.orEmpty(),
+            direction = direction,
+            boardingStopId = stopId,
+            boardingStopName = stopName
+        )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -164,7 +170,8 @@ class CommuterViewModel(
             savedFavourites = routesAndFavs.savedFavourites,
             routeId = activeRouteId,
             direction = selection.direction,
-            stopId = selection.stopId,
+            boardingStopId = selection.boardingStopId,
+            boardingStopName = selection.boardingStopName,
             trackedId = trackedId,
             timetableStop = timetableStop,
             nowSeconds = nowSeconds
@@ -182,20 +189,87 @@ class CommuterViewModel(
             }
         } else {
             val timetableFlow: Flow<List<StopTimetableItem>> = if (inputs.timetableStop != null) {
-                transitRepository.getTimetableForStop(inputs.timetableStop.stopId).combine(
+                val tappedStop = inputs.timetableStop
+                combine(
+                    transitRepository.getTimetableForStop(tappedStop.stopId),
+                    transitRepository.getStopTimesForTripsAtStop(tappedStop.stopId),
+                    transitRepository.getAllStops(),
+                    transitRepository.getAllReminders(),
                     _activeAlerts
-                ) { rows, alerts ->
+                ) { rows, tripStopTimes, allStops, reminders, alerts ->
+                    val stopsById = allStops.associateBy { it.stopId }
+                    val stopTimesByTrip = tripStopTimes.groupBy { it.tripId }
+                    val activeReminderKeys = reminders
+                        .filter { it.isEnabled }
+                        .map { it.tripId to it.stopId }
+                        .toSet()
+                    val nowMs = System.currentTimeMillis()
+                    val standShortName = TimeFormatUtils.shortStopName(tappedStop.name)
+
                     rows.map { row ->
+                        val orderedStopPoints = stopTimesByTrip[row.tripId]
+                            .orEmpty()
+                            .sortedBy { it.stopOrder }
+                            .map { st ->
+                                val stopEntity = stopsById[st.stopId]
+                                StopPoint(
+                                    stopId = st.stopId,
+                                    name = stopEntity?.name.orEmpty(),
+                                    latitude = stopEntity?.latitude ?: 0.0,
+                                    longitude = stopEntity?.longitude ?: 0.0,
+                                    landmark = stopEntity?.landmark.orEmpty(),
+                                    stopOrder = st.stopOrder,
+                                    arrivalMinutes = st.arrivalMinutes
+                                )
+                            }
+
+                        val originStop = orderedStopPoints.firstOrNull()
+                        val destStop = orderedStopPoints.lastOrNull()
+                        val originName = originStop?.name.orEmpty()
+                        val destName = destStop?.name.orEmpty()
+                        val originDepartureMinutes = originStop?.arrivalMinutes ?: row.arrivalMinutes
+                        val originDepartureSec = originDepartureMinutes * 60
+                        val destArrivalMinutes = destStop?.arrivalMinutes ?: row.arrivalMinutes
+                        val downstreamStops = orderedStopPoints.filter { it.stopOrder > row.stopOrder }
+
                         val scheduledSec = row.arrivalMinutes * 60
                         val windowEnd = scheduledSec + TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS
-                        val alert = alerts[row.busId]?.takeIf { !it.isExpired() }
+                        val alert = alerts[row.busId]?.takeIf { !it.isExpired(nowMs) }
 
                         val status = when {
                             alert != null -> BusStatus.DELAYED
                             inputs.nowSeconds > windowEnd -> BusStatus.DEPARTED
                             inputs.nowSeconds >= scheduledSec - TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS -> BusStatus.NEXT_WINDOW
+                            inputs.nowSeconds >= originDepartureSec -> BusStatus.EN_ROUTE
                             else -> BusStatus.UPCOMING
                         }
+
+                        val countdownText = if (inputs.nowSeconds < originDepartureSec) {
+                            val minsUntil = TimeFormatUtils.remainingMinutes(scheduledSec, inputs.nowSeconds)
+                            "In ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
+                        } else {
+                            TimeFormatUtils.formatCountdown(row.arrivalMinutes, inputs.nowSeconds)
+                        }
+
+                        val posState = BusPositionInterpolator.interpolate(orderedStopPoints, inputs.nowSeconds)
+                        val livePositionText = when (posState) {
+                            is PositionState.AtOrigin ->
+                                "At Origin • Departs ${TimeFormatUtils.minutesTo12Hour(originDepartureMinutes)}"
+                            is PositionState.EnRoute ->
+                                "En Route • near ${TimeFormatUtils.shortStopName(posState.prevStopName)}"
+                            is PositionState.Completed ->
+                                "Completed at ${TimeFormatUtils.shortStopName(posState.destStopName)}"
+                            null -> ""
+                        }
+
+                        val routeEndpointLabel = if (originName.isNotBlank() && destName.isNotBlank()) {
+                            "${TimeFormatUtils.shortStopName(originName)} → ${TimeFormatUtils.shortStopName(destName)}"
+                        } else {
+                            row.routeName
+                        }
+
+                        val formattedWindow = TimeFormatUtils.formatArrivalWindow(row.arrivalMinutes)
+                        val standArrivalLabel = "$formattedWindow at $standShortName"
 
                         StopTimetableItem(
                             tripId = row.tripId,
@@ -207,14 +281,25 @@ class CommuterViewModel(
                             busDisplayName = row.busDisplayName,
                             direction = row.direction,
                             arrivalMinutes = row.arrivalMinutes,
-                            formattedArrivalTime = TimeFormatUtils.formatArrivalWindow(row.arrivalMinutes),
+                            formattedArrivalTime = formattedWindow,
                             status = status,
-                            countdownText = TimeFormatUtils.formatCountdown(row.arrivalMinutes, inputs.nowSeconds),
+                            countdownText = countdownText,
                             stopOrder = row.stopOrder,
                             stopId = row.stopId,
-                            stopName = row.stopName
+                            stopName = row.stopName,
+                            originStopName = originName,
+                            destinationStopName = destName,
+                            routeEndpointLabel = routeEndpointLabel,
+                            standArrivalLabel = standArrivalLabel,
+                            livePositionText = livePositionText,
+                            downstreamStops = downstreamStops,
+                            destinationArrivalMinutes = destArrivalMinutes,
+                            isReminded = (row.tripId to tappedStop.stopId) in activeReminderKeys
                         )
-                    }
+                    }.sortedWith(
+                        compareBy<StopTimetableItem> { it.status == BusStatus.DEPARTED }
+                            .thenBy { it.arrivalMinutes }
+                    )
                 }
             } else {
                 flow { emit(emptyList()) }
@@ -222,11 +307,21 @@ class CommuterViewModel(
 
             combine(
                 transitRepository.getStopsForRoute(inputs.routeId, inputs.direction),
-                transitRepository.getTripCalculationInputs(inputs.routeId, inputs.direction, inputs.stopId),
+                transitRepository.getTripCalculationInputs(inputs.routeId, inputs.direction, inputs.boardingStopId),
                 transitRepository.isFavourite(inputs.routeId, inputs.direction),
                 timetableFlow,
                 _activeAlerts
             ) { stops, tripInputs, isFav, timetableItems, activeAlerts ->
+                val matchedBoardingStop = inputs.boardingStopId?.let { bId ->
+                    stops.firstOrNull { it.stopId == bId }
+                }
+                if (inputs.boardingStopId != null && stops.isNotEmpty() && matchedBoardingStop == null) {
+                    _selectedBoardingStopId.value = null
+                    _selectedBoardingStopName.value = null
+                }
+                val effectiveBoardingStopId = matchedBoardingStop?.stopId
+                val effectiveBoardingStopName = matchedBoardingStop?.name
+
                 val nowMs = System.currentTimeMillis()
                 val unexpiredAlerts = activeAlerts.filterValues { !it.isExpired(nowMs) }
 
@@ -241,8 +336,44 @@ class CommuterViewModel(
                 }
 
                 val trackedBusUi = trackedTrip?.let { trip ->
-                    val stopsForTrip = trip.stopTimes.ifEmpty { stops }
+                    val stopsById = stops.associateBy { it.stopId }
+                    val enrichedTripStops = trip.stopTimes.map { st ->
+                        val matched = stopsById[st.stopId]
+                        if (matched != null && (st.name.isBlank() || (st.latitude == 0.0 && st.longitude == 0.0))) {
+                            st.copy(
+                                name = matched.name,
+                                latitude = matched.latitude,
+                                longitude = matched.longitude,
+                                landmark = matched.landmark
+                            )
+                        } else {
+                            st
+                        }
+                    }.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                    val stopsForTrip = enrichedTripStops.ifEmpty {
+                        stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                    }
                     val pos = BusPositionInterpolator.interpolate(stopsForTrip, inputs.nowSeconds)
+                    val anchoredStop = effectiveBoardingStopId?.let { bId ->
+                        stopsForTrip.firstOrNull { it.stopId == bId }
+                    }
+                    val etaToBoardingMin: Int?
+                    val passedBoardingMin: Int?
+                    if (anchoredStop != null) {
+                        val bSec = anchoredStop.arrivalMinutes * 60
+                        val bWindowEnd = bSec + TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS
+                        if (inputs.nowSeconds <= bWindowEnd) {
+                            etaToBoardingMin = TimeFormatUtils.remainingMinutes(bSec, inputs.nowSeconds)
+                            passedBoardingMin = null
+                        } else {
+                            etaToBoardingMin = null
+                            passedBoardingMin = ((inputs.nowSeconds - bSec + 30) / 60).coerceAtLeast(1)
+                        }
+                    } else {
+                        etaToBoardingMin = null
+                        passedBoardingMin = null
+                    }
+
                     pos?.let { positionState ->
                         TrackedBusUi(
                             tripId = trip.tripId,
@@ -252,7 +383,10 @@ class CommuterViewModel(
                             trackerHashId = trip.trackerHashId,
                             routeCode = trip.routeCode,
                             positionState = positionState,
-                            routeStops = stops
+                            routeStops = stopsForTrip,
+                            boardingStopName = anchoredStop?.name,
+                            etaToBoardingStopMinutes = etaToBoardingMin,
+                            passedBoardingStopMinutes = passedBoardingMin
                         )
                     }
                 }
@@ -264,7 +398,8 @@ class CommuterViewModel(
                     selectedRouteId = inputs.routeId,
                     selectedDirection = inputs.direction,
                     stops = stops,
-                    selectedStopId = inputs.stopId,
+                    selectedBoardingStopId = effectiveBoardingStopId,
+                    selectedBoardingStopName = effectiveBoardingStopName,
                     trips = calcResult.trips,
                     nextBusSummary = calcResult.nextBusSummary,
                     isFavourite = isFav,
@@ -285,7 +420,6 @@ class CommuterViewModel(
 
     fun selectRoute(routeId: String) {
         _selectedRouteId.value = routeId
-        _selectedStopId.value = null
         _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastRouteId(routeId)
@@ -295,7 +429,6 @@ class CommuterViewModel(
     fun selectFavourite(routeId: String, direction: String) {
         _selectedRouteId.value = routeId
         _selectedDirection.value = direction
-        _selectedStopId.value = null
         _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastRouteId(routeId)
@@ -310,15 +443,20 @@ class CommuterViewModel(
             TripEntity.DIRECTION_TO_CAMPUS
         }
         _selectedDirection.value = newDir
-        _selectedStopId.value = null
         _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastDirection(newDir)
         }
     }
 
-    fun selectStop(stopId: String?) {
-        _selectedStopId.value = stopId
+    fun selectBoardingStop(stopId: String?, stopName: String? = null) {
+        _selectedBoardingStopId.value = stopId
+        _selectedBoardingStopName.value = stopName
+    }
+
+    fun clearBoardingStop() {
+        _selectedBoardingStopId.value = null
+        _selectedBoardingStopName.value = null
     }
 
     fun openStopTimetable(stop: StopPoint) {
@@ -335,6 +473,24 @@ class CommuterViewModel(
 
     fun stopTracking() {
         _trackedTripId.value = null
+    }
+
+    /**
+     * Switches both active routeId and direction to match a trip selected in the
+     * Bus Stand Timetable sheet, anchors the commuter view to that tapped boarding stop,
+     * starts live tracking, and closes the sheet.
+     */
+    fun trackTripFromTimetable(item: StopTimetableItem) {
+        _selectedRouteId.value = item.routeId
+        _selectedDirection.value = item.direction
+        _selectedBoardingStopId.value = item.stopId
+        _selectedBoardingStopName.value = item.stopName
+        _trackedTripId.value = item.tripId
+        _timetableStop.value = null
+        viewModelScope.launch {
+            transitRepository.setLastRouteId(item.routeId)
+            transitRepository.setLastDirection(item.direction)
+        }
     }
 
     fun tickSimulation() {
@@ -356,8 +512,43 @@ class CommuterViewModel(
     }
 
     suspend fun toggleReminder(trip: BusTripUi, stopName: String): ReminderToggleResult {
-        val stopId = _selectedStopId.value ?: trip.stopTimes.firstOrNull()?.stopId ?: "origin"
-        return reminderScheduler.toggleReminder(trip, stopId, stopName)
+        val currentStops = uiState.value.stops
+        val stopId = _selectedBoardingStopId.value
+            ?: trip.stopTimes.firstOrNull()?.stopId
+            ?: currentStops.firstOrNull()?.stopId
+            ?: "origin"
+        val resolvedStopName = currentStops.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
+            ?: trip.stopTimes.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
+            ?: stopName
+        return reminderScheduler.toggleReminder(trip, stopId, resolvedStopName)
+    }
+
+    suspend fun toggleStopReminder(item: StopTimetableItem): ReminderToggleResult {
+        val tripUi = BusTripUi(
+            tripId = item.tripId,
+            busId = item.busId,
+            busNumber = item.busNumber,
+            busDisplayName = item.busDisplayName,
+            routeId = item.routeId,
+            routeName = item.routeName,
+            routeCode = item.routeCode,
+            direction = item.direction,
+            departureMinutes = item.arrivalMinutes,
+            targetStopArrivalMinutes = item.arrivalMinutes,
+            destinationArrivalMinutes = item.destinationArrivalMinutes,
+            originStopName = item.originStopName,
+            destinationStopName = item.destinationStopName,
+            targetStopName = item.stopName,
+            isTargetOrigin = false,
+            windowStartMinutes = item.arrivalMinutes - 2,
+            windowEndMinutes = item.arrivalMinutes + 2,
+            windowFormatted = item.formattedArrivalTime,
+            status = item.status,
+            statusLabel = "",
+            countdownText = item.countdownText,
+            trackerHashId = ""
+        )
+        return reminderScheduler.toggleReminder(tripUi, item.stopId, item.stopName)
     }
 
     companion object {
@@ -378,7 +569,8 @@ private data class MergedStateInputs(
     val savedFavourites: List<SavedFavouriteUi>,
     val routeId: String,
     val direction: String,
-    val stopId: String?,
+    val boardingStopId: String?,
+    val boardingStopName: String?,
     val trackedId: String?,
     val timetableStop: StopPoint?,
     val nowSeconds: Int
