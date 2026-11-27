@@ -71,10 +71,13 @@ class TransitRepository(
         return combine(
             transitDao.getTripsWithBusAndRoute(routeId, direction),
             transitDao.getStopTimesForRoute(routeId, direction),
+            transitDao.getAllStops(),
             userPrefsDao.getAllReminders()
-        ) { tripsWithBus, allStopTimes, reminders ->
+        ) { tripsWithBus, allStopTimes, allStops, reminders ->
             val stopTimesByTrip = allStopTimes.groupBy { it.tripId }
-            val reminderTripIds = reminders.filter { it.isEnabled }.map { it.tripId }.toSet()
+            val stopsById = allStops.associateBy { it.stopId }
+            val activeReminders = reminders.filter { it.isEnabled }
+            val reminderKeys = activeReminders.map { it.tripId to it.stopId }.toSet()
 
             tripsWithBus.map { trip ->
                 val tripStops = stopTimesByTrip[trip.tripId].orEmpty().sortedBy { it.stopOrder }
@@ -83,7 +86,15 @@ class TransitRepository(
                 } else {
                     tripStops.firstOrNull()
                 }
+                val resolvedTargetStopId = targetStop?.stopId
                 val targetMinutes = targetStop?.arrivalMinutes ?: trip.departureMinutes
+                val isReminded = if (targetStopId != null && resolvedTargetStopId != null) {
+                    (trip.tripId to resolvedTargetStopId) in reminderKeys
+                } else {
+                    val originStopId = tripStops.firstOrNull()?.stopId ?: "origin"
+                    (trip.tripId to originStopId) in reminderKeys ||
+                        activeReminders.any { it.tripId == trip.tripId }
+                }
 
                 TripCalculationInput(
                     tripId = trip.tripId,
@@ -96,18 +107,21 @@ class TransitRepository(
                     direction = trip.direction,
                     departureMinutes = trip.departureMinutes,
                     targetStopArrivalMinutes = targetMinutes,
+                    targetStopId = resolvedTargetStopId,
                     trackerHashId = trip.trackerHashId,
                     stopTimes = tripStops.map { st ->
+                        val stopEntity = stopsById[st.stopId]
                         StopPoint(
                             stopId = st.stopId,
-                            name = "",
-                            latitude = 0.0,
-                            longitude = 0.0,
+                            name = stopEntity?.name.orEmpty(),
+                            latitude = stopEntity?.latitude ?: 0.0,
+                            longitude = stopEntity?.longitude ?: 0.0,
+                            landmark = stopEntity?.landmark.orEmpty(),
                             stopOrder = st.stopOrder,
                             arrivalMinutes = st.arrivalMinutes
                         )
                     },
-                    isReminded = reminderTripIds.contains(trip.tripId)
+                    isReminded = isReminded
                 )
             }
         }
@@ -116,6 +130,10 @@ class TransitRepository(
     // --- Tap-a-Stop Bus Stand Timetable ---
     fun getTimetableForStop(stopId: String): Flow<List<StopTimetableRow>> {
         return transitDao.getTimetableForStop(stopId)
+    }
+
+    fun getStopTimesForTripsAtStop(stopId: String): Flow<List<StopTimeEntity>> {
+        return transitDao.getStopTimesForTripsAtStop(stopId)
     }
 
     // --- Favourites ---
@@ -178,8 +196,12 @@ class TransitRepository(
         transitDao.getStopTimesForRoute(routeId, direction)
 
     // --- Remote Sync & Live Driver Alerts ---
-    suspend fun syncScheduleIfNeeded(force: Boolean = false): Boolean =
-        firestoreSyncManager.syncIfNeeded(force)
+    suspend fun syncScheduleIfNeeded(force: Boolean = false): Boolean {
+        if (!force) {
+            seedDataLoader.seedIfDatabaseEmpty()
+        }
+        return firestoreSyncManager.syncIfNeeded(force)
+    }
 
     fun observeActiveDriverAlerts(): Flow<List<ActiveDriverAlert>> =
         firestoreSyncManager.observeActiveDriverAlerts()
