@@ -1,8 +1,12 @@
 package com.example.routesync.ui.commuter
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -28,7 +32,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material.icons.filled.Sync
@@ -39,8 +45,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -58,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -114,35 +123,96 @@ fun CommuterScreen(
         }
     }
 
-    // Holds pending trip while permission dialog is shown
-    var pendingReminderTrip by remember { mutableStateOf<BusTripUi?>(null) }
+    // Holds pending reminder action while runtime permission dialog is shown
+    var pendingReminderAction by remember { mutableStateOf<(suspend () -> ReminderToggleResult)?>(null) }
+
+    fun openAppNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+            }
+            runCatching { context.startActivity(intent) }
+        }
+    }
+
+    fun showNotificationsBlockedPrompt() {
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val actionResult = snackbarHostState.showSnackbar(
+                message = permissionRationale,
+                actionLabel = context.getString(R.string.action_settings),
+                duration = SnackbarDuration.Long
+            )
+            if (actionResult == SnackbarResult.ActionPerformed) {
+                openAppNotificationSettings()
+            }
+        }
+    }
+
+    fun executeReminderAction(action: suspend () -> ReminderToggleResult) {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            showNotificationsBlockedPrompt()
+            return
+        }
+        coroutineScope.launch {
+            val result = action()
+            snackbarHostState.currentSnackbarData?.dismiss()
+            when (result) {
+                is ReminderToggleResult.Scheduled -> {
+                    if (!result.usedExactAlarm && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val actionResult = snackbarHostState.showSnackbar(
+                            message = "${result.message}. ${context.getString(R.string.permission_exact_alarm_rationale)}",
+                            actionLabel = context.getString(R.string.action_allow_exact),
+                            duration = SnackbarDuration.Long
+                        )
+                        if (actionResult == SnackbarResult.ActionPerformed) {
+                            openExactAlarmSettings()
+                        }
+                    } else {
+                        snackbarHostState.showSnackbar(
+                            message = result.message,
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                }
+                is ReminderToggleResult.Cancelled -> {
+                    snackbarHostState.showSnackbar(
+                        message = result.message,
+                        duration = SnackbarDuration.Short
+                    )
+                }
+                is ReminderToggleResult.Error -> {
+                    snackbarHostState.showSnackbar(
+                        message = result.message,
+                        duration = SnackbarDuration.Short
+                    )
+                }
+            }
+        }
+    }
 
     // Polite runtime permission launcher for Android 13+ (POST_NOTIFICATIONS)
     // ONLY invoked when user explicitly taps Remind bell
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
+        val actionToRun = pendingReminderAction
+        pendingReminderAction = null
         if (isGranted) {
-            pendingReminderTrip?.let { trip ->
-                coroutineScope.launch {
-                    val result = viewModel.toggleReminder(trip, uiState.currentStopName)
-                    val message = when (result) {
-                        is ReminderToggleResult.Scheduled -> result.message
-                        is ReminderToggleResult.Cancelled -> result.message
-                        is ReminderToggleResult.Error -> result.message
-                    }
-                    snackbarHostState.showSnackbar(message)
-                }
-            }
+            actionToRun?.let { executeReminderAction(it) }
         } else {
-            coroutineScope.launch {
-                snackbarHostState.showSnackbar(permissionRationale)
-            }
+            showNotificationsBlockedPrompt()
         }
-        pendingReminderTrip = null
     }
 
-    fun onRemindClick(trip: BusTripUi) {
+    fun runWithNotificationPermission(action: suspend () -> ReminderToggleResult) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -150,38 +220,30 @@ fun CommuterScreen(
             ) == PackageManager.PERMISSION_GRANTED
 
             if (granted) {
-                coroutineScope.launch {
-                    val result = viewModel.toggleReminder(trip, uiState.currentStopName)
-                    val message = when (result) {
-                        is ReminderToggleResult.Scheduled -> result.message
-                        is ReminderToggleResult.Cancelled -> result.message
-                        is ReminderToggleResult.Error -> result.message
-                    }
-                    snackbarHostState.showSnackbar(message)
-                }
+                executeReminderAction(action)
             } else {
-                pendingReminderTrip = trip
+                pendingReminderAction = action
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            coroutineScope.launch {
-                val result = viewModel.toggleReminder(trip, uiState.currentStopName)
-                val message = when (result) {
-                    is ReminderToggleResult.Scheduled -> result.message
-                    is ReminderToggleResult.Cancelled -> result.message
-                    is ReminderToggleResult.Error -> result.message
-                }
-                snackbarHostState.showSnackbar(message)
-            }
+            executeReminderAction(action)
         }
     }
 
-    // Auto-scroll to NEXT_WINDOW when morning trips have already departed (>= 1)
+    fun onRemindClick(trip: BusTripUi) {
+        runWithNotificationPermission {
+            viewModel.toggleReminder(trip, uiState.currentStopName)
+        }
+    }
+
+    // Auto-scroll to first active/upcoming trip when earlier trips have already departed
     // RouteControlBar stays pinned above the LazyColumn so it never gets clipped.
     LaunchedEffect(uiState.selectedRouteId, uiState.selectedDirection, uiState.trips) {
-        val nextWindowIndex = uiState.trips.indexOfFirst { it.status == BusStatus.NEXT_WINDOW }
-        if (nextWindowIndex > 0) {
-            listState.animateScrollToItem(nextWindowIndex + 2)
+        val nextActiveIndex = uiState.trips.indexOfFirst {
+            it.status == BusStatus.EN_ROUTE || it.status == BusStatus.NEXT_WINDOW
+        }
+        if (nextActiveIndex > 0) {
+            listState.animateScrollToItem(nextActiveIndex + 2)
         }
     }
 
@@ -309,7 +371,7 @@ fun CommuterScreen(
                     // --- 1. Single-Screen Expandable OSMdroid Map (Phase 06 & 07) ---
                     ExpandableTransitMap(
                         stops = uiState.stops,
-                        selectedStopId = uiState.selectedStopId,
+                        selectedStopId = uiState.selectedBoardingStopId,
                         isExpanded = isMapExpanded,
                         onToggleExpand = { isMapExpanded = !isMapExpanded },
                         onStopClick = { stop -> viewModel.openStopTimetable(stop) },
@@ -357,9 +419,59 @@ fun CommuterScreen(
                         item(key = "stop_chips_bar") {
                             StopChipsBar(
                                 stops = uiState.stops,
-                                selectedStopId = uiState.selectedStopId,
+                                selectedStopId = uiState.selectedBoardingStopId,
                                 onStopTimetableClick = { stop -> viewModel.openStopTimetable(stop) }
                             )
+                        }
+
+                        // --- Anchored Boarding Stop Chip (dismissible) ---
+                        val boardingStopName = uiState.selectedBoardingStopName
+                        if (uiState.selectedBoardingStopId != null && !boardingStopName.isNullOrBlank()) {
+                            item(key = "anchored_boarding_stop_chip") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        onClick = { viewModel.clearBoardingStop() },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                        )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Place,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = "Stop: $boardingStopName",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Clear boarding stop",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         // --- Live Driver Emergency Alert Banner ---
@@ -473,7 +585,20 @@ fun CommuterScreen(
         StopTimetableBottomSheet(
             stop = stop,
             timetableItems = uiState.timetableRows,
-            onDismissRequest = { viewModel.closeStopTimetable() }
+            snackbarHostState = snackbarHostState,
+            onDismissRequest = { viewModel.closeStopTimetable() },
+            onTrackTrip = { item ->
+                viewModel.trackTripFromTimetable(item)
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(context.getString(R.string.tracking_toast))
+                }
+            },
+            onToggleReminder = { item ->
+                runWithNotificationPermission {
+                    viewModel.toggleStopReminder(item)
+                }
+            }
         )
     }
 }

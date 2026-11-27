@@ -32,12 +32,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.routesync.R
+import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.ui.theme.StatusDelayed
 import com.example.routesync.ui.theme.StatusDeparted
 import com.example.routesync.ui.theme.StatusNextWindow
 import com.example.routesync.ui.theme.StatusUpcoming
+import com.example.routesync.ui.theme.TransitAccent
 
 @Composable
 fun BusTripCard(
@@ -50,23 +52,25 @@ fun BusTripCard(
 ) {
     val statusColor = when (trip.status) {
         BusStatus.DEPARTED -> StatusDeparted
+        BusStatus.EN_ROUTE -> TransitAccent
         BusStatus.NEXT_WINDOW -> StatusNextWindow
         BusStatus.UPCOMING -> StatusUpcoming
         BusStatus.DELAYED -> StatusDelayed
     }
 
     val isNextWindow = trip.status == BusStatus.NEXT_WINDOW
+    val isEnRoute = trip.status == BusStatus.EN_ROUTE
     val isDelayed = trip.status == BusStatus.DELAYED
     val isDeparted = trip.status == BusStatus.DEPARTED
 
     val borderStroke = when {
         isDelayed -> BorderStroke(1.2.dp, StatusDelayed.copy(alpha = 0.45f))
-        isNextWindow -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+        isNextWindow || isEnRoute -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     }
 
     val containerColor = when {
-        isNextWindow -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+        isNextWindow || isEnRoute -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
         isDeparted -> MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
         else -> MaterialTheme.colorScheme.surface
     }
@@ -130,9 +134,19 @@ fun BusTripCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
+                    val stopNameForWindow = if (trip.isTargetOrigin) {
+                        TimeFormatUtils.shortStopName(trip.originStopName.ifBlank { "Origin" })
+                    } else {
+                        TimeFormatUtils.shortStopName(trip.targetStopName.ifBlank { "Stop" })
+                    }
+                    val windowPrefix = if (trip.isTargetOrigin) {
+                        "Departs $stopNameForWindow:"
+                    } else {
+                        "At $stopNameForWindow:"
+                    }
                     Text(
-                        text = "Expected window",
+                        text = windowPrefix,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -143,18 +157,32 @@ fun BusTripCard(
                         color = when {
                             isDeparted -> StatusDeparted
                             isDelayed -> StatusDelayed
+                            isEnRoute -> TransitAccent
                             else -> MaterialTheme.colorScheme.primary
                         }
                     )
+                    if (trip.destinationStopName.isNotBlank() &&
+                        (trip.isTargetOrigin || trip.destinationStopName != trip.targetStopName)
+                    ) {
+                        val destShort = TimeFormatUtils.shortStopName(trip.destinationStopName)
+                        val destTime = TimeFormatUtils.minutesTo12Hour(trip.destinationArrivalMinutes)
+                        Text(
+                            text = "Arrives $destShort ~$destTime",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 val countdownBg = when {
                     isNextWindow -> MaterialTheme.colorScheme.primary
+                    isEnRoute -> TransitAccent.copy(alpha = 0.14f)
                     isDelayed -> StatusDelayed.copy(alpha = 0.12f)
                     else -> MaterialTheme.colorScheme.surfaceVariant
                 }
                 val countdownFg = when {
                     isNextWindow -> MaterialTheme.colorScheme.onPrimary
+                    isEnRoute -> TransitAccent
                     isDelayed -> StatusDelayed
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
