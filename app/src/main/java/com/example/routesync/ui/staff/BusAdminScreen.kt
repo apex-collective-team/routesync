@@ -24,7 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AlertDialog
@@ -76,6 +75,18 @@ private data class TripEditorState(
     val selectedBusId: String = "",
     val stopTimings: List<AdminStopTiming> = emptyList()
 )
+
+private fun formatScheduleRange(firstMinutes: Int, lastMinutes: Int): String {
+    val firstFormatted = TimeFormatUtils.minutesTo12Hour(firstMinutes)
+    val lastFormatted = TimeFormatUtils.minutesTo12Hour(lastMinutes)
+    val firstMeridiem = firstFormatted.takeLast(2)
+    val lastMeridiem = lastFormatted.takeLast(2)
+    return if (firstMeridiem == lastMeridiem && firstFormatted.length > 3) {
+        "${firstFormatted.dropLast(3)} – $lastFormatted"
+    } else {
+        "$firstFormatted – $lastFormatted"
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -280,7 +291,7 @@ fun BusAdminScreen(
                 }
             }
 
-            // Trips List
+            // Clean Divided Schedule List inside a single SurfaceCard (10.dp radius)
             if (uiState.adminTrips.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -297,105 +308,102 @@ fun BusAdminScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 80.dp)
                 ) {
-                    items(uiState.adminTrips, key = { it.tripId }) { tripRow ->
+                    item(key = "schedule_list_card") {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             color = colors.surfaceCard,
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = colors.transitAccentContainer,
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.DirectionsBus,
-                                            contentDescription = null,
-                                            tint = colors.transitAccent,
-                                            modifier = Modifier.size(20.dp)
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                uiState.adminTrips.forEachIndexed { index, tripRow ->
+                                    if (index > 0) {
+                                        HorizontalDivider(
+                                            thickness = 1.dp,
+                                            color = colors.hairlineBorder
                                         )
                                     }
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = tripRow.busDisplayName,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.inkPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+
+                                    val lastArrival = tripRow.stopTimes.lastOrNull()?.arrivalMinutes
+                                        ?: tripRow.departureMinutes
+                                    val timeRangeText = formatScheduleRange(
+                                        firstMinutes = tripRow.departureMinutes,
+                                        lastMinutes = lastArrival
                                     )
-                                    val firstTime = TimeFormatUtils.minutesTo12Hour(tripRow.departureMinutes)
-                                    val lastTime = tripRow.stopTimes.lastOrNull()?.arrivalMinutes?.let {
-                                        TimeFormatUtils.minutesTo12Hour(it)
-                                    } ?: firstTime
-                                    Text(
-                                        text = "$firstTime → $lastTime • ${tripRow.stopTimes.size} stops",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 12.sp,
-                                            fontFeatureSettings = TABULAR_NUMBERS
-                                        ),
-                                        color = colors.inkSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Surface(
-                                        onClick = {
-                                            val timings = tripRow.stopTimes.ifEmpty {
-                                                uiState.adminRouteStops.mapIndexed { idx, stop ->
-                                                    AdminStopTiming(
-                                                        stopId = stop.stopId,
-                                                        stopName = stop.name,
-                                                        stopOrder = idx + 1,
-                                                        arrivalMinutes = tripRow.departureMinutes + idx * 5
-                                                    )
-                                                }
-                                            }
-                                            editorState = TripEditorState(
-                                                existingTripId = tripRow.tripId,
-                                                selectedBusId = tripRow.busId,
-                                                stopTimings = timings
-                                            )
-                                        },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = colors.transitAccentContainer,
-                                        modifier = Modifier.size(44.dp)
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Box(contentAlignment = Alignment.Center) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = timeRangeText,
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontFeatureSettings = TABULAR_NUMBERS
+                                                ),
+                                                color = colors.inkPrimary,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                            Text(
+                                                text = "${tripRow.busDisplayName} • ${tripRow.stopTimes.size} stops",
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontSize = 12.sp,
+                                                    fontFeatureSettings = TABULAR_NUMBERS
+                                                ),
+                                                color = colors.inkSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        IconButton(
+                                            onClick = {
+                                                val timings = tripRow.stopTimes.ifEmpty {
+                                                    uiState.adminRouteStops.mapIndexed { idx, stop ->
+                                                        AdminStopTiming(
+                                                            stopId = stop.stopId,
+                                                            stopName = stop.name,
+                                                            stopOrder = idx + 1,
+                                                            arrivalMinutes = tripRow.departureMinutes + idx * 5
+                                                        )
+                                                    }
+                                                }
+                                                editorState = TripEditorState(
+                                                    existingTripId = tripRow.tripId,
+                                                    selectedBusId = tripRow.busId,
+                                                    stopTimings = timings
+                                                )
+                                            },
+                                            modifier = Modifier.size(44.dp)
+                                        ) {
                                             Icon(
                                                 imageVector = Icons.Default.Edit,
                                                 contentDescription = "Edit Trip",
                                                 tint = colors.transitAccent,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
-                                    }
-                                    Surface(
-                                        onClick = { tripToDelete = tripRow },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = colors.statusAlertContainer,
-                                        modifier = Modifier.size(44.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
+
+                                        IconButton(
+                                            onClick = { tripToDelete = tripRow },
+                                            modifier = Modifier.size(44.dp)
+                                        ) {
                                             Icon(
                                                 imageVector = Icons.Default.Delete,
                                                 contentDescription = "Delete Trip",
                                                 tint = colors.statusAlert,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
                                     }
