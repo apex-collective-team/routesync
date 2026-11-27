@@ -1,14 +1,17 @@
 package com.example.routesync.domain.alarm
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.example.routesync.MainActivity
 import com.example.routesync.R
 import com.example.routesync.RouteSyncApplication
@@ -60,10 +63,21 @@ class ReminderBroadcastReceiver : BroadcastReceiver() {
         arrivalWindow: String,
         notificationId: Int
     ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val hasPermission = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasPermission) {
+                Log.w("RouteSync", "Skipping departure notification: POST_NOTIFICATIONS permission not granted.")
+                return
+            }
+        }
+
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
-        createNotificationChannel(notificationManager)
+        ensureNotificationChannel(context)
 
         val contentIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -91,25 +105,19 @@ class ReminderBroadcastReceiver : BroadcastReceiver() {
             .setSmallIcon(R.drawable.ic_brand_logo)
             .setContentTitle(title)
             .setContentText(content)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
 
-        notificationManager.notify(notificationId, notification)
-    }
-
-    private fun createNotificationChannel(notificationManager: NotificationManager) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                TransitConfig.NOTIFICATION_CHANNEL_ID,
-                TransitConfig.NOTIFICATION_CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Offline departure notifications for buses along the Vamanjoor corridor"
-                enableVibration(true)
-            }
-            notificationManager.createNotificationChannel(channel)
+        try {
+            notificationManager.notify(notificationId, notification)
+        } catch (e: SecurityException) {
+            Log.w("RouteSync", "SecurityException posting notification: ${e.message}")
         }
     }
 
@@ -122,5 +130,21 @@ class ReminderBroadcastReceiver : BroadcastReceiver() {
         const val EXTRA_ARRIVAL_WINDOW = "extra_arrival_window"
         const val EXTRA_ROUTE_CODE = "extra_route_code"
         const val EXTRA_REQUEST_CODE = "extra_request_code"
+
+        fun ensureNotificationChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val notificationManager =
+                    context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+                val channel = NotificationChannel(
+                    TransitConfig.NOTIFICATION_CHANNEL_ID,
+                    TransitConfig.NOTIFICATION_CHANNEL_NAME,
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Offline departure notifications for buses along the Vamanjoor corridor"
+                    enableVibration(true)
+                }
+                notificationManager.createNotificationChannel(channel)
+            }
+        }
     }
 }
