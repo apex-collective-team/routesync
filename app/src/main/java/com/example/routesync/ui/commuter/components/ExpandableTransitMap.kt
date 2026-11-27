@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -33,11 +32,9 @@ import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -68,7 +66,8 @@ import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.domain.engine.PositionState
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.TrackedBusUi
-import com.example.routesync.ui.theme.TransitBluePrimary
+import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -103,7 +102,8 @@ fun ExpandableTransitMap(
 
     var lastTrackedTripId by remember { mutableStateOf<String?>(null) }
 
-    val routeLineColor = TransitBluePrimary.toArgb()
+    val colors = RouteSyncTheme.colors
+    val routeLineColor = colors.transitAccent.toArgb()
 
     val mapView = remember(context) {
         OsmdroidConfigHelper.ensureInitialized(context)
@@ -152,8 +152,8 @@ fun ExpandableTransitMap(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp))
+            .background(colors.surfaceSubtle)
     ) {
         AndroidView(
             factory = { _ ->
@@ -260,14 +260,14 @@ fun ExpandableTransitMap(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Corridor badge at top-left
+        // Corridor badge at top-left (high-contrast surface + hairline border, 8.dp corners)
         Surface(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(10.dp),
+                .padding(12.dp),
             shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = colors.surfaceCard,
+            border = BorderStroke(1.dp, colors.hairlineBorder)
         ) {
             Text(
                 text = if (stops.isNotEmpty()) {
@@ -275,55 +275,61 @@ fun ExpandableTransitMap(
                 } else {
                     AppBranding.CORRIDOR_TITLE
                 },
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFeatureSettings = TABULAR_NUMBERS
+                ),
+                fontWeight = FontWeight.Medium,
+                color = colors.inkPrimary,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
 
-        // Floating action buttons at top-right
+        // Map action buttons at top-right (44.dp touch targets, 8.dp corners, 8.dp spacing)
         Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(10.dp),
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Recenter Camera Button
-            SmallFloatingActionButton(
+            Surface(
                 onClick = { frameStops(mapView, stops, animate = true) },
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                contentColor = MaterialTheme.colorScheme.primary,
-                shape = CircleShape,
-                modifier = Modifier.size(34.dp)
+                color = colors.surfaceCard,
+                contentColor = colors.transitAccent,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.size(44.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.MyLocation,
-                    contentDescription = stringResource(R.string.map_recenter),
-                    modifier = Modifier.size(17.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.MyLocation,
+                        contentDescription = stringResource(R.string.map_recenter),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
-            // Expand / Collapse Map Button
-            FloatingActionButton(
+            Surface(
                 onClick = onToggleExpand,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = CircleShape,
-                modifier = Modifier.size(36.dp)
+                color = if (isExpanded) colors.transitAccent else colors.surfaceCard,
+                contentColor = if (isExpanded) Color.White else colors.transitAccent,
+                border = if (isExpanded) null else BorderStroke(1.dp, colors.hairlineBorder),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.size(44.dp)
             ) {
-                Icon(
-                    imageVector = if (isExpanded) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                    contentDescription = stringResource(
-                        if (isExpanded) R.string.map_collapse else R.string.map_expand
-                    ),
-                    modifier = Modifier.size(20.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                        contentDescription = stringResource(
+                            if (isExpanded) R.string.map_collapse else R.string.map_expand
+                        ),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 
-        // --- Floating Tracking Status Pill (Phase 07) ---
+        // --- Floating Tracking Status Pill (Phase 07, zero shadow halo / zero nested borders) ---
         AnimatedVisibility(
             visible = trackedBus != null,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
@@ -334,54 +340,53 @@ fun ExpandableTransitMap(
         ) {
             trackedBus?.let { bus ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                    tonalElevation = 6.dp,
-                    shadowElevation = 6.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.surfaceCard,
+                    border = BorderStroke(1.dp, colors.hairlineBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
-                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                .background(colors.transitAccentContainer, RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DirectionsBus,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = colors.transitAccent,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
                                     text = bus.busDisplayName,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.inkPrimary
                                 )
                                 Surface(
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    shape = RoundedCornerShape(4.dp)
+                                    color = colors.surfaceSubtle,
+                                    shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Text(
-                                        text = "ID: ${bus.trackerHashId}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                        text = bus.trackerHashId,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFeatureSettings = TABULAR_NUMBERS
+                                        ),
+                                        color = colors.inkSecondary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
@@ -428,21 +433,23 @@ fun ExpandableTransitMap(
                             }
                             Text(
                                 text = segmentText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFeatureSettings = TABULAR_NUMBERS
+                                ),
+                                color = colors.inkSecondary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         IconButton(
                             onClick = onStopTracking,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = stringResource(R.string.action_stop_tracking),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = colors.inkSecondary
                             )
                         }
                     }
