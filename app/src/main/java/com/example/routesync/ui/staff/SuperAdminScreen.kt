@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -23,10 +22,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -369,7 +365,7 @@ private fun FleetRegistryTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "register_bus_btn") {
             Button(
@@ -393,94 +389,93 @@ private fun FleetRegistryTab(
             }
         }
 
-        items(buses, key = { it.busId }) { bus ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.surfaceCard,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (buses.isNotEmpty()) {
+            item(key = "fleet_table_card") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.surfaceCard,
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.transitAccentContainer,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.DirectionsBus,
-                                contentDescription = null,
-                                tint = colors.transitAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = bus.displayName,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.inkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = bus.busNumber,
-                            fontSize = 12.sp,
-                            color = colors.inkSecondary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Surface(
-                            color = colors.surfaceSubtle,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = "ID: ${bus.trackerHashId}",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFeatureSettings = TABULAR_NUMBERS
-                                ),
-                                color = colors.inkSecondary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
-                            onClick = { onEditBusClick(bus) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = colors.transitAccentContainer,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = "Edit Bus",
-                                    tint = colors.transitAccent,
-                                    modifier = Modifier.size(18.dp)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        buses.forEachIndexed { index, bus ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = colors.hairlineBorder
                                 )
                             }
-                        }
-                        Surface(
-                            onClick = { onDeleteBusClick(bus) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = colors.statusAlertContainer,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = "Delete Bus",
-                                    tint = colors.statusAlert,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = bus.displayName,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = bus.busNumber,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 12.sp,
+                                                fontFeatureSettings = TABULAR_NUMBERS
+                                            ),
+                                            color = colors.inkSecondary,
+                                            maxLines = 1
+                                        )
+                                        Surface(
+                                            color = colors.surfaceSubtle,
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) {
+                                            Text(
+                                                text = "ID: ${bus.trackerHashId}",
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontFeatureSettings = TABULAR_NUMBERS
+                                                ),
+                                                color = colors.inkSecondary,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                IconButton(
+                                    onClick = { onEditBusClick(bus) },
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Edit Bus",
+                                        tint = colors.transitAccent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onDeleteBusClick(bus) },
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Delete Bus",
+                                        tint = colors.statusAlert,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -504,7 +499,7 @@ private fun StaffAccountsTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "add_staff_btn") {
             Button(
@@ -528,76 +523,79 @@ private fun StaffAccountsTab(
             }
         }
 
-        items(staffAccounts, key = { it.staffId }) { account ->
-            val assignedBusText = account.assignedBusId?.let { id ->
-                busById[id]?.let { "${it.displayName} (${it.busNumber})" } ?: id
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.surfaceCard,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (staffAccounts.isNotEmpty()) {
+            item(key = "staff_table_card") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.surfaceCard,
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.transitAccentContainer,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = colors.transitAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = account.displayName,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.inkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${account.staffId} • ${account.role}",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.sp,
-                                fontFeatureSettings = TABULAR_NUMBERS
-                            ),
-                            color = colors.inkSecondary
-                        )
-                        if (assignedBusText != null) {
-                            Text(
-                                text = "Bus: $assignedBusText",
-                                fontSize = 12.sp,
-                                color = colors.transitAccent
-                            )
-                        }
-                    }
-                    if (account.staffId != currentStaffId) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            onClick = { onDeleteStaffClick(account) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = colors.statusAlertContainer,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = "Delete Staff",
-                                    tint = colors.statusAlert,
-                                    modifier = Modifier.size(18.dp)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        staffAccounts.forEachIndexed { index, account ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = colors.hairlineBorder
                                 )
+                            }
+                            val assignedBusText = account.assignedBusId?.let { id ->
+                                busById[id]?.let { "${it.displayName} (${it.busNumber})" } ?: id
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = account.displayName,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${account.staffId} • ${account.role}",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 12.sp,
+                                            fontFeatureSettings = TABULAR_NUMBERS
+                                        ),
+                                        color = colors.inkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (assignedBusText != null) {
+                                        Text(
+                                            text = "Bus: $assignedBusText",
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 12.sp,
+                                                fontFeatureSettings = TABULAR_NUMBERS
+                                            ),
+                                            color = colors.transitAccent,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (account.staffId != currentStaffId) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    IconButton(
+                                        onClick = { onDeleteStaffClick(account) },
+                                        modifier = Modifier.size(44.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Delete Staff",
+                                            tint = colors.statusAlert,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -616,7 +614,7 @@ private fun CorridorsAndCloudTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "cloud_seed_card") {
             Surface(
@@ -681,7 +679,7 @@ private fun CorridorsAndCloudTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     StatColumn("Routes", uiState.routes.size.toString())
@@ -692,50 +690,64 @@ private fun CorridorsAndCloudTab(
             }
         }
 
-        items(uiState.routes, key = { it.routeId }) { route ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.surfaceCard,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (uiState.routes.isNotEmpty()) {
+            item(key = "corridors_table_card") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.surfaceCard,
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.transitAccentContainer,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Route,
-                                contentDescription = null,
-                                tint = colors.transitAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        uiState.routes.forEachIndexed { index, route ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = colors.hairlineBorder
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        color = colors.transitAccentContainer,
+                                        contentColor = colors.transitAccent,
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = route.routeCode,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = route.name,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    text = "${route.outboundLabel}  |  ${route.inboundLabel}",
+                                    fontSize = 12.sp,
+                                    color = colors.inkSecondary
+                                )
+                                Text(
+                                    text = route.corridorTag,
+                                    fontSize = 12.sp,
+                                    color = colors.transitAccent
+                                )
+                            }
                         }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "${route.routeCode} • ${route.name}",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.inkPrimary
-                        )
-                        Text(
-                            text = "${route.outboundLabel}  |  ${route.inboundLabel}",
-                            fontSize = 12.sp,
-                            color = colors.inkSecondary
-                        )
-                        Text(
-                            text = route.corridorTag,
-                            fontSize = 12.sp,
-                            color = colors.transitAccent
-                        )
                     }
                 }
             }
