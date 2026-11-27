@@ -13,12 +13,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +34,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SupervisorAccount
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +80,6 @@ import com.example.routesync.R
 import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.NetworkMonitor
-import com.example.routesync.core.util.ShareUtils
 import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
@@ -87,6 +89,8 @@ import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopChipsBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
+import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -94,6 +98,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun CommuterScreen(
     viewModel: CommuterViewModel,
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {},
     onStaffPortalClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -247,95 +253,114 @@ fun CommuterScreen(
         }
     }
 
+    val colors = RouteSyncTheme.colors
+
     Scaffold(
+        containerColor = colors.canvasBackground,
         topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    if (isOffline) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.padding(start = 12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            Column {
+                CenterAlignedTopAppBar(
+                    navigationIcon = {
+                        if (isOffline) {
+                            Surface(
+                                color = colors.surfaceSubtle,
+                                contentColor = colors.inkSecondary,
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier.padding(start = 12.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.CloudOff,
-                                    contentDescription = stringResource(R.string.offline_mode_pill),
-                                    modifier = Modifier.size(14.dp)
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CloudOff,
+                                        contentDescription = stringResource(R.string.offline_mode_pill),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.offline_mode_pill),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_brand_logo),
+                                contentDescription = stringResource(R.string.app_name),
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.inkPrimary
                                 )
                                 Text(
-                                    text = stringResource(R.string.offline_mode_pill),
+                                    text = AppBranding.CORRIDOR_TITLE,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold
+                                    color = colors.inkMuted
                                 )
                             }
                         }
-                    }
-                },
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_brand_logo),
-                            contentDescription = stringResource(R.string.app_name),
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = AppBranding.CORRIDOR_TITLE,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = onToggleTheme,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = if (isDarkTheme) "Switch to Daylight Light theme" else "Switch to Carbon Dark theme",
+                                tint = colors.inkSecondary
                             )
                         }
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            coroutineScope.launch {
-                                val updated = viewModel.syncScheduleNow()
-                                val msg = if (updated) {
-                                    context.getString(R.string.schedule_sync_updated)
-                                } else {
-                                    context.getString(R.string.schedule_sync_up_to_date)
+                        IconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    val updated = viewModel.syncScheduleNow()
+                                    val msg = if (updated) {
+                                        context.getString(R.string.schedule_sync_updated)
+                                    } else {
+                                        context.getString(R.string.schedule_sync_up_to_date)
+                                    }
+                                    snackbarHostState.showSnackbar(msg)
                                 }
-                                snackbarHostState.showSnackbar(msg)
-                            }
+                            },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Sync,
+                                contentDescription = stringResource(R.string.action_sync_schedule),
+                                tint = colors.inkSecondary
+                            )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Sync,
-                            contentDescription = stringResource(R.string.action_sync_schedule),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
-                        onClick = onStaffPortalClick
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SupervisorAccount,
-                            contentDescription = stringResource(R.string.staff_portal),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                        IconButton(
+                            onClick = onStaffPortalClick,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SupervisorAccount,
+                                contentDescription = stringResource(R.string.staff_portal),
+                                tint = colors.transitAccent
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.surfaceCard
+                    )
                 )
-            )
+                HorizontalDivider(thickness = 1.dp, color = colors.hairlineBorder)
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
@@ -414,7 +439,8 @@ fun CommuterScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         item(key = "stop_chips_bar") {
                             StopChipsBar(
@@ -431,41 +457,37 @@ fun CommuterScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                        .padding(horizontal = 16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
                                         onClick = { viewModel.clearBoardingStop() },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                                        )
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = colors.transitAccentContainer
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Place,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = colors.transitAccent,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Text(
                                                 text = "Stop: $boardingStopName",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium,
+                                                color = colors.transitAccent,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Icon(
                                                 imageVector = Icons.Default.Close,
                                                 contentDescription = "Clear boarding stop",
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = colors.transitAccent,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                         }
@@ -488,31 +510,32 @@ fun CommuterScreen(
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                                    shape = RoundedCornerShape(12.dp)
+                                        .padding(horizontal = 16.dp),
+                                    color = colors.surfaceCard,
+                                    shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                            .padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Schedule,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(end = 10.dp)
+                                            tint = colors.transitAccent,
+                                            modifier = Modifier.padding(end = 8.dp)
                                         )
                                         Text(
                                             text = stringResource(
                                                 R.string.all_departed_banner,
                                                 summary.tomorrowFirstTripTimeFormatted ?: "06:00 AM"
                                             ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFeatureSettings = TABULAR_NUMBERS
+                                            ),
+                                            fontWeight = FontWeight.Medium,
+                                            color = colors.inkPrimary
                                         )
                                     }
                                 }
@@ -557,15 +580,6 @@ fun CommuterScreen(
                             },
                             onRemindClick = {
                                 onRemindClick(trip)
-                            },
-                            onShareClick = {
-                                ShareUtils.shareBusArrival(
-                                    context = context,
-                                    busDisplayName = trip.busDisplayName,
-                                    routeCode = trip.routeCode,
-                                    stopName = uiState.currentStopName,
-                                    arrivalWindow = trip.windowFormatted
-                                )
                             }
                         )
                     }
