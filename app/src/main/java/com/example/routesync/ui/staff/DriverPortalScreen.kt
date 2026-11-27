@@ -1,10 +1,13 @@
 package com.example.routesync.ui.staff
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -205,7 +208,7 @@ fun DriverPortalScreen(
                 }
             }
 
-            // Active Alert Status & 90-min Countdown (borderless)
+            // Active Alert Status & 90-min Countdown
             val activeAlert = uiState.activeDriverAlert?.takeIf { !it.isExpired(nowMs) }
             if (activeAlert != null) {
                 val remainingMs = (activeAlert.expiresAtMs - nowMs).coerceAtLeast(0L)
@@ -316,32 +319,37 @@ fun DriverPortalScreen(
                 }
             }
 
-            // Compact Alert Duration Adjuster (-15m, -5m, +5m, +15m)
-            // Visibly muted when no alert is active; high-contrast crimson when active.
+            // Unified Segmented Duration Adjuster (-15m | -5m | +5m | +15m)
+            // Single SurfaceSubtle container (or high-contrast crimson when active) with 1.dp HairlineBorder dividers.
             val isAdjusterActive = activeAlert != null
-            Row(
+            val deltas = listOf(-15, -5, 5, 15)
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (isAdjusterActive) colors.statusAlertContainer else colors.surfaceSubtle,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(if (isAdjusterActive) 1f else 0.5f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(44.dp)
             ) {
-                listOf(-15, -5, 5, 15).forEach { delta ->
-                    val label = if (delta > 0) "+${delta}m" else "${delta}m"
-                    Surface(
-                        onClick = {
-                            if (isAdjusterActive && !uiState.isActionInProgress) {
-                                viewModel.adjustAlertDuration(delta)
-                            }
-                        },
-                        enabled = isAdjusterActive && !uiState.isActionInProgress,
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isAdjusterActive) colors.statusAlertContainer else colors.surfaceSubtle,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    deltas.forEachIndexed { index, delta ->
+                        if (index > 0) {
+                            VerticalDivider(
+                                thickness = 1.dp,
+                                color = colors.hairlineBorder,
+                                modifier = Modifier.fillMaxHeight()
+                            )
+                        }
+                        val label = if (delta > 0) "+${delta}m" else "${delta}m"
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(enabled = isAdjusterActive && !uiState.isActionInProgress) {
+                                    viewModel.adjustAlertDuration(delta)
+                                }
+                        ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.bodyMedium.copy(
@@ -349,7 +357,11 @@ fun DriverPortalScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = TABULAR_NUMBERS
                                 ),
-                                color = if (isAdjusterActive) colors.statusAlert else colors.inkMuted
+                                color = if (isAdjusterActive) {
+                                    colors.statusAlert
+                                } else {
+                                    colors.inkMuted.copy(alpha = 0.65f)
+                                }
                             )
                         }
                     }
@@ -364,7 +376,7 @@ fun DriverPortalScreen(
                 modifier = Modifier.padding(top = 4.dp)
             )
 
-            // 2x2 Tactile Grid of Alert Tiles
+            // Compact Horizontal 2x2 Action Tiles (~68.dp height, zero wasted vertical space)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -434,13 +446,13 @@ private fun DriverAlertTile(
         onClick = { if (enabled) onClick() },
         shape = RoundedCornerShape(10.dp),
         color = if (isActive) colors.statusAlert else colors.surfaceCard,
-        modifier = modifier.height(112.dp)
+        modifier = modifier.height(68.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
@@ -449,18 +461,22 @@ private fun DriverAlertTile(
                 } else {
                     colors.surfaceSubtle
                 },
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(32.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = if (isActive) MaterialTheme.colorScheme.onError else colors.transitAccent,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
-            Column {
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     text = label,
                     fontSize = 14.sp,
@@ -479,7 +495,9 @@ private fun DriverAlertTile(
                         MaterialTheme.colorScheme.onError.copy(alpha = 0.85f)
                     } else {
                         colors.inkMuted
-                    }
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
