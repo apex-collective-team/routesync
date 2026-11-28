@@ -8,10 +8,22 @@ import androidx.compose.ui.unit.sp
 
 const val TABULAR_NUMBERS = "tnum"
 
+/**
+ * Shared tabular monospace style for vehicle plates, tracker codes, and route tags.
+ */
+val TabularMonoCodeStyle = TextStyle(
+    fontFamily = FontFamily.Monospace,
+    fontWeight = FontWeight.Medium,
+    fontSize = 12.sp,
+    lineHeight = 16.sp,
+    letterSpacing = 0.sp,
+    fontFeatureSettings = TABULAR_NUMBERS
+)
+
 // 3-tier tactical transit scale:
-// Tier 1: 16.sp SemiBold (Titles & Countdown ETAs)
-// Tier 2: 14.sp Medium (Stop Windows & Corridors)
-// Tier 3: 12.sp Normal (Metadata, Plates, Sub-status)
+// Tier 1: 16.sp SemiBold (Primary Titles & Clock Windows only)
+// Tier 2: 14.sp Medium (Stop Windows, Controls, & Corridors)
+// Tier 3: 12.sp Normal (Metadata, Subtitles, & Captions)
 val Typography = Typography(
     titleLarge = TextStyle(
         fontFamily = FontFamily.Default,
