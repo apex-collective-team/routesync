@@ -31,7 +31,8 @@ data class CommuterUiState(
     val selectedRouteId: String = "",
     val selectedDirection: String = TripEntity.DIRECTION_TO_CAMPUS,
     val stops: List<StopPoint> = emptyList(),
-    val selectedStopId: String? = null,
+    val selectedBoardingStopId: String? = null,
+    val selectedBoardingStopName: String? = null,
     val trips: List<BusTripUi> = emptyList(),
     val nextBusSummary: NextBusSummary = NextBusSummary(),
     val isFavourite: Boolean = false,
@@ -47,7 +48,8 @@ data class CommuterUiState(
         get() = routes.firstOrNull { it.routeId == selectedRouteId }
 
     val currentStopName: String
-        get() = stops.firstOrNull { it.stopId == selectedStopId }?.name
+        get() = selectedBoardingStopName
+            ?: stops.firstOrNull { it.stopId == selectedBoardingStopId }?.name
             ?: if (selectedDirection == TripEntity.DIRECTION_TO_CAMPUS) {
                 selectedRoute?.outboundLabel ?: "City Origin"
             } else {

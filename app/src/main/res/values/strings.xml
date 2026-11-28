@@ -21,7 +21,13 @@
     <string name="tracking_toast">Tracking bus live on map</string>
     <string name="tracking_stopped_toast">Tracking stopped</string>
     <string name="action_stop_tracking">Stop Tracking</string>
+    <string name="tracking_at_origin">At Origin – Departs in %1$dm</string>
+    <string name="tracking_en_route">Between %1$s → %2$s (ETA %3$dm)</string>
+    <string name="tracking_trip_completed">Trip Completed at %1$s</string>
     <string name="remind_toast">Departure reminders unlock in Phase 05</string>
+    <string name="action_allow_exact">Allow Exact</string>
+    <string name="action_settings">Settings</string>
+    <string name="permission_exact_alarm_rationale">Exact alarm permission is off; reminder may be delayed by the system.</string>
     <string name="timetable_empty">No buses scheduled at this stop.</string>
     <string name="stops_along_route">Tap a stop to view full bus stand timetable:</string>
     <string name="map_placeholder_title">Corridor Live Map</string>

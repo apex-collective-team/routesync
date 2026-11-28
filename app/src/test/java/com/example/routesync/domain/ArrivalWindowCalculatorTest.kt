@@ -2,9 +2,12 @@ package com.example.routesync.domain
 
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.domain.engine.ArrivalWindowCalculator
+import com.example.routesync.domain.engine.BusPositionInterpolator
+import com.example.routesync.domain.engine.PositionState
 import com.example.routesync.domain.engine.TripCalculationInput
 import com.example.routesync.domain.model.ActiveDriverAlert
 import com.example.routesync.domain.model.BusStatus
+import com.example.routesync.domain.model.StopPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -76,10 +79,11 @@ class ArrivalWindowCalculatorTest {
         val scheduledSeconds = 480 * 60 // 28800
         val halfWindow = TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS // 150s
 
-        // 1. Entry into window: scheduledSeconds - 150 = 28650s (07:57:30)
+        // 1. Before origin departure (150s early = 07:57:30):
+        // Never show "Arriving now" while AtOrigin; show "Departs in 3m"
         val atEntry = ArrivalWindowCalculator.calculate(trips, (scheduledSeconds - halfWindow).toInt())
         assertEquals(BusStatus.NEXT_WINDOW, atEntry.trips[0].status)
-        assertEquals("Arriving now", atEntry.trips[0].countdownText)
+        assertEquals("Departs in 3m", atEntry.trips[0].countdownText)
 
         // 2. Exact center: scheduledSeconds = 28800s (08:00:00)
         val atCenter = ArrivalWindowCalculator.calculate(trips, scheduledSeconds)
@@ -188,11 +192,87 @@ class ArrivalWindowCalculatorTest {
         val trips = listOf(trip)
 
         // Now = 08:05 AM (485m = 29100s)
-        // Origin has departed, but bus has NOT yet arrived at target stop (08:25 AM = 30300s)
+        // Origin has departed, bus is mid-trip (EN_ROUTE) heading toward target stop (08:25 AM = 30300s)
         val result = ArrivalWindowCalculator.calculate(trips, 485 * 60)
 
-        assertEquals(BusStatus.NEXT_WINDOW, result.trips[0].status)
+        assertEquals(BusStatus.EN_ROUTE, result.trips[0].status)
+        assertEquals("En Route", result.trips[0].statusLabel)
         assertEquals("08:22 – 08:27 AM", result.trips[0].windowFormatted)
-        assertEquals("In 20 min", result.trips[0].countdownText)
+        assertEquals("In 20m", result.trips[0].countdownText)
+    }
+
+    @Test
+    fun testMidTripStatus_noBoardingStopShowsLeftOriginInsteadOfFinalDestinationEta() {
+        val stopTimes = listOf(
+            StopPoint("stop_kankanady", "Kankanady Circle", 12.8655, 74.8570, stopOrder = 1, arrivalMinutes = 480),
+            StopPoint("stop_vamanjoor", "Vamanjoor Junction", 12.9175, 74.9010, stopOrder = 2, arrivalMinutes = 516)
+        )
+        val trip = createSampleTrip(
+            tripId = "t1",
+            busId = "b1",
+            departureMinutes = 480, // 08:00 AM
+            targetStopArrivalMinutes = 480
+        ).copy(stopTimes = stopTimes, targetStopId = "stop_kankanady")
+
+        // Now = 08:15 AM (495m): mid-trip between 08:00 departure and 08:36 destination arrival
+        val result = ArrivalWindowCalculator.calculate(listOf(trip), 495 * 60)
+        val evaluated = result.trips.single()
+
+        assertEquals(BusStatus.EN_ROUTE, evaluated.status)
+        assertEquals("En Route", evaluated.statusLabel)
+        assertEquals("Left Kankanady Circle 15m ago", evaluated.countdownText)
+        assertEquals("Kankanady Circle", evaluated.originStopName)
+        assertEquals("Vamanjoor Junction", evaluated.destinationStopName)
+        assertEquals(516, evaluated.destinationArrivalMinutes)
+        assertTrue(evaluated.isTargetOrigin)
+    }
+
+    @Test
+    fun testBoardingStopAnchored_showsCountdownBeforeAndPassedAfter() {
+        val stopTimes = listOf(
+            StopPoint("stop_statebank", "Statebank (Hampankatta)", 12.8636, 74.8378, stopOrder = 1, arrivalMinutes = 480),
+            StopPoint("stop_kulshekar", "Kulshekar Chowki", 12.8905, 74.8872, stopOrder = 2, arrivalMinutes = 500),
+            StopPoint("stop_vamanjoor", "Vamanjoor Junction", 12.9175, 74.9010, stopOrder = 3, arrivalMinutes = 516)
+        )
+        val trip = createSampleTrip(
+            tripId = "t1",
+            busId = "b1",
+            departureMinutes = 480,
+            targetStopArrivalMinutes = 500 // 08:20 AM at Kulshekar
+        ).copy(stopTimes = stopTimes, targetStopId = "stop_kulshekar")
+
+        // Before reaching Kulshekar (08:10 AM = 490m) -> counts down to Kulshekar ("In 10m")
+        val beforeStop = ArrivalWindowCalculator.calculate(listOf(trip), 490 * 60).trips.single()
+        assertEquals(BusStatus.EN_ROUTE, beforeStop.status)
+        assertFalse(beforeStop.isTargetOrigin)
+        assertEquals("In 10m", beforeStop.countdownText)
+
+        // After passing Kulshekar's window while still en route to Vamanjoor (08:26 AM = 506m) ->
+        // flips to "Passed Kulshekar Chowki 6m ago", never counting down to Vamanjoor
+        val afterStop = ArrivalWindowCalculator.calculate(listOf(trip), 506 * 60).trips.single()
+        assertEquals(BusStatus.EN_ROUTE, afterStop.status)
+        assertEquals("Passed Kulshekar Chowki 6m ago", afterStop.countdownText)
+    }
+
+    @Test
+    fun testUnifiedMinuteRounding_matchesInterpolatorAndCalculator() {
+        val stopTimes = listOf(
+            StopPoint("stop_kankanady", "Kankanady Circle", 12.8655, 74.8570, stopOrder = 1, arrivalMinutes = 480),
+            StopPoint("stop_vamanjoor", "Vamanjoor Junction", 12.9175, 74.9010, stopOrder = 2, arrivalMinutes = 516)
+        )
+        val trip = createSampleTrip(
+            tripId = "t1",
+            busId = "b1",
+            departureMinutes = 480,
+            targetStopArrivalMinutes = 480
+        ).copy(stopTimes = stopTimes)
+
+        // 8 minutes 10 seconds (490s) before 08:00 AM departure -> both engines must agree on 9m
+        val nowSeconds = 480 * 60 - 490
+        val calcResult = ArrivalWindowCalculator.calculate(listOf(trip), nowSeconds).trips.single()
+        val posState = BusPositionInterpolator.interpolate(stopTimes, nowSeconds) as PositionState.AtOrigin
+
+        assertEquals(9, posState.minutesUntilDeparture)
+        assertEquals("Departs in 9m", calcResult.countdownText)
     }
 }

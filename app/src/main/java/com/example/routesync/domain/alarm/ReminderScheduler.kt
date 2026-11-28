@@ -11,11 +11,19 @@ import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.data.local.entity.ReminderEntity
 import com.example.routesync.data.repository.TransitRepository
 import com.example.routesync.domain.model.BusTripUi
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 sealed class ReminderToggleResult {
-    data class Scheduled(val message: String, val isTomorrow: Boolean) : ReminderToggleResult()
+    data class Scheduled(
+        val message: String,
+        val isTomorrow: Boolean,
+        val usedExactAlarm: Boolean = true,
+        val triggerEpochMs: Long = 0L
+    ) : ReminderToggleResult()
     data class Cancelled(val message: String) : ReminderToggleResult()
     data class Error(val message: String) : ReminderToggleResult()
 }
@@ -27,6 +35,15 @@ class ReminderScheduler(
     private val alarmManager: AlarmManager? =
         context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
 
+    fun canScheduleExactAlarms(): Boolean {
+        val am = alarmManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            am.canScheduleExactAlarms()
+        } else {
+            true
+        }
+    }
+
     suspend fun toggleReminder(
         trip: BusTripUi,
         stopId: String,
@@ -36,12 +53,12 @@ class ReminderScheduler(
         return try {
             val existing = transitRepository.getReminderSync(trip.tripId, stopId)
             if (existing != null && existing.isEnabled) {
-                // Cancel existing reminder
+                // Cancel existing reminder for this trip & stop
                 cancelAlarm(existing.requestCode)
-                transitRepository.deleteReminder(trip.tripId, stopId)
+                transitRepository.deleteReminder(existing.reminderId)
                 ReminderToggleResult.Cancelled("Reminder cancelled for ${trip.busDisplayName}")
             } else {
-                // Schedule new reminder
+                // Schedule new reminder anchored to this stop
                 scheduleReminder(trip, stopId, stopName, leadMinutes)
             }
         } catch (e: Exception) {
@@ -56,27 +73,40 @@ class ReminderScheduler(
         stopName: String,
         leadMinutes: Int
     ): ReminderToggleResult {
+        ReminderBroadcastReceiver.ensureNotificationChannel(context)
+
         val nowMs = System.currentTimeMillis()
+        val zoneId = ZoneId.systemDefault()
         val targetMinutes = trip.targetStopArrivalMinutes
-        val todayMidnightMs = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val scheduledTodayMs = todayMidnightMs + targetMinutes * 60 * 1000L
+        val today = LocalDate.now(zoneId)
+        val scheduledTodayMs = today
+            .atStartOfDay(zoneId)
+            .plusMinutes(targetMinutes.toLong())
+            .toInstant()
+            .toEpochMilli()
+        val windowEndMs = scheduledTodayMs + (TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS * 1000L)
 
         var isTomorrow = false
+        var isImmediate = false
         val triggerMs: Long
 
-        if (scheduledTodayMs < nowMs) {
+        if (nowMs > windowEndMs) {
             // Bus has already departed today; schedule for tomorrow's run
             isTomorrow = true
-            val tomorrowMidnightMs = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            val scheduledTomorrowMs = tomorrowMidnightMs + targetMinutes * 60 * 1000L
-            triggerMs = scheduledTomorrowMs - (leadMinutes * 60 * 1000L)
+            val scheduledTomorrowMs = today.plusDays(1)
+                .atStartOfDay(zoneId)
+                .plusMinutes(targetMinutes.toLong())
+                .toInstant()
+                .toEpochMilli()
+            triggerMs = scheduledTomorrowMs - (leadMinutes * 60_000L)
         } else {
-            val normalTriggerMs = scheduledTodayMs - (leadMinutes * 60 * 1000L)
-            triggerMs = if (normalTriggerMs <= nowMs) {
-                // Bus departs within the lead window, fire in 3 seconds
-                nowMs + 3_000L
+            val normalTriggerMs = scheduledTodayMs - (leadMinutes * 60_000L)
+            if (normalTriggerMs <= nowMs) {
+                // Trip departs sooner than the default lead time (or is arriving now): fire shortly instead of dropping
+                isImmediate = true
+                triggerMs = nowMs + IMMEDIATE_TRIGGER_DELAY_MS
             } else {
-                normalTriggerMs
+                triggerMs = normalTriggerMs
             }
         }
 
@@ -100,7 +130,7 @@ class ReminderScheduler(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        scheduleAlarmSafely(triggerMs, pendingIntent)
+        val usedExactAlarm = scheduleAlarmSafely(triggerMs, pendingIntent)
 
         val entity = ReminderEntity(
             tripId = trip.tripId,
@@ -114,32 +144,51 @@ class ReminderScheduler(
         )
         transitRepository.saveReminder(entity)
 
-        val confirmMessage = if (isTomorrow) {
-            "Reminder set for tomorrow at ${TimeFormatUtils.minutesTo12Hour(targetMinutes)}"
-        } else if (triggerMs - nowMs <= 10_000L) {
-            "Bus arriving soon! Reminder set for ${trip.busDisplayName}"
-        } else {
-            "Reminder set for ${leadMinutes}m before departure (${trip.windowFormatted})"
+        val triggerTimeFormatted = Instant.ofEpochMilli(triggerMs)
+            .atZone(zoneId)
+            .toLocalTime()
+            .format(TIME_FORMATTER)
+
+        val confirmMessage = when {
+            isTomorrow -> "Reminder set for tomorrow at $triggerTimeFormatted (${TimeFormatUtils.minutesTo12Hour(targetMinutes)} bus)"
+            isImmediate -> "Bus departs soon — reminder set for $triggerTimeFormatted"
+            else -> "Reminder set for $triggerTimeFormatted (${leadMinutes}m before ${trip.windowFormatted})"
         }
 
-        return ReminderToggleResult.Scheduled(confirmMessage, isTomorrow)
+        return ReminderToggleResult.Scheduled(
+            message = confirmMessage,
+            isTomorrow = isTomorrow,
+            usedExactAlarm = usedExactAlarm,
+            triggerEpochMs = triggerMs
+        )
     }
 
-    fun scheduleAlarmSafely(triggerMs: Long, pendingIntent: PendingIntent) {
-        val am = alarmManager ?: return
-        try {
+    /**
+     * Schedules the wakeup alarm using exact timing when permitted, falling back safely to
+     * [AlarmManager.setAndAllowWhileIdle] when exact alarm permission is denied.
+     *
+     * @return true if an exact alarm was scheduled, false if inexact fallback was used.
+     */
+    fun scheduleAlarmSafely(triggerMs: Long, pendingIntent: PendingIntent): Boolean {
+        val am = alarmManager ?: return false
+        return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (am.canScheduleExactAlarms()) {
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
+                    true
                 } else {
+                    Log.w("RouteSync", "Exact alarm permission denied; falling back to setAndAllowWhileIdle")
                     am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
+                    false
                 }
             } else {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
+                true
             }
         } catch (e: SecurityException) {
             Log.w("RouteSync", "SecurityException scheduling exact alarm, falling back to setAndAllowWhileIdle: ${e.message}")
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
+            false
         }
     }
 
@@ -158,5 +207,11 @@ class ReminderScheduler(
             am.cancel(pendingIntent)
             pendingIntent.cancel()
         }
+    }
+
+    companion object {
+        private const val IMMEDIATE_TRIGGER_DELAY_MS = 3_000L
+        private val TIME_FORMATTER: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("hh:mm a", Locale.US)
     }
 }

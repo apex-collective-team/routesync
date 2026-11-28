@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -281,6 +283,44 @@ fun DriverPortalScreen(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = StatusNextWindow
+                        )
+                    }
+                }
+            }
+
+            // Compact Alert Duration Adjuster (-15m, -5m, +5m, +15m)
+            val isAdjusterActive = activeAlert != null
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (isAdjusterActive) 1f else 0.38f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(-15, -5, 5, 15).forEach { delta ->
+                    val label = if (delta > 0) "+${delta}m" else "${delta}m"
+                    OutlinedButton(
+                        onClick = { viewModel.adjustAlertDuration(delta) },
+                        enabled = isAdjusterActive && !uiState.isActionInProgress,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isAdjusterActive) {
+                                StatusDelayed.copy(alpha = 0.45f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            }
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp)
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isAdjusterActive) StatusDelayed else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
