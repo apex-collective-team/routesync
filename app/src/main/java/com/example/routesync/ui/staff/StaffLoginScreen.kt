@@ -1,5 +1,7 @@
 package com.example.routesync.ui.staff
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,21 +12,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.DirectionsBus
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,14 +31,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
+import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,19 +87,19 @@ fun StaffLoginScreen(
     }
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = colors.transitAccent,
+        focusedBorderColor = colors.inkSecondary,
         unfocusedBorderColor = colors.hairlineBorder,
-        focusedLabelColor = colors.transitAccent,
+        focusedLabelColor = colors.inkPrimary,
         unfocusedLabelColor = colors.inkSecondary,
         focusedTextColor = colors.inkPrimary,
         unfocusedTextColor = colors.inkPrimary,
         focusedPlaceholderColor = colors.inkMuted,
         unfocusedPlaceholderColor = colors.inkMuted,
-        focusedLeadingIconColor = colors.transitAccent,
-        unfocusedLeadingIconColor = colors.inkSecondary,
+        focusedLeadingIconColor = colors.inkSecondary,
+        unfocusedLeadingIconColor = colors.inkMuted,
         focusedTrailingIconColor = colors.inkSecondary,
         unfocusedTrailingIconColor = colors.inkSecondary,
-        cursorColor = colors.transitAccent,
+        cursorColor = colors.primaryActionContainer,
         focusedContainerColor = Color.Transparent,
         unfocusedContainerColor = Color.Transparent
     )
@@ -132,9 +131,10 @@ fun StaffLoginScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                                 contentDescription = "Back",
-                                tint = colors.inkPrimary
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     },
@@ -155,9 +155,9 @@ fun StaffLoginScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Segmented Role Tab Selector (Flat surfaceSubtle container, 8.dp corners, 44.dp tabs)
+            // Segmented Role Tab Selector (12.dp outer, 4.dp padding, 8.dp inner tabs)
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = colors.surfaceSubtle,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -174,10 +174,25 @@ fun StaffLoginScreen(
                             StaffRole.BUS_ADMIN -> stringResource(R.string.staff_role_bus_admin)
                             StaffRole.SUPER_ADMIN -> stringResource(R.string.staff_role_super_admin)
                         }
+                        val tabBg by animateColorAsState(
+                            targetValue = if (isSelected) colors.surfaceCard else colors.surfaceSubtle,
+                            animationSpec = RouteSyncMotion.feedbackTween(),
+                            label = "login_tab_bg"
+                        )
+                        val tabFg by animateColorAsState(
+                            targetValue = if (isSelected) colors.inkPrimary else colors.inkSecondary,
+                            animationSpec = RouteSyncMotion.feedbackTween(),
+                            label = "login_tab_fg"
+                        )
                         Surface(
                             onClick = { viewModel.selectRole(role) },
                             shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) colors.surfaceCard else colors.surfaceSubtle,
+                            color = tabBg,
+                            border = if (isSelected && colors.isDark) {
+                                BorderStroke(1.dp, colors.hairlineHighlight)
+                            } else {
+                                null
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(44.dp)
@@ -189,8 +204,8 @@ fun StaffLoginScreen(
                                 Text(
                                     text = label,
                                     fontSize = 14.sp,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) colors.transitAccent else colors.inkSecondary,
+                                    fontWeight = FontWeight.Medium,
+                                    color = tabFg,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -206,58 +221,35 @@ fun StaffLoginScreen(
                 StaffRole.SUPER_ADMIN -> stringResource(R.string.super_admin_portal_title)
             }
             val roleDescription = when (uiState.selectedRole) {
-                StaffRole.DRIVER -> "Broadcast live 90-minute traffic, breakdown, or roadblock alerts to commuters."
-                StaffRole.BUS_ADMIN -> "Manage route trips, adjust stop-by-stop timings, and publish schedule updates."
-                StaffRole.SUPER_ADMIN -> "Control fleet registry, trackerHashId assignments, and staff access."
-            }
-            val roleIcon = when (uiState.selectedRole) {
-                StaffRole.DRIVER -> Icons.Default.DirectionsBus
-                StaffRole.BUS_ADMIN -> Icons.Default.AdminPanelSettings
-                StaffRole.SUPER_ADMIN -> Icons.Default.Security
+                StaffRole.DRIVER -> "Broadcast live 90-minute traffic, breakdown, or roadblock alerts to commuters"
+                StaffRole.BUS_ADMIN -> "Manage route trips, adjust stop-by-stop timings, and publish schedule updates"
+                StaffRole.SUPER_ADMIN -> "Control fleet registry, tracker codes, and staff access"
             }
 
-            // Role Header Card (10.dp surfaceCard, zero resting border)
+            // Role Header Card (16.dp surfaceCard, zero decorative icon, zero resting border)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = colors.surfaceCard,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.transitAccentContainer,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = roleIcon,
-                                contentDescription = null,
-                                tint = colors.transitAccent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = roleTitle,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.inkPrimary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = roleDescription,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = colors.inkSecondary
-                        )
-                    }
+                    Text(
+                        text = roleTitle,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.inkPrimary
+                    )
+                    Text(
+                        text = roleDescription,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = colors.inkSecondary
+                    )
                 }
             }
 
@@ -267,21 +259,21 @@ fun StaffLoginScreen(
                 StaffRole.SUPER_ADMIN -> stringResource(R.string.staff_label_admin_id)
             }
             val identifierPlaceholder = when (uiState.selectedRole) {
-                StaffRole.DRIVER -> "e.g., KA-19-F-1201"
-                StaffRole.BUS_ADMIN -> "e.g., ADM001"
-                StaffRole.SUPER_ADMIN -> "e.g., SUP001"
+                StaffRole.DRIVER -> "KA-19-F-1201"
+                StaffRole.BUS_ADMIN -> "ADM001"
+                StaffRole.SUPER_ADMIN -> "SUP001"
             }
 
-            // Login Form Card (10.dp surfaceCard, zero resting border)
+            // Login Form Card (16.dp outer, 8.dp padding, 8.dp inner fields/button)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = colors.surfaceCard,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedTextField(
@@ -292,11 +284,12 @@ fun StaffLoginScreen(
                         leadingIcon = {
                             Icon(
                                 imageVector = if (uiState.selectedRole == StaffRole.DRIVER) {
-                                    Icons.Default.DirectionsBus
+                                    Icons.Outlined.DirectionsBus
                                 } else {
-                                    Icons.Default.Badge
+                                    Icons.Outlined.Badge
                                 },
-                                contentDescription = null
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
                             )
                         },
                         singleLine = true,
@@ -311,7 +304,11 @@ fun StaffLoginScreen(
                         onValueChange = viewModel::onPinChange,
                         label = { Text(stringResource(R.string.staff_label_pin)) },
                         leadingIcon = {
-                            Icon(imageVector = Icons.Default.Lock, contentDescription = null)
+                            Icon(
+                                imageVector = Icons.Outlined.Lock,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
                         },
                         trailingIcon = {
                             IconButton(
@@ -319,8 +316,13 @@ fun StaffLoginScreen(
                                 modifier = Modifier.size(44.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (pinVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = if (pinVisible) "Hide PIN" else "Show PIN"
+                                    imageVector = if (pinVisible) {
+                                        Icons.Outlined.VisibilityOff
+                                    } else {
+                                        Icons.Outlined.Visibility
+                                    },
+                                    contentDescription = if (pinVisible) "Hide PIN" else "Show PIN",
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         },
@@ -360,8 +362,8 @@ fun StaffLoginScreen(
                         onClick = { triggerLogin() },
                         enabled = !uiState.isAuthenticating,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.transitAccent,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = colors.primaryActionContainer,
+                            contentColor = colors.primaryActionInk
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -372,13 +374,13 @@ fun StaffLoginScreen(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = colors.primaryActionInk
                             )
                         } else {
                             Text(
                                 text = stringResource(R.string.staff_login_sign_in),
                                 fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
