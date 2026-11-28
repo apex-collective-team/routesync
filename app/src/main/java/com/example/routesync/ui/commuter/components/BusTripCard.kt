@@ -30,12 +30,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.routesync.R
@@ -217,33 +214,35 @@ fun BusTripCard(
                 }
             }
 
-            // --- 2. Secondary Row: Bus Name + Compact Plate Number ---
-            val busIdentityText = buildAnnotatedString {
-                withStyle(
-                    SpanStyle(
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isDeparted) colors.inkSecondary else colors.inkPrimary
-                    )
-                ) {
-                    append(trip.busDisplayName)
-                }
-                withStyle(
-                    SpanStyle(
+            // --- 2. Secondary Row: Bus Name (Left) & Registration Number (Right) ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = trip.busDisplayName,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = if (isDeparted) colors.inkSecondary else colors.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = trip.busNumber,
+                    style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
-                        fontFeatureSettings = TABULAR_NUMBERS,
-                        color = colors.inkMuted
-                    )
-                ) {
-                    append("  ${trip.busNumber}")
-                }
+                        fontFeatureSettings = TABULAR_NUMBERS
+                    ),
+                    color = colors.inkMuted,
+                    maxLines = 1
+                )
             }
-            Text(
-                text = busIdentityText,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
 
             // --- 3. Thin Corridor Route-Track Progress Indicator ---
             val trackState = rememberTripTrackState(trip)
