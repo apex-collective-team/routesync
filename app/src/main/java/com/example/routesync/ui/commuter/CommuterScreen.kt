@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,12 +33,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.SupervisorAccount
-import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,7 +66,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -275,10 +274,10 @@ fun CommuterScreen(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.CloudOff,
+                                        imageVector = Icons.Rounded.CloudOff,
                                         contentDescription = stringResource(R.string.offline_mode_pill),
                                         tint = colors.inkSecondary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = stringResource(R.string.offline_mode_pill),
@@ -294,11 +293,25 @@ fun CommuterScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_brand_logo),
-                                contentDescription = stringResource(R.string.app_name),
-                                modifier = Modifier.size(28.dp)
-                            )
+                            Surface(
+                                color = colors.activeSurface,
+                                shape = RoundedCornerShape(8.dp),
+                                border = if (colors.isDark) {
+                                    BorderStroke(1.dp, colors.hairlineHighlight)
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DirectionsBus,
+                                        contentDescription = stringResource(R.string.app_name),
+                                        tint = colors.activeSurfaceInk,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
@@ -321,10 +334,10 @@ fun CommuterScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = if (isDarkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                                 contentDescription = if (isDarkTheme) "Switch to Daylight Light theme" else "Switch to Carbon Dark theme",
                                 tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         IconButton(
@@ -342,10 +355,10 @@ fun CommuterScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Sync,
+                                imageVector = Icons.Rounded.Refresh,
                                 contentDescription = stringResource(R.string.action_sync_schedule),
                                 tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         IconButton(
@@ -353,10 +366,10 @@ fun CommuterScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.SupervisorAccount,
+                                imageVector = Icons.Rounded.Group,
                                 contentDescription = stringResource(R.string.staff_portal),
                                 tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     },
@@ -420,17 +433,29 @@ fun CommuterScreen(
                         exit = fadeOut(RouteSyncMotion.feedbackTween()) +
                             shrinkVertically(RouteSyncMotion.transitionTween())
                     ) {
-                        RouteControlBar(
-                            routes = uiState.routes,
-                            savedFavourites = uiState.savedFavourites,
-                            selectedRouteId = uiState.selectedRouteId,
-                            selectedDirection = uiState.selectedDirection,
-                            isFavourite = uiState.isFavourite,
-                            onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
-                            onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
-                            onSwapDirection = { viewModel.swapDirection() },
-                            onToggleFavourite = { viewModel.toggleFavourite() }
-                        )
+                        Surface(
+                            color = colors.canvasBackground,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                RouteControlBar(
+                                    routes = uiState.routes,
+                                    savedFavourites = uiState.savedFavourites,
+                                    selectedRouteId = uiState.selectedRouteId,
+                                    selectedDirection = uiState.selectedDirection,
+                                    isFavourite = uiState.isFavourite,
+                                    onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
+                                    onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
+                                    onSwapDirection = { viewModel.swapDirection() },
+                                    onToggleFavourite = { viewModel.toggleFavourite() }
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = colors.hairlineBorder
+                                )
+                            }
+                        }
                     }
 
                     // --- 3. Scrollable Stop Chips, Alerts & Bus Trips List ---
@@ -450,7 +475,7 @@ fun CommuterScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(bottom = 16.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         item(key = "stop_chips_bar") {
@@ -495,10 +520,10 @@ fun CommuterScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Icon(
-                                                imageVector = Icons.Outlined.Close,
+                                                imageVector = Icons.Rounded.Close,
                                                 contentDescription = "Clear boarding stop",
                                                 tint = colors.activeSurfaceInk,
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }

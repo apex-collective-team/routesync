@@ -21,10 +21,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -161,7 +161,7 @@ fun StopTimetableBottomSheet(
                         modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Close,
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = "Close",
                             tint = colors.inkSecondary,
                             modifier = Modifier.size(18.dp)
@@ -279,6 +279,7 @@ fun StopTimetableBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(420.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(displayedItems, key = { it.tripId }) { item ->
@@ -469,9 +470,9 @@ fun StopTimetableBottomSheet(
                                                     Box(contentAlignment = Alignment.Center) {
                                                         Icon(
                                                             imageVector = if (item.isReminded) {
-                                                                Icons.Filled.Notifications
+                                                                Icons.Rounded.NotificationsActive
                                                             } else {
-                                                                Icons.Outlined.Notifications
+                                                                Icons.Rounded.NotificationsNone
                                                             },
                                                             contentDescription = stringResource(R.string.action_remind),
                                                             tint = bellFg,
@@ -493,10 +494,10 @@ fun StopTimetableBottomSheet(
                                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Outlined.Navigation,
+                                                        imageVector = Icons.Rounded.Navigation,
                                                         contentDescription = stringResource(R.string.action_track),
                                                         tint = colors.inkSecondary,
-                                                        modifier = Modifier.size(16.dp)
+                                                        modifier = Modifier.size(18.dp)
                                                     )
                                                     Text(
                                                         text = stringResource(R.string.action_track),
