@@ -65,9 +65,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -86,6 +88,8 @@ import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopChipsBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
+import com.example.routesync.ui.theme.BrandHeaderFontFamily
+import com.example.routesync.ui.theme.BrandHeaderTitleColor
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
@@ -257,6 +261,7 @@ fun CommuterScreen(
         topBar = {
             Column {
                 CenterAlignedTopAppBar(
+                    expandedHeight = 52.dp,
                     navigationIcon = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
@@ -301,9 +306,14 @@ fun CommuterScreen(
                     title = {
                         Text(
                             text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.inkPrimary
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = BrandHeaderFontFamily,
+                                fontStyle = FontStyle.Italic,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 30.sp,
+                                lineHeight = 26.sp
+                            ),
+                            color = BrandHeaderTitleColor
                         )
                     },
                     actions = {

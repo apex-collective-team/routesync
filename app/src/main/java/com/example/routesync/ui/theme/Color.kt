@@ -30,6 +30,7 @@ val HairlineHighlightDark = InkPrimaryDark.copy(alpha = 0.14f)
 // Brand Accent (Transit Cobalt for Light Mode, Map Polyline, & Semantic Status Dots)
 val TransitAccentLight = Color(0xFF1D4ED8)
 val TransitAccentDark = Color(0xFF60A5FA)
+val BrandHeaderTitleColor = Color(0xFF60A5FA)
 val TransitAccentContainerLight = Color(0xFFE8EFFD)
 val TransitAccentContainerDark = SurfaceSubtleDark
 
