@@ -89,6 +89,8 @@ import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.MapDisplayMode
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopChipsBar
+import com.example.routesync.ui.commuter.components.StopPickerBottomSheet
+import com.example.routesync.ui.commuter.components.StopPickerMode
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
@@ -118,6 +120,7 @@ fun CommuterScreen(
 
     val listState = rememberLazyListState()
     var mapMode by rememberSaveable { mutableStateOf(MapDisplayMode.COMPACT) }
+    var activeStopPickerMode by remember { mutableStateOf<StopPickerMode?>(null) }
 
     // Battery-Safe Tracking Loop:
     // Runs simulated movement coroutine (SIMULATION_TICK_MS = 2000ms) ONLY while trackedTripId != null and Lifecycle is STARTED
@@ -437,9 +440,14 @@ fun CommuterScreen(
                                     savedFavourites = uiState.savedFavourites,
                                     selectedRouteId = uiState.selectedRouteId,
                                     selectedDirection = uiState.selectedDirection,
+                                    stops = uiState.stops,
+                                    selectedBoardingStopId = uiState.selectedBoardingStopId,
+                                    selectedDestinationStopId = uiState.selectedDestinationStopId,
                                     isFavourite = uiState.isFavourite,
                                     onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
                                     onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
+                                    onFromClick = { activeStopPickerMode = StopPickerMode.FROM },
+                                    onToClick = { activeStopPickerMode = StopPickerMode.TO },
                                     onSwapDirection = { viewModel.swapDirection() },
                                     onToggleFavourite = { viewModel.toggleFavourite() }
                                 )
@@ -640,6 +648,31 @@ fun CommuterScreen(
                     viewModel.toggleStopReminder(item)
                 }
             }
+        )
+    }
+
+    // --- 6. From / To Stop Picker Bottom Sheet ---
+    activeStopPickerMode?.let { mode ->
+        StopPickerBottomSheet(
+            mode = mode,
+            stops = uiState.stops,
+            selectedBoardingStopId = uiState.selectedBoardingStopId,
+            selectedDestinationStopId = uiState.selectedDestinationStopId,
+            onSelectStop = { stop ->
+                when (mode) {
+                    StopPickerMode.FROM -> viewModel.selectBoardingStop(stop.stopId, stop.name)
+                    StopPickerMode.TO -> viewModel.selectDestinationStop(stop.stopId, stop.name)
+                }
+                activeStopPickerMode = null
+            },
+            onResetDefault = {
+                when (mode) {
+                    StopPickerMode.FROM -> viewModel.clearBoardingStop()
+                    StopPickerMode.TO -> viewModel.selectDestinationStop(null, null)
+                }
+                activeStopPickerMode = null
+            },
+            onDismiss = { activeStopPickerMode = null }
         )
     }
 }

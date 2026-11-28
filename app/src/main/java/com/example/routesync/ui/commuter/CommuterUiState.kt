@@ -33,6 +33,8 @@ data class CommuterUiState(
     val stops: List<StopPoint> = emptyList(),
     val selectedBoardingStopId: String? = null,
     val selectedBoardingStopName: String? = null,
+    val selectedDestinationStopId: String? = null,
+    val selectedDestinationStopName: String? = null,
     val trips: List<BusTripUi> = emptyList(),
     val nextBusSummary: NextBusSummary = NextBusSummary(),
     val isFavourite: Boolean = false,

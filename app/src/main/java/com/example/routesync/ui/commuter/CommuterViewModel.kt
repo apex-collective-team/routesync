@@ -42,6 +42,8 @@ class CommuterViewModel(
     private val _selectedDirection = MutableStateFlow(TripEntity.DIRECTION_TO_CAMPUS)
     private val _selectedBoardingStopId = MutableStateFlow<String?>(null)
     private val _selectedBoardingStopName = MutableStateFlow<String?>(null)
+    private val _selectedDestinationStopId = MutableStateFlow<String?>(null)
+    private val _selectedDestinationStopName = MutableStateFlow<String?>(null)
     private val _trackedTripId = MutableStateFlow<String?>(null)
     private val _activeAlerts = MutableStateFlow<Map<String, ActiveDriverAlert>>(emptyMap())
     private val _timetableStop = MutableStateFlow<StopPoint?>(null)
@@ -134,20 +136,25 @@ class CommuterViewModel(
         val routeId: String,
         val direction: String,
         val boardingStopId: String?,
-        val boardingStopName: String?
+        val boardingStopName: String?,
+        val destinationStopId: String?,
+        val destinationStopName: String?
     )
 
     private val routeSelectionFlow: Flow<RouteSelection> = combine(
         _selectedRouteId,
         _selectedDirection,
         _selectedBoardingStopId,
-        _selectedBoardingStopName
-    ) { routeId, direction, stopId, stopName ->
+        _selectedBoardingStopName,
+        combine(_selectedDestinationStopId, _selectedDestinationStopName) { dId, dName -> dId to dName }
+    ) { routeId, direction, stopId, stopName, destPair ->
         RouteSelection(
             routeId = routeId.orEmpty(),
             direction = direction,
             boardingStopId = stopId,
-            boardingStopName = stopName
+            boardingStopName = stopName,
+            destinationStopId = destPair.first,
+            destinationStopName = destPair.second
         )
     }
 
@@ -172,6 +179,8 @@ class CommuterViewModel(
             direction = selection.direction,
             boardingStopId = selection.boardingStopId,
             boardingStopName = selection.boardingStopName,
+            destinationStopId = selection.destinationStopId,
+            destinationStopName = selection.destinationStopName,
             trackedId = trackedId,
             timetableStop = timetableStop,
             nowSeconds = nowSeconds
@@ -322,6 +331,16 @@ class CommuterViewModel(
                 val effectiveBoardingStopId = matchedBoardingStop?.stopId
                 val effectiveBoardingStopName = matchedBoardingStop?.name
 
+                val matchedDestinationStop = inputs.destinationStopId?.let { dId ->
+                    stops.firstOrNull { it.stopId == dId }
+                }
+                if (inputs.destinationStopId != null && stops.isNotEmpty() && matchedDestinationStop == null) {
+                    _selectedDestinationStopId.value = null
+                    _selectedDestinationStopName.value = null
+                }
+                val effectiveDestinationStopId = matchedDestinationStop?.stopId
+                val effectiveDestinationStopName = matchedDestinationStop?.name
+
                 val nowMs = System.currentTimeMillis()
                 val unexpiredAlerts = activeAlerts.filterValues { !it.isExpired(nowMs) }
 
@@ -330,6 +349,11 @@ class CommuterViewModel(
                     nowSeconds = inputs.nowSeconds,
                     activeAlerts = unexpiredAlerts
                 )
+                val adjustedTrips = if (effectiveDestinationStopName != null) {
+                    calcResult.trips.map { it.copy(destinationStopName = effectiveDestinationStopName) }
+                } else {
+                    calcResult.trips
+                }
 
                 val trackedTrip = inputs.trackedId?.let { trackedId ->
                     calcResult.trips.firstOrNull { it.tripId == trackedId }
@@ -400,7 +424,9 @@ class CommuterViewModel(
                     stops = stops,
                     selectedBoardingStopId = effectiveBoardingStopId,
                     selectedBoardingStopName = effectiveBoardingStopName,
-                    trips = calcResult.trips,
+                    selectedDestinationStopId = effectiveDestinationStopId,
+                    selectedDestinationStopName = effectiveDestinationStopName,
+                    trips = adjustedTrips,
                     nextBusSummary = calcResult.nextBusSummary,
                     isFavourite = isFav,
                     trackedTripId = inputs.trackedId,
@@ -420,6 +446,8 @@ class CommuterViewModel(
 
     fun selectRoute(routeId: String) {
         _selectedRouteId.value = routeId
+        _selectedDestinationStopId.value = null
+        _selectedDestinationStopName.value = null
         _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastRouteId(routeId)
@@ -429,6 +457,8 @@ class CommuterViewModel(
     fun selectFavourite(routeId: String, direction: String) {
         _selectedRouteId.value = routeId
         _selectedDirection.value = direction
+        _selectedDestinationStopId.value = null
+        _selectedDestinationStopName.value = null
         _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastRouteId(routeId)
@@ -442,7 +472,16 @@ class CommuterViewModel(
         } else {
             TripEntity.DIRECTION_TO_CAMPUS
         }
+        val oldFromId = _selectedBoardingStopId.value
+        val oldFromName = _selectedBoardingStopName.value
+        val oldToId = _selectedDestinationStopId.value
+        val oldToName = _selectedDestinationStopName.value
+
         _selectedDirection.value = newDir
+        _selectedBoardingStopId.value = oldToId
+        _selectedBoardingStopName.value = oldToName
+        _selectedDestinationStopId.value = oldFromId
+        _selectedDestinationStopName.value = oldFromName
         _trackedTripId.value = null
         viewModelScope.launch {
             transitRepository.setLastDirection(newDir)
@@ -452,6 +491,21 @@ class CommuterViewModel(
     fun selectBoardingStop(stopId: String?, stopName: String? = null) {
         _selectedBoardingStopId.value = stopId
         _selectedBoardingStopName.value = stopName
+        val currentDestId = _selectedDestinationStopId.value
+        if (stopId != null && currentDestId != null) {
+            val stops = uiState.value.stops
+            val fromIdx = stops.indexOfFirst { it.stopId == stopId }
+            val toIdx = stops.indexOfFirst { it.stopId == currentDestId }
+            if (fromIdx >= 0 && toIdx >= 0 && fromIdx >= toIdx) {
+                _selectedDestinationStopId.value = null
+                _selectedDestinationStopName.value = null
+            }
+        }
+    }
+
+    fun selectDestinationStop(stopId: String?, stopName: String? = null) {
+        _selectedDestinationStopId.value = stopId
+        _selectedDestinationStopName.value = stopName
     }
 
     fun clearBoardingStop() {
@@ -571,6 +625,8 @@ private data class MergedStateInputs(
     val direction: String,
     val boardingStopId: String?,
     val boardingStopName: String?,
+    val destinationStopId: String?,
+    val destinationStopName: String?,
     val trackedId: String?,
     val timetableStop: StopPoint?,
     val nowSeconds: Int
