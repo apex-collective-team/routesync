@@ -594,8 +594,8 @@ fun CommuterScreen(
                                     onTrackClick = {
                                         val willTrack = uiState.trackedTripId != trip.tripId
                                         viewModel.toggleTrackedBus(trip.tripId)
-                                        if (willTrack && mapMode == MapDisplayMode.HIDDEN) {
-                                            mapMode = MapDisplayMode.COMPACT
+                                        if (willTrack && (mapMode == MapDisplayMode.HIDDEN || mapMode == MapDisplayMode.COMPACT)) {
+                                            mapMode = MapDisplayMode.MEDIUM
                                         }
                                         coroutineScope.launch {
                                             val message = if (willTrack) {
@@ -631,8 +631,8 @@ fun CommuterScreen(
             onDismissRequest = { viewModel.closeStopTimetable() },
             onTrackTrip = { item ->
                 viewModel.trackTripFromTimetable(item)
-                if (mapMode == MapDisplayMode.HIDDEN) {
-                    mapMode = MapDisplayMode.COMPACT
+                if (mapMode == MapDisplayMode.HIDDEN || mapMode == MapDisplayMode.COMPACT) {
+                    mapMode = MapDisplayMode.MEDIUM
                 }
                 coroutineScope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
