@@ -9,7 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -86,6 +86,7 @@ import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.ui.commuter.components.BusTripCard
 import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
+import com.example.routesync.ui.commuter.components.MapDisplayMode
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopChipsBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
@@ -116,6 +117,7 @@ fun CommuterScreen(
     val permissionRationale = stringResource(R.string.permission_notification_rationale)
 
     val listState = rememberLazyListState()
+    var mapMode by rememberSaveable { mutableStateOf(MapDisplayMode.COMPACT) }
 
     // Battery-Safe Tracking Loop:
     // Runs simulated movement coroutine (SIMULATION_TICK_MS = 2000ms) ONLY while trackedTripId != null and Lifecycle is STARTED
@@ -249,7 +251,7 @@ fun CommuterScreen(
             it.status == BusStatus.EN_ROUTE || it.status == BusStatus.NEXT_WINDOW
         }
         if (nextActiveIndex > 0) {
-            listState.animateScrollToItem(nextActiveIndex + 2)
+            listState.animateScrollToItem(nextActiveIndex + 1)
         }
     }
 
@@ -399,35 +401,35 @@ fun CommuterScreen(
                     .padding(innerPadding)
             ) {
                 val totalHeight = maxHeight
-                var isMapExpanded by rememberSaveable { mutableStateOf(false) }
-                val animatedHeightFraction by animateFloatAsState(
-                    targetValue = if (isMapExpanded) {
-                        TransitConfig.MAP_EXPANDED_HEIGHT_FRACTION
-                    } else {
-                        TransitConfig.MAP_COLLAPSED_HEIGHT_FRACTION
+                val animatedMapHeight by animateDpAsState(
+                    targetValue = when (mapMode) {
+                        MapDisplayMode.HIDDEN -> TransitConfig.MAP_HIDDEN_STRIP_HEIGHT_DP.dp
+                        MapDisplayMode.COMPACT -> totalHeight * TransitConfig.MAP_COLLAPSED_HEIGHT_FRACTION
+                        MapDisplayMode.MEDIUM -> totalHeight * TransitConfig.MAP_MEDIUM_HEIGHT_FRACTION
+                        MapDisplayMode.EXPANDED -> totalHeight * TransitConfig.MAP_EXPANDED_HEIGHT_FRACTION
                     },
                     animationSpec = RouteSyncMotion.layoutTween(),
                     label = "map_height_animation"
                 )
 
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // --- 1. Single-Screen Expandable OSMdroid Map ---
+                    // --- 1. Single-Screen Collapsible & Expandable OSMdroid Map ---
                     ExpandableTransitMap(
                         stops = uiState.stops,
                         selectedStopId = uiState.selectedBoardingStopId,
-                        isExpanded = isMapExpanded,
-                        onToggleExpand = { isMapExpanded = !isMapExpanded },
+                        mapMode = mapMode,
+                        onSetMapMode = { mapMode = it },
                         onStopClick = { stop -> viewModel.openStopTimetable(stop) },
                         trackedBus = uiState.trackedBus,
                         onStopTracking = { viewModel.stopTracking() },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(totalHeight * animatedHeightFraction)
+                            .height(animatedMapHeight)
                     )
 
-                    // --- 2. Pinned Route Controls ---
+                    // --- 2. Pinned Route Controls & Stops (Always visible when map is not expanded) ---
                     AnimatedVisibility(
-                        visible = !isMapExpanded,
+                        visible = mapMode != MapDisplayMode.EXPANDED,
                         enter = fadeIn(RouteSyncMotion.transitionTween()) +
                             expandVertically(RouteSyncMotion.layoutTween()),
                         exit = fadeOut(RouteSyncMotion.feedbackTween()) +
@@ -449,7 +451,12 @@ fun CommuterScreen(
                                     onSwapDirection = { viewModel.swapDirection() },
                                     onToggleFavourite = { viewModel.toggleFavourite() }
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
+                                StopChipsBar(
+                                    stops = uiState.stops,
+                                    selectedStopId = uiState.selectedBoardingStopId,
+                                    onStopTimetableClick = { stop -> viewModel.openStopTimetable(stop) }
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
                                 HorizontalDivider(
                                     thickness = 1.dp,
                                     color = colors.hairlineBorder
@@ -458,7 +465,7 @@ fun CommuterScreen(
                         }
                     }
 
-                    // --- 3. Scrollable Stop Chips, Alerts & Bus Trips List ---
+                    // --- 3. Scrollable Alerts & Bus Trips List ---
                     val routeBusIds = remember(uiState.trips) {
                         uiState.trips.map { it.busId }.toSet()
                     }
@@ -478,13 +485,6 @@ fun CommuterScreen(
                         contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        item(key = "stop_chips_bar") {
-                            StopChipsBar(
-                                stops = uiState.stops,
-                                selectedStopId = uiState.selectedBoardingStopId,
-                                onStopTimetableClick = { stop -> viewModel.openStopTimetable(stop) }
-                            )
-                        }
 
                         // --- Anchored Boarding Stop Chip (dismissible) ---
                         val boardingStopName = uiState.selectedBoardingStopName
@@ -598,6 +598,9 @@ fun CommuterScreen(
                                     onTrackClick = {
                                         val willTrack = uiState.trackedTripId != trip.tripId
                                         viewModel.toggleTrackedBus(trip.tripId)
+                                        if (willTrack && mapMode == MapDisplayMode.HIDDEN) {
+                                            mapMode = MapDisplayMode.COMPACT
+                                        }
                                         coroutineScope.launch {
                                             val message = if (willTrack) {
                                                 context.getString(R.string.tracking_toast)
@@ -632,6 +635,9 @@ fun CommuterScreen(
             onDismissRequest = { viewModel.closeStopTimetable() },
             onTrackTrip = { item ->
                 viewModel.trackTripFromTimetable(item)
+                if (mapMode == MapDisplayMode.HIDDEN) {
+                    mapMode = MapDisplayMode.COMPACT
+                }
                 coroutineScope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(context.getString(R.string.tracking_toast))

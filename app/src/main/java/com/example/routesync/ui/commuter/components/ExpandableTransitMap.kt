@@ -31,6 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,25 +73,110 @@ import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
+
+enum class MapDisplayMode {
+    HIDDEN,
+    COMPACT,
+    MEDIUM,
+    EXPANDED
+}
 
 @Composable
 fun ExpandableTransitMap(
     stops: List<StopPoint>,
     selectedStopId: String?,
-    isExpanded: Boolean,
-    onToggleExpand: () -> Unit,
+    mapMode: MapDisplayMode,
+    onSetMapMode: (MapDisplayMode) -> Unit,
     onStopClick: (StopPoint) -> Unit,
     trackedBus: TrackedBusUi? = null,
     onStopTracking: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    if (mapMode == MapDisplayMode.HIDDEN) {
+        val colors = RouteSyncTheme.colors
+        Surface(
+            onClick = { onSetMapMode(MapDisplayMode.COMPACT) },
+            color = colors.surfaceCard,
+            border = BorderStroke(1.dp, colors.hairlineBorder),
+            modifier = modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Map,
+                        contentDescription = null,
+                        tint = colors.primaryActionContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = if (trackedBus != null) {
+                            "Tracking ${trackedBus.busDisplayName}"
+                        } else if (stops.isNotEmpty()) {
+                            "${AppBranding.CORRIDOR_TITLE} • ${stops.size} stops"
+                        } else {
+                            AppBranding.CORRIDOR_TITLE
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFeatureSettings = TABULAR_NUMBERS
+                        ),
+                        fontWeight = FontWeight.Medium,
+                        color = colors.inkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.surfaceSubtle,
+                    border = BorderStroke(1.dp, colors.hairlineBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.map_show),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.map_show),
+                            tint = colors.inkSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val isExpanded = mapMode == MapDisplayMode.EXPANDED
+    val currentMapMode by rememberUpdatedState(mapMode)
+    val currentOnSetMapMode by rememberUpdatedState(onSetMapMode)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -126,6 +215,21 @@ fun ExpandableTransitMap(
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(TransitConfig.DEFAULT_MAP_ZOOM)
             controller.setCenter(GeoPoint(TransitConfig.DEFAULT_MAP_LAT, TransitConfig.DEFAULT_MAP_LNG))
+            overlays.add(
+                0,
+                MapEventsOverlay(object : MapEventsReceiver {
+                    override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                        when (currentMapMode) {
+                            MapDisplayMode.COMPACT -> currentOnSetMapMode(MapDisplayMode.MEDIUM)
+                            MapDisplayMode.MEDIUM -> currentOnSetMapMode(MapDisplayMode.COMPACT)
+                            else -> Unit
+                        }
+                        return true
+                    }
+
+                    override fun longPressHelper(p: GeoPoint?): Boolean = false
+                })
+            )
             setOnTouchListener { v, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
@@ -298,21 +402,40 @@ fun ExpandableTransitMap(
             )
         }
 
-        // Map action buttons at top-right (44.dp touch targets, 8.dp corners, 8.dp spacing)
+        // Map action buttons at top-right (40.dp touch targets, 8.dp corners, 6.dp spacing)
         Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (!isExpanded) {
+                Surface(
+                    onClick = { onSetMapMode(MapDisplayMode.HIDDEN) },
+                    color = colors.surfaceCard,
+                    contentColor = colors.inkSecondary,
+                    border = BorderStroke(1.dp, colors.hairlineBorder),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = stringResource(R.string.map_hide),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
             Surface(
                 onClick = { frameStops(mapView, stops, animate = true) },
                 color = colors.surfaceCard,
                 contentColor = colors.inkSecondary,
                 border = BorderStroke(1.dp, colors.hairlineBorder),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -324,12 +447,16 @@ fun ExpandableTransitMap(
             }
 
             Surface(
-                onClick = onToggleExpand,
+                onClick = {
+                    onSetMapMode(
+                        if (isExpanded) MapDisplayMode.COMPACT else MapDisplayMode.EXPANDED
+                    )
+                },
                 color = expandBg,
                 contentColor = expandFg,
                 border = if (isExpanded) null else BorderStroke(1.dp, colors.hairlineBorder),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

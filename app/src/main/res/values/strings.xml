@@ -80,4 +80,6 @@
     <string name="super_admin_add_staff">Add Staff Account</string>
     <string name="super_admin_sync_seed_cloud">Sync Local Seed to Cloud</string>
     <string name="offline_mode_pill">Offline</string>
+    <string name="map_hide">Hide map</string>
+    <string name="map_show">Show map</string>
 </resources>

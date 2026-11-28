@@ -29,11 +29,17 @@ object TransitConfig {
     /** Default initial map zoom level. */
     const val DEFAULT_MAP_ZOOM: Double = 13.5
 
-    /** Collapsed height fraction of the OSMdroid map in commuter view. */
-    const val MAP_COLLAPSED_HEIGHT_FRACTION: Float = 0.40f
+    /** Compact (default) height fraction of the OSMdroid map in commuter view (24% of screen). */
+    const val MAP_COLLAPSED_HEIGHT_FRACTION: Float = 0.24f
+
+    /** Medium height fraction when tapping the map (50% of screen). */
+    const val MAP_MEDIUM_HEIGHT_FRACTION: Float = 0.50f
 
     /** Expanded height fraction of the OSMdroid map in commuter view. */
     const val MAP_EXPANDED_HEIGHT_FRACTION: Float = 0.88f
+
+    /** Height in dp of the collapsed map bar when the map is hidden. */
+    const val MAP_HIDDEN_STRIP_HEIGHT_DP: Int = 48
 
     /** Baseline version for seed catalog in assets/seed_routes.json. */
     const val LOCAL_SEED_VERSION: Long = 4L
