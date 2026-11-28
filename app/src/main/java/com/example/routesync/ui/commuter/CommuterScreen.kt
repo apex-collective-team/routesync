@@ -88,10 +88,11 @@ import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.MapDisplayMode
 import com.example.routesync.ui.commuter.components.RouteControlBar
-import com.example.routesync.ui.commuter.components.StopChipsBar
+import com.example.routesync.ui.commuter.components.RoutePickerBottomSheet
 import com.example.routesync.ui.commuter.components.StopPickerBottomSheet
 import com.example.routesync.ui.commuter.components.StopPickerMode
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
+import com.example.routesync.ui.commuter.components.StopTimetablePickerBottomSheet
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
@@ -121,6 +122,8 @@ fun CommuterScreen(
     val listState = rememberLazyListState()
     var mapMode by rememberSaveable { mutableStateOf(MapDisplayMode.COMPACT) }
     var activeStopPickerMode by remember { mutableStateOf<StopPickerMode?>(null) }
+    var showRoutePicker by remember { mutableStateOf(false) }
+    var showStopTimetablePicker by remember { mutableStateOf(false) }
 
     // Battery-Safe Tracking Loop:
     // Runs simulated movement coroutine (SIMULATION_TICK_MS = 2000ms) ONLY while trackedTripId != null and Lifecycle is STARTED
@@ -437,24 +440,17 @@ fun CommuterScreen(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 RouteControlBar(
                                     routes = uiState.routes,
-                                    savedFavourites = uiState.savedFavourites,
                                     selectedRouteId = uiState.selectedRouteId,
-                                    selectedDirection = uiState.selectedDirection,
                                     stops = uiState.stops,
                                     selectedBoardingStopId = uiState.selectedBoardingStopId,
                                     selectedDestinationStopId = uiState.selectedDestinationStopId,
                                     isFavourite = uiState.isFavourite,
-                                    onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
-                                    onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
+                                    onRoutePickerClick = { showRoutePicker = true },
+                                    onStopTimetablePickerClick = { showStopTimetablePicker = true },
                                     onFromClick = { activeStopPickerMode = StopPickerMode.FROM },
                                     onToClick = { activeStopPickerMode = StopPickerMode.TO },
                                     onSwapDirection = { viewModel.swapDirection() },
                                     onToggleFavourite = { viewModel.toggleFavourite() }
-                                )
-                                StopChipsBar(
-                                    stops = uiState.stops,
-                                    selectedStopId = uiState.selectedBoardingStopId,
-                                    onStopTimetableClick = { stop -> viewModel.openStopTimetable(stop) }
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 HorizontalDivider(
@@ -651,7 +647,39 @@ fun CommuterScreen(
         )
     }
 
-    // --- 6. From / To Stop Picker Bottom Sheet ---
+    // --- 6. Route Picker Bottom Sheet ---
+    if (showRoutePicker) {
+        RoutePickerBottomSheet(
+            routes = uiState.routes,
+            savedFavourites = uiState.savedFavourites,
+            selectedRouteId = uiState.selectedRouteId,
+            selectedDirection = uiState.selectedDirection,
+            onSelectRoute = { routeId ->
+                viewModel.selectRoute(routeId)
+                showRoutePicker = false
+            },
+            onSelectFavourite = { routeId, direction ->
+                viewModel.selectFavourite(routeId, direction)
+                showRoutePicker = false
+            },
+            onDismiss = { showRoutePicker = false }
+        )
+    }
+
+    // --- 7. Stop Timetable Picker Bottom Sheet ---
+    if (showStopTimetablePicker) {
+        StopTimetablePickerBottomSheet(
+            stops = uiState.stops,
+            selectedStopId = uiState.selectedBoardingStopId,
+            onSelectStop = { stop ->
+                showStopTimetablePicker = false
+                viewModel.openStopTimetable(stop)
+            },
+            onDismiss = { showStopTimetablePicker = false }
+        )
+    }
+
+    // --- 8. From / To Stop Picker Bottom Sheet ---
     activeStopPickerMode?.let { mode ->
         StopPickerBottomSheet(
             mode = mode,

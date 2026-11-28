@@ -2,7 +2,6 @@ package com.example.routesync.ui.commuter.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,14 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,12 +43,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.routesync.R
@@ -56,7 +54,6 @@ import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.ui.commuter.SavedFavouriteUi
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
-import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 enum class StopPickerMode {
@@ -65,20 +62,18 @@ enum class StopPickerMode {
 }
 
 /**
- * Route Selector + Split Two-Column From / To Stop Selector with Swap.
+ * Compact Route & Bus-Stand Selectors + Split Two-Column From / To Selector with Swap.
  */
 @Composable
 fun RouteControlBar(
     routes: List<RouteOverview>,
-    savedFavourites: List<SavedFavouriteUi>,
     selectedRouteId: String,
-    selectedDirection: String,
     stops: List<StopPoint>,
     selectedBoardingStopId: String?,
     selectedDestinationStopId: String?,
     isFavourite: Boolean,
-    onSelectRoute: (String) -> Unit,
-    onSelectFavourite: (String, String) -> Unit,
+    onRoutePickerClick: () -> Unit,
+    onStopTimetablePickerClick: () -> Unit,
     onFromClick: () -> Unit,
     onToClick: () -> Unit,
     onSwapDirection: () -> Unit,
@@ -93,124 +88,132 @@ fun RouteControlBar(
         label = "fav_heart_tint"
     )
 
+    val activeRoute = routes.firstOrNull { it.routeId == selectedRouteId }
+    val routeLabel = if (activeRoute != null) {
+        val shortOrigin = activeRoute.outboundLabel.substringBefore(" →").trim()
+        "${activeRoute.routeCode} • $shortOrigin"
+    } else {
+        "Select route"
+    }
+
+    val activeBoardingStop = stops.firstOrNull { it.stopId == selectedBoardingStopId }
+    val stopSelectorLabel = if (activeBoardingStop != null) {
+        TimeFormatUtils.shortStopName(activeBoardingStop.name)
+    } else if (stops.isNotEmpty()) {
+        "All Stops (${stops.size})"
+    } else {
+        "Bus Stands"
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // --- Row 1 (44.dp): Saved Favourites + R1–R4 Route Pills + Favourite Toggle ---
+        // --- Row 1: Two Compact Selectors (Route | Stops) + Favourite Toggle ---
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
+            Surface(
+                onClick = onRoutePickerClick,
+                shape = RoundedCornerShape(10.dp),
+                color = colors.surfaceCard,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
                 modifier = Modifier
                     .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(40.dp)
             ) {
-                savedFavourites.forEach { fav ->
-                    val isCurrentActive = fav.routeId == selectedRouteId && fav.direction == selectedDirection
-                    val favBg by animateColorAsState(
-                        targetValue = if (isCurrentActive) colors.activeSurface else colors.surfaceSubtle,
-                        animationSpec = RouteSyncMotion.feedbackTween(),
-                        label = "fav_chip_bg"
-                    )
-                    val favFg by animateColorAsState(
-                        targetValue = if (isCurrentActive) colors.activeSurfaceInk else colors.inkSecondary,
-                        animationSpec = RouteSyncMotion.feedbackTween(),
-                        label = "fav_chip_fg"
-                    )
-                    Surface(
-                        onClick = { onSelectFavourite(fav.routeId, fav.direction) },
-                        shape = RoundedCornerShape(8.dp),
-                        color = favBg,
-                        border = if (isCurrentActive && colors.isDark) {
-                            BorderStroke(1.dp, colors.hairlineHighlight)
-                        } else {
-                            null
-                        },
-                        modifier = Modifier.height(40.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = favFg,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = fav.routeCode,
-                                style = TabularMonoCodeStyle,
-                                color = favFg
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.DirectionsBus,
+                            contentDescription = null,
+                            tint = colors.primaryActionContainer,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = routeLabel,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = "Select Route",
+                        tint = colors.inkSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
+            }
 
-                routes.forEach { route ->
-                    val isSelected = route.routeId == selectedRouteId
-                    val shortOrigin = route.outboundLabel.substringBefore(" →").trim()
-                    val chipBg by animateColorAsState(
-                        targetValue = if (isSelected) colors.primaryActionContainer else colors.surfaceSubtle,
-                        animationSpec = RouteSyncMotion.feedbackTween(),
-                        label = "route_chip_bg"
-                    )
-                    val chipFg by animateColorAsState(
-                        targetValue = if (isSelected) colors.primaryActionInk else colors.inkPrimary,
-                        animationSpec = RouteSyncMotion.feedbackTween(),
-                        label = "route_chip_fg"
-                    )
-                    val routeLabel = buildAnnotatedString {
-                        withStyle(
-                            SpanStyle(
-                                fontFamily = FontFamily.Monospace,
-                                fontFeatureSettings = TABULAR_NUMBERS
-                            )
-                        ) {
-                            append(route.routeCode)
-                        }
-                        append(" • $shortOrigin")
-                    }
-                    Surface(
-                        onClick = { onSelectRoute(route.routeId) },
-                        shape = RoundedCornerShape(8.dp),
-                        color = chipBg,
-                        modifier = Modifier.height(40.dp)
+            Surface(
+                onClick = onStopTimetablePickerClick,
+                shape = RoundedCornerShape(10.dp),
+                color = colors.surfaceCard,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = routeLabel,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFeatureSettings = TABULAR_NUMBERS
-                                ),
-                                color = chipFg,
-                                maxLines = 1
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Place,
+                            contentDescription = null,
+                            tint = colors.primaryActionContainer,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stopSelectorLabel,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = "Select Stop Timetable",
+                        tint = colors.inkSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 
             Surface(
                 onClick = onToggleFavourite,
-                shape = RoundedCornerShape(8.dp),
-                color = colors.surfaceSubtle,
+                shape = RoundedCornerShape(10.dp),
+                color = colors.surfaceCard,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
                 modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -341,6 +344,315 @@ private fun StopSelectorColumn(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RoutePickerBottomSheet(
+    routes: List<RouteOverview>,
+    savedFavourites: List<SavedFavouriteUi>,
+    selectedRouteId: String,
+    selectedDirection: String,
+    onSelectRoute: (String) -> Unit,
+    onSelectFavourite: (String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = RouteSyncTheme.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surfaceCard,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Select Route",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.inkPrimary
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = colors.inkSecondary
+                    )
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (savedFavourites.isNotEmpty()) {
+                    item(key = "fav_header") {
+                        Text(
+                            text = stringResource(R.string.saved_favourites_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkMuted
+                        )
+                    }
+                    items(savedFavourites, key = { "fav_${it.favId}" }) { fav ->
+                        val isCurrent = fav.routeId == selectedRouteId && fav.direction == selectedDirection
+                        Surface(
+                            onClick = { onSelectFavourite(fav.routeId, fav.direction) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isCurrent) colors.activeSurface else colors.surfaceSubtle,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Star,
+                                        contentDescription = null,
+                                        tint = if (isCurrent) colors.activeSurfaceInk else colors.primaryActionContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = fav.label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (isCurrent) colors.activeSurfaceInk else colors.inkPrimary
+                                    )
+                                }
+                                if (isCurrent) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Selected",
+                                        tint = colors.activeSurfaceInk,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "routes_header") {
+                    Text(
+                        text = "All Routes",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.inkMuted,
+                        modifier = Modifier.padding(top = if (savedFavourites.isNotEmpty()) 4.dp else 0.dp)
+                    )
+                }
+
+                items(routes, key = { it.routeId }) { route ->
+                    val isSelected = route.routeId == selectedRouteId
+                    Surface(
+                        onClick = { onSelectRoute(route.routeId) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) colors.activeSurface else colors.surfaceSubtle,
+                        border = if (isSelected) {
+                            BorderStroke(1.dp, colors.primaryActionContainer.copy(alpha = 0.4f))
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = if (isSelected) {
+                                        colors.activeSurfaceInk.copy(alpha = 0.15f)
+                                    } else {
+                                        colors.surfaceCard
+                                    }
+                                ) {
+                                    Text(
+                                        text = route.routeCode,
+                                        style = TabularMonoCodeStyle,
+                                        color = if (isSelected) colors.activeSurfaceInk else colors.inkPrimary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = route.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isSelected) colors.activeSurfaceInk else colors.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = route.corridorTag,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isSelected) colors.activeSurfaceInk.copy(alpha = 0.8f) else colors.inkSecondary
+                                    )
+                                }
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = colors.activeSurfaceInk,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StopTimetablePickerBottomSheet(
+    stops: List<StopPoint>,
+    selectedStopId: String?,
+    onSelectStop: (StopPoint) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = RouteSyncTheme.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surfaceCard,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Bus Stands on Route",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.inkPrimary
+                    )
+                    Text(
+                        text = "Tap a stop to open its live timetable",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = colors.inkSecondary
+                    )
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                itemsIndexed(stops, key = { _, stop -> stop.stopId }) { index, stop ->
+                    val isSelected = stop.stopId == selectedStopId
+                    val secondary = stop.landmark.takeIf { it.isNotBlank() }
+                        ?: stop.name.substringAfter("(", "").substringBefore(")").trim().takeIf { it.isNotBlank() }
+
+                    Surface(
+                        onClick = { onSelectStop(stop) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) colors.activeSurface else colors.surfaceSubtle,
+                        border = if (isSelected) {
+                            BorderStroke(1.dp, colors.primaryActionContainer.copy(alpha = 0.4f))
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "${index + 1}",
+                                    style = TabularMonoCodeStyle,
+                                    color = if (isSelected) colors.activeSurfaceInk else colors.inkMuted
+                                )
+                                Column {
+                                    Text(
+                                        text = TimeFormatUtils.shortStopName(stop.name),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isSelected) colors.activeSurfaceInk else colors.inkPrimary
+                                    )
+                                    if (!secondary.isNullOrBlank()) {
+                                        Text(
+                                            text = secondary,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (isSelected) colors.activeSurfaceInk.copy(alpha = 0.8f) else colors.inkSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = colors.activeSurfaceInk,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -493,68 +805,6 @@ fun StopPickerBottomSheet(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/**
- * Scrollable horizontal stop chips for opening the Tap-a-Stop Bus Stand Timetable.
- */
-@Composable
-fun StopChipsBar(
-    stops: List<StopPoint>,
-    selectedStopId: String?,
-    onStopTimetableClick: (StopPoint) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (stops.isEmpty()) return
-    val colors = RouteSyncTheme.colors
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "Stops:",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Normal,
-            color = colors.inkMuted
-        )
-        stops.forEach { stop ->
-            val isSelectedStop = stop.stopId == selectedStopId
-            val stopChipBg by animateColorAsState(
-                targetValue = if (isSelectedStop) colors.activeSurface else colors.surfaceSubtle,
-                animationSpec = RouteSyncMotion.feedbackTween(),
-                label = "stop_chip_bg"
-            )
-            val stopChipFg by animateColorAsState(
-                targetValue = if (isSelectedStop) colors.activeSurfaceInk else colors.inkPrimary,
-                animationSpec = RouteSyncMotion.feedbackTween(),
-                label = "stop_chip_fg"
-            )
-            Surface(
-                onClick = { onStopTimetableClick(stop) },
-                shape = RoundedCornerShape(8.dp),
-                color = stopChipBg,
-                border = if (isSelectedStop && colors.isDark) {
-                    BorderStroke(1.dp, colors.hairlineHighlight)
-                } else {
-                    null
-                }
-            ) {
-                Text(
-                    text = stop.name,
-                    fontSize = 12.sp,
-                    fontWeight = if (isSelectedStop) FontWeight.Medium else FontWeight.Normal,
-                    color = stopChipFg,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
             }
         }
     }
