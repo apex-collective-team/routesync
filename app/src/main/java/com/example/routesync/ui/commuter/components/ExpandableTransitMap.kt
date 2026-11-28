@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,80 +102,8 @@ fun ExpandableTransitMap(
     onStopTracking: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    if (mapMode == MapDisplayMode.HIDDEN) {
-        val colors = RouteSyncTheme.colors
-        Surface(
-            onClick = { onSetMapMode(MapDisplayMode.COMPACT) },
-            color = colors.surfaceCard,
-            border = BorderStroke(1.dp, colors.hairlineBorder),
-            modifier = modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Map,
-                        contentDescription = null,
-                        tint = colors.primaryActionContainer,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = if (trackedBus != null) {
-                            "Tracking ${trackedBus.busDisplayName}"
-                        } else if (stops.isNotEmpty()) {
-                            "${AppBranding.CORRIDOR_TITLE} • ${stops.size} stops"
-                        } else {
-                            AppBranding.CORRIDOR_TITLE
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFeatureSettings = TABULAR_NUMBERS
-                        ),
-                        fontWeight = FontWeight.Medium,
-                        color = colors.inkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = colors.surfaceSubtle,
-                    border = BorderStroke(1.dp, colors.hairlineBorder)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.map_show),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.inkPrimary
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = stringResource(R.string.map_show),
-                            tint = colors.inkSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-        }
-        return
-    }
-
     val isExpanded = mapMode == MapDisplayMode.EXPANDED
+    val isHidden = mapMode == MapDisplayMode.HIDDEN
     val currentMapMode by rememberUpdatedState(mapMode)
     val currentOnSetMapMode by rememberUpdatedState(onSetMapMode)
     val context = LocalContext.current
@@ -246,19 +175,33 @@ fun ExpandableTransitMap(
         }
     }
 
+    LaunchedEffect(isHidden, mapView) {
+        if (isHidden) {
+            runCatching {
+                mapView.controller.stopAnimation(false)
+                mapView.onPause()
+            }
+        } else {
+            runCatching { mapView.onResume() }
+        }
+    }
+
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_RESUME -> if (!isHidden) runCatching { mapView.onResume() }
+                Lifecycle.Event.ON_PAUSE -> runCatching { mapView.onPause() }
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onPause()
-            mapView.onDetach()
+            runCatching {
+                mapView.controller.stopAnimation(false)
+                mapView.onPause()
+                mapView.onDetach()
+            }
         }
     }
 
@@ -583,6 +526,77 @@ fun ExpandableTransitMap(
                 }
             }
         }
+
+        if (isHidden) {
+            Surface(
+                onClick = { onSetMapMode(MapDisplayMode.COMPACT) },
+                color = colors.surfaceCard,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Map,
+                            contentDescription = null,
+                            tint = colors.primaryActionContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (trackedBus != null) {
+                                "Tracking ${trackedBus.busDisplayName}"
+                            } else if (stops.isNotEmpty()) {
+                                "${AppBranding.CORRIDOR_TITLE} • ${stops.size} stops"
+                            } else {
+                                AppBranding.CORRIDOR_TITLE
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFeatureSettings = TABULAR_NUMBERS
+                            ),
+                            fontWeight = FontWeight.Medium,
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = colors.surfaceSubtle,
+                        border = BorderStroke(1.dp, colors.hairlineBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.map_show),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.inkPrimary
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = stringResource(R.string.map_show),
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -626,6 +640,7 @@ private fun frameStops(mapView: MapView, stops: List<StopPoint>, animate: Boolea
     )
 
     val applyZoom = Runnable {
+        if (!mapView.isAttachedToWindow) return@Runnable
         try {
             if (mapView.width > 0 && mapView.height > 0) {
                 mapView.zoomToBoundingBox(boundingBox, animate, 72)
