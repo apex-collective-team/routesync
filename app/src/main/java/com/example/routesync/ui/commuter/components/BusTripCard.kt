@@ -43,7 +43,6 @@ import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
-import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 private val LEFT_STOP_AGO_REGEX = Regex("^Left\\s+.+?\\s+(\\d+h(?:\\s+\\d+m)?|\\d+m)\\s+ago$")
 private val PASSED_STOP_AGO_REGEX = Regex("^Passed\\s+.+?\\s+(\\d+h(?:\\s+\\d+m)?|\\d+m)\\s+ago$")
@@ -164,40 +163,27 @@ fun BusTripCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // --- Top Row: Crisp 8.dp Route Tag + Bus Name (Left) & Semantic Dot Pill (Right) ---
+            // --- 1. Primary Row: Hero Departure Window (Left) & Status Pill (Right) ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        color = colors.surfaceSubtle,
-                        contentColor = colors.inkSecondary,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = trip.routeCode,
-                            style = TabularMonoCodeStyle,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                    Text(
-                        text = trip.busDisplayName,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isDeparted) colors.inkSecondary else colors.inkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = trip.windowFormatted,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = TABULAR_NUMBERS
+                    ),
+                    color = if (isDeparted) colors.inkMuted else colors.inkPrimary,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.weight(1f)
+                )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -209,18 +195,18 @@ fun BusTripCard(
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
+                                .size(7.dp)
                                 .background(statusDotColor, CircleShape)
                         )
                         Text(
                             text = pillText,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = TABULAR_NUMBERS
                             ),
                             maxLines = 1
@@ -229,41 +215,35 @@ fun BusTripCard(
                 }
             }
 
-            // --- Middle Line: Tabular Monospace Vehicle Plate + Destination Arrival ---
-            val destArrivalSuffix = if (trip.destinationStopName.isNotBlank() &&
-                (trip.isTargetOrigin || trip.destinationStopName != trip.targetStopName)
-            ) {
-                val destShort = TimeFormatUtils.shortStopName(trip.destinationStopName)
-                val destTime = TimeFormatUtils.minutesTo12Hour(trip.destinationArrivalMinutes)
-                " • Arrives $destShort ~$destTime"
-            } else {
-                ""
-            }
-            val metaText = buildAnnotatedString {
+            // --- 2. Secondary Row: Bus Name + Compact Plate Number ---
+            val busIdentityText = buildAnnotatedString {
                 withStyle(
                     SpanStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontFeatureSettings = TABULAR_NUMBERS
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isDeparted) colors.inkSecondary else colors.inkPrimary
                     )
                 ) {
-                    append(trip.busNumber)
+                    append(trip.busDisplayName)
                 }
-                if (destArrivalSuffix.isNotEmpty()) {
-                    append(destArrivalSuffix)
+                withStyle(
+                    SpanStyle(
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontFeatureSettings = TABULAR_NUMBERS,
+                        color = colors.inkMuted
+                    )
+                ) {
+                    append("  ${trip.busNumber}")
                 }
             }
             Text(
-                text = metaText,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    fontFeatureSettings = TABULAR_NUMBERS
-                ),
-                color = colors.inkSecondary,
-                maxLines = 2
+                text = busIdentityText,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
-            // --- Signature Visual: Thin 2.dp Corridor Route-Track Indicator ---
+            // --- 3. Thin Corridor Route-Track Progress Indicator ---
             val trackState = rememberTripTrackState(trip)
             CorridorRouteTrack(
                 progress = trackState.progress,
@@ -271,61 +251,54 @@ fun BusTripCard(
                 surfaceColor = colors.surfaceCard
             )
 
-            // --- Bottom Split Row: Single-Line Tabular Clock + Stop Context (Left) & Bell + Track (Right) ---
+            // --- 4. Bottom Row: Concise Stop & Destination Summary (Left) + Actions (Right) ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = trip.windowFormatted,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = TABULAR_NUMBERS
-                        ),
-                        color = if (isDeparted) colors.inkMuted else colors.inkPrimary,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-
-                    val stopNameForWindow = if (trip.isTargetOrigin) {
-                        TimeFormatUtils.shortStopName(trip.originStopName.ifBlank { "Origin" })
-                    } else {
-                        TimeFormatUtils.shortStopName(trip.targetStopName.ifBlank { "Stop" })
-                    }
-                    val stopContextLine = if (trip.isTargetOrigin) {
-                        "Departs $stopNameForWindow"
-                    } else {
-                        "At $stopNameForWindow"
-                    }
-
-                    Text(
-                        text = stopContextLine,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            lineHeight = 16.sp
-                        ),
-                        color = if (trip.status == BusStatus.EN_ROUTE) {
-                            colors.statusLive
-                        } else {
-                            colors.inkSecondary
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                val stopNameForWindow = if (trip.isTargetOrigin) {
+                    TimeFormatUtils.shortStopName(trip.originStopName.ifBlank { "Origin" })
+                } else {
+                    TimeFormatUtils.shortStopName(trip.targetStopName.ifBlank { "Stop" })
                 }
+                val hasDistinctDest = trip.destinationStopName.isNotBlank() &&
+                    (trip.isTargetOrigin || trip.destinationStopName != trip.targetStopName)
+
+                val routeSummaryLine = if (hasDistinctDest) {
+                    val destShort = TimeFormatUtils.shortStopName(trip.destinationStopName)
+                    val destTime = TimeFormatUtils.minutesTo12Hour(trip.destinationArrivalMinutes)
+                    if (trip.isTargetOrigin) {
+                        "$stopNameForWindow → $destShort (~$destTime)"
+                    } else {
+                        "At $stopNameForWindow • $destShort ~$destTime"
+                    }
+                } else {
+                    if (trip.isTargetOrigin) "Departs $stopNameForWindow" else "At $stopNameForWindow"
+                }
+
+                Text(
+                    text = routeSummaryLine,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = TABULAR_NUMBERS
+                    ),
+                    color = if (trip.status == BusStatus.EN_ROUTE) {
+                        colors.statusLive
+                    } else {
+                        colors.inkSecondary
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
                         onClick = { onRemindClick(trip) },
@@ -336,7 +309,7 @@ fun BusTripCard(
                         } else {
                             null
                         },
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -347,7 +320,7 @@ fun BusTripCard(
                                 },
                                 contentDescription = stringResource(R.string.action_remind),
                                 tint = bellFg,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
                     }
@@ -356,10 +329,10 @@ fun BusTripCard(
                         onClick = { onTrackClick(trip) },
                         shape = RoundedCornerShape(8.dp),
                         color = trackBg,
-                        modifier = Modifier.height(44.dp)
+                        modifier = Modifier.height(38.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -367,12 +340,12 @@ fun BusTripCard(
                                 imageVector = Icons.Rounded.Navigation,
                                 contentDescription = null,
                                 tint = trackIconFg,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = stringResource(if (isTracked) R.string.action_tracking else R.string.action_track),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = trackTextFg,
                                 maxLines = 1
                             )

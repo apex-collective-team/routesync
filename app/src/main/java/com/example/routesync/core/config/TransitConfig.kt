@@ -32,8 +32,8 @@ object TransitConfig {
     /** Compact (default) height fraction of the OSMdroid map in commuter view (24% of screen). */
     const val MAP_COLLAPSED_HEIGHT_FRACTION: Float = 0.24f
 
-    /** Medium height fraction when tapping the map (50% of screen). */
-    const val MAP_MEDIUM_HEIGHT_FRACTION: Float = 0.50f
+    /** Medium height fraction when tapping the map (40% of screen). */
+    const val MAP_MEDIUM_HEIGHT_FRACTION: Float = 0.40f
 
     /** Expanded height fraction of the OSMdroid map in commuter view. */
     const val MAP_EXPANDED_HEIGHT_FRACTION: Float = 0.88f
