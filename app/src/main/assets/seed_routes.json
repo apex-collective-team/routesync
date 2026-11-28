@@ -156,71 +156,141 @@
     {
       "busId": "bus_01",
       "busNumber": "KA-19-F-1201",
-      "displayName": "City Liner 3B",
+      "displayName": "Vishal Motors",
       "trackerHashId": "TRK-3B-101",
       "isActive": true
     },
     {
       "busId": "bus_02",
       "busNumber": "KA-19-F-1202",
-      "displayName": "Canara Express 3C",
+      "displayName": "Reshma Travels",
       "trackerHashId": "TRK-3C-204",
       "isActive": true
     },
     {
       "busId": "bus_03",
       "busNumber": "KA-19-F-1405",
-      "displayName": "Coastal Star 15",
+      "displayName": "Sri Navadurga Prasad",
       "trackerHashId": "TRK-15-301",
       "isActive": true
     },
     {
       "busId": "bus_04",
       "busNumber": "KA-19-F-1510",
-      "displayName": "Vamanjoor Rider 19",
+      "displayName": "Christa Prasad",
       "trackerHashId": "TRK-19-402",
       "isActive": true
     },
     {
       "busId": "bus_05",
       "busNumber": "KA-19-F-1620",
-      "displayName": "Campus Shuttle 22",
+      "displayName": "KSRTC",
       "trackerHashId": "TRK-22-503",
       "isActive": true
     },
     {
       "busId": "bus_06",
       "busNumber": "KA-19-F-1735",
-      "displayName": "Kudla Express 27",
+      "displayName": "Abhiman Travels",
       "trackerHashId": "TRK-27-601",
       "isActive": true
     },
     {
       "busId": "bus_07",
       "busNumber": "KA-19-F-1840",
-      "displayName": "Moodbidri Prince 31",
+      "displayName": "Nishmitha Motors",
       "trackerHashId": "TRK-31-702",
       "isActive": true
     },
     {
       "busId": "bus_08",
       "busNumber": "KA-19-F-1955",
-      "displayName": "Alva's Cruiser 31A",
+      "displayName": "Padmambika Motors",
       "trackerHashId": "TRK-31A-705",
       "isActive": true
     },
     {
       "busId": "bus_09",
       "busNumber": "KA-19-F-2060",
-      "displayName": "Bondel Metro 4A",
+      "displayName": "Durgamba Motors",
       "trackerHashId": "TRK-4A-801",
       "isActive": true
     },
     {
       "busId": "bus_10",
       "busNumber": "KA-19-F-2175",
-      "displayName": "Kavoor Swift 4B",
+      "displayName": "AKMS",
       "trackerHashId": "TRK-4B-802",
+      "isActive": true
+    },
+    {
+      "busId": "bus_11",
+      "busNumber": "KA-19-F-2210",
+      "displayName": "Sri Mookambika Motors",
+      "trackerHashId": "TRK-SM-811",
+      "isActive": true
+    },
+    {
+      "busId": "bus_12",
+      "busNumber": "KA-19-F-2320",
+      "displayName": "Nandi Motors",
+      "trackerHashId": "TRK-NM-812",
+      "isActive": true
+    },
+    {
+      "busId": "bus_13",
+      "busNumber": "KA-19-F-2430",
+      "displayName": "Jayaraj Ballal Motors",
+      "trackerHashId": "TRK-JB-813",
+      "isActive": true
+    },
+    {
+      "busId": "bus_14",
+      "busNumber": "KA-19-F-2540",
+      "displayName": "Anantha Padmanabha Motors",
+      "trackerHashId": "TRK-AP-814",
+      "isActive": true
+    },
+    {
+      "busId": "bus_15",
+      "busNumber": "KA-19-F-2650",
+      "displayName": "Sri Ganesh Motors",
+      "trackerHashId": "TRK-SG-815",
+      "isActive": true
+    },
+    {
+      "busId": "bus_16",
+      "busNumber": "KA-19-F-2760",
+      "displayName": "Sri Laxmi Ganesh",
+      "trackerHashId": "TRK-LG-816",
+      "isActive": true
+    },
+    {
+      "busId": "bus_17",
+      "busNumber": "KA-19-F-2870",
+      "displayName": "Rajkumar Travels",
+      "trackerHashId": "TRK-RK-817",
+      "isActive": true
+    },
+    {
+      "busId": "bus_18",
+      "busNumber": "KA-19-F-2980",
+      "displayName": "Patla Motors",
+      "trackerHashId": "TRK-PM-818",
+      "isActive": true
+    },
+    {
+      "busId": "bus_19",
+      "busNumber": "KA-19-F-3090",
+      "displayName": "Sugama Tourist",
+      "trackerHashId": "TRK-ST-819",
+      "isActive": true
+    },
+    {
+      "busId": "bus_20",
+      "busNumber": "KA-19-F-3100",
+      "displayName": "VRL Travels",
+      "trackerHashId": "TRK-VR-820",
       "isActive": true
     }
   ],
