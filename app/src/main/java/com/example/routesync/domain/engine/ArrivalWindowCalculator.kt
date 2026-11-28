@@ -126,7 +126,7 @@ object ArrivalWindowCalculator {
                 nowSeconds < originDepartureSec -> {
                     val minsUntil = TimeFormatUtils.remainingMinutes(scheduledSeconds, nowSeconds)
                     if (isTargetOrigin) {
-                        "Departs in ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
+                        "Leaves in ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
                     } else {
                         "In ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
                     }

@@ -80,10 +80,10 @@ class ArrivalWindowCalculatorTest {
         val halfWindow = TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS // 150s
 
         // 1. Before origin departure (150s early = 07:57:30):
-        // Never show "Arriving now" while AtOrigin; show "Departs in 3m"
+        // Never show "Arriving now" while AtOrigin; show "Leaves in 3m"
         val atEntry = ArrivalWindowCalculator.calculate(trips, (scheduledSeconds - halfWindow).toInt())
         assertEquals(BusStatus.NEXT_WINDOW, atEntry.trips[0].status)
-        assertEquals("Departs in 3m", atEntry.trips[0].countdownText)
+        assertEquals("Leaves in 3m", atEntry.trips[0].countdownText)
 
         // 2. Exact center: scheduledSeconds = 28800s (08:00:00)
         val atCenter = ArrivalWindowCalculator.calculate(trips, scheduledSeconds)
@@ -273,6 +273,6 @@ class ArrivalWindowCalculatorTest {
         val posState = BusPositionInterpolator.interpolate(stopTimes, nowSeconds) as PositionState.AtOrigin
 
         assertEquals(9, posState.minutesUntilDeparture)
-        assertEquals("Departs in 9m", calcResult.countdownText)
+        assertEquals("Leaves in 9m", calcResult.countdownText)
     }
 }

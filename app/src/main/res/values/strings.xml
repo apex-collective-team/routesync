@@ -21,7 +21,7 @@
     <string name="tracking_toast">Tracking bus live on map</string>
     <string name="tracking_stopped_toast">Tracking stopped</string>
     <string name="action_stop_tracking">Stop Tracking</string>
-    <string name="tracking_at_origin">At Origin – Departs in %1$dm</string>
+    <string name="tracking_at_origin">At Origin – Leaves in %1$dm</string>
     <string name="tracking_en_route">Between %1$s → %2$s (ETA %3$dm)</string>
     <string name="tracking_trip_completed">Trip Completed at %1$s</string>
     <string name="remind_toast">Departure reminders unlock in Phase 05</string>

@@ -512,7 +512,7 @@ fun ExpandableTransitMap(
                                 val segmentText = when (val state = bus.positionState) {
                                     is PositionState.AtOrigin -> when {
                                         boardingShort != null && bus.etaToBoardingStopMinutes != null ->
-                                            "At Origin – Departs in ${state.minutesUntilDeparture}m • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
+                                            "At Origin – Leaves in ${state.minutesUntilDeparture}m • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
                                         boardingShort != null && bus.passedBoardingStopMinutes != null ->
                                             "At Origin • Passed $boardingShort ${bus.passedBoardingStopMinutes}m ago"
                                         else -> stringResource(
