@@ -28,10 +28,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Fullscreen
-import androidx.compose.material.icons.outlined.FullscreenExit
-import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -316,7 +316,7 @@ fun ExpandableTransitMap(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Outlined.MyLocation,
+                        imageVector = Icons.Rounded.MyLocation,
                         contentDescription = stringResource(R.string.map_recenter),
                         modifier = Modifier.size(18.dp)
                     )
@@ -333,7 +333,7 @@ fun ExpandableTransitMap(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
+                        imageVector = if (isExpanded) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                         contentDescription = stringResource(
                             if (isExpanded) R.string.map_collapse else R.string.map_expand
                         ),
@@ -460,7 +460,7 @@ fun ExpandableTransitMap(
                                 modifier = Modifier.size(44.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Close,
+                                    imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.action_stop_tracking),
                                     tint = colors.inkSecondary,
                                     modifier = Modifier.size(18.dp)

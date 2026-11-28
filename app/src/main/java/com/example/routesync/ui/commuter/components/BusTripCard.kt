@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -341,9 +341,9 @@ fun BusTripCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (trip.isReminded) {
-                                    Icons.Filled.Notifications
+                                    Icons.Rounded.NotificationsActive
                                 } else {
-                                    Icons.Outlined.Notifications
+                                    Icons.Rounded.NotificationsNone
                                 },
                                 contentDescription = stringResource(R.string.action_remind),
                                 tint = bellFg,
@@ -364,10 +364,10 @@ fun BusTripCard(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Navigation,
+                                imageVector = Icons.Rounded.Navigation,
                                 contentDescription = null,
                                 tint = trackIconFg,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = stringResource(if (isTracked) R.string.action_tracking else R.string.action_track),
