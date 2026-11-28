@@ -1,6 +1,7 @@
 package com.example.routesync.data.remote
 
 import android.util.Log
+import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.data.local.dao.StaffDao
 import com.example.routesync.data.local.dao.TransitDao
 import com.example.routesync.data.local.entity.BusEntity
@@ -61,6 +62,7 @@ class FirestoreSyncManager(
         val db = firestore ?: return@withContext false
         try {
             val localVersion = appPreferences.scheduleVersion.first()
+            val effectiveLocalVersion = maxOf(localVersion, TransitConfig.LOCAL_SEED_VERSION)
             val metaSnap = withTimeoutOrNull(SYNC_TIMEOUT_MS) {
                 db.collection(COL_META).document(DOC_SCHEDULE_META).get().awaitResult()
             } ?: return@withContext false
@@ -68,7 +70,7 @@ class FirestoreSyncManager(
             if (!metaSnap.exists()) return@withContext false
 
             val meta = metaSnap.toObject(ScheduleMetaDto::class.java) ?: return@withContext false
-            if (!force && meta.scheduleVersion <= localVersion) {
+            if (!force && meta.scheduleVersion <= effectiveLocalVersion) {
                 return@withContext false
             }
 

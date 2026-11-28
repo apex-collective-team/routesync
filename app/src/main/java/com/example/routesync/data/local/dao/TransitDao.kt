@@ -146,6 +146,16 @@ interface TransitDao {
     @Query("SELECT * FROM stop_times WHERE tripId = :tripId ORDER BY stopOrder ASC")
     suspend fun getStopTimesForTripSync(tripId: String): List<StopTimeEntity>
 
+    @Query("SELECT COUNT(*) FROM stop_times")
+    suspend fun getStopTimeCount(): Int
+
+    @Query("""
+        SELECT * FROM stop_times
+        WHERE tripId IN (SELECT DISTINCT tripId FROM stop_times WHERE stopId = :stopId)
+        ORDER BY tripId, stopOrder ASC
+    """)
+    fun getStopTimesForTripsAtStop(stopId: String): Flow<List<StopTimeEntity>>
+
     @Query("""
         SELECT st.* FROM stop_times st
         INNER JOIN trips t ON st.tripId = t.tripId
@@ -179,21 +189,88 @@ interface TransitDao {
     """)
     fun getTimetableForStop(stopId: String): Flow<List<StopTimetableRow>>
 
-    // --- Insert Operations ---
+    // --- Insert / Safe Upsert Operations ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRoutes(routes: List<RouteEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertRoutesIgnore(routes: List<RouteEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertStops(stops: List<StopEntity>)
+
+    @Query("""
+        UPDATE stops
+        SET name = :name, latitude = :latitude, longitude = :longitude, landmark = :landmark
+        WHERE stopId = :stopId
+    """)
+    suspend fun updateStopDetails(
+        stopId: String,
+        name: String,
+        latitude: Double,
+        longitude: Double,
+        landmark: String
+    )
+
+    /**
+     * Safely updates existing stops in place and inserts any new stops without DELETE + ON DELETE CASCADE.
+     */
+    @Transaction
+    suspend fun upsertStopsSafely(stops: List<StopEntity>) {
+        stops.forEach { stop ->
+            updateStopDetails(
+                stopId = stop.stopId,
+                name = stop.name,
+                latitude = stop.latitude,
+                longitude = stop.longitude,
+                landmark = stop.landmark
+            )
+        }
+        insertStops(stops)
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBuses(buses: List<BusEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBusesIgnore(buses: List<BusEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTrips(trips: List<TripEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTripsIgnore(trips: List<TripEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStopTimes(stopTimes: List<StopTimeEntity>)
+
+    @Query("SELECT COUNT(*) FROM stop_times WHERE tripId = :tripId")
+    suspend fun getStopTimeCountForTrip(tripId: String): Int
+
+    /**
+     * Repairs or updates stop_times for seed trips without affecting custom trips, favourites, or reminders.
+     */
+    @Transaction
+    suspend fun repairSeedCatalogWithoutCascade(
+        routes: List<RouteEntity>,
+        stops: List<StopEntity>,
+        buses: List<BusEntity>,
+        trips: List<TripEntity>,
+        stopTimesByTrip: Map<String, List<StopTimeEntity>>,
+        replaceExistingSeedStopTimes: Boolean
+    ) {
+        insertRoutesIgnore(routes)
+        upsertStopsSafely(stops)
+        insertBusesIgnore(buses)
+        insertTripsIgnore(trips)
+
+        stopTimesByTrip.forEach { (tripId, tripStopTimes) ->
+            if (replaceExistingSeedStopTimes || getStopTimeCountForTrip(tripId) == 0) {
+                deleteStopTimesForTrip(tripId)
+                insertStopTimes(tripStopTimes)
+            }
+        }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStaffAccounts(accounts: List<StaffAccountEntity>)

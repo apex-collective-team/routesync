@@ -64,8 +64,9 @@ class BusPositionInterpolatorTest {
         assertTrue(result is PositionState.AtOrigin)
         val atOrigin = result as PositionState.AtOrigin
         assertEquals("Statebank", atOrigin.stopName)
-        assertEquals(12.8654, atOrigin.latitude, 0.0001)
-        assertEquals(74.8426, atOrigin.longitude, 0.0001)
+        assertTrue(atOrigin.latitude != 0.0 && atOrigin.longitude != 0.0)
+        assertEquals(stops.first().latitude, atOrigin.latitude, 0.0001)
+        assertEquals(stops.first().longitude, atOrigin.longitude, 0.0001)
         assertEquals(10, atOrigin.minutesUntilDeparture)
     }
 
@@ -135,8 +136,9 @@ class BusPositionInterpolatorTest {
         assertTrue(result is PositionState.Completed)
         val completed = result as PositionState.Completed
         assertEquals("SJEC Campus", completed.destStopName)
-        assertEquals(12.9102, completed.latitude, 0.0001)
-        assertEquals(74.8986, completed.longitude, 0.0001)
+        assertTrue(completed.latitude != 0.0 && completed.longitude != 0.0)
+        assertEquals(stops.last().latitude, completed.latitude, 0.0001)
+        assertEquals(stops.last().longitude, completed.longitude, 0.0001)
     }
 
     @Test
@@ -161,9 +163,50 @@ class BusPositionInterpolatorTest {
         // Before 500m (30000s) -> AtOrigin
         val before = BusPositionInterpolator.interpolate(singleStop, 29000)
         assertTrue(before is PositionState.AtOrigin)
+        val atOrigin = before as PositionState.AtOrigin
+        assertEquals(12.9, atOrigin.latitude, 0.0001)
+        assertEquals(74.9, atOrigin.longitude, 0.0001)
 
         // After 500m (30000s) -> Completed
         val after = BusPositionInterpolator.interpolate(singleStop, 30000)
         assertTrue(after is PositionState.Completed)
+        val completed = after as PositionState.Completed
+        assertEquals(12.9, completed.latitude, 0.0001)
+        assertEquals(74.9, completed.longitude, 0.0001)
+    }
+
+    @Test
+    fun testZeroCoordinateStops_neverReturnsZeroCoordinates() {
+        val allZeroStops = listOf(
+            StopPoint("s1", "Origin", 0.0, 0.0, arrivalMinutes = 480),
+            StopPoint("s2", "Dest", 0.0, 0.0, arrivalMinutes = 510)
+        )
+        assertNull(BusPositionInterpolator.interpolate(allZeroStops, 28200))
+        assertNull(BusPositionInterpolator.interpolate(allZeroStops, 30900))
+
+        val mixedStops = listOf(
+            StopPoint("s0", "Bad", 0.0, 0.0, arrivalMinutes = 475),
+            StopPoint("s1", "Statebank", 12.8654, 74.8426, arrivalMinutes = 480),
+            StopPoint("s2", "SJEC Gate", 12.9102, 74.8986, arrivalMinutes = 510)
+        )
+        val before = BusPositionInterpolator.interpolate(mixedStops, 28200) as PositionState.AtOrigin
+        assertEquals(12.8654, before.latitude, 0.0001)
+        assertEquals(74.8426, before.longitude, 0.0001)
+
+        val after = BusPositionInterpolator.interpolate(mixedStops, 30900) as PositionState.Completed
+        assertEquals(12.9102, after.latitude, 0.0001)
+        assertEquals(74.8986, after.longitude, 0.0001)
+    }
+
+    @Test
+    fun testPartialMinuteCeilingRounding_matchesTimeFormatUtils() {
+        val stops = createSampleStops()
+        // 8m 10s (490s) before 08:00 AM (28800s) -> ceiling rounds to 9m
+        val atOrigin = BusPositionInterpolator.interpolate(stops, 28800 - 490) as PositionState.AtOrigin
+        assertEquals(9, atOrigin.minutesUntilDeparture)
+
+        // 4m 05s (245s) before Stop 2 at 08:10 AM (29400s) -> ceiling rounds to 5m
+        val enRoute = BusPositionInterpolator.interpolate(stops, 29400 - 245) as PositionState.EnRoute
+        assertEquals(5, enRoute.etaMinutesToNextStop)
     }
 }

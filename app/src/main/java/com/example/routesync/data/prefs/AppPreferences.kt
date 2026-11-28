@@ -18,12 +18,17 @@ class AppPreferences(private val context: Context) {
 
     private object PreferencesKeys {
         val SCHEDULE_VERSION = longPreferencesKey("schedule_version")
+        val LOCAL_SEED_VERSION = longPreferencesKey("local_seed_version")
         val LAST_ROUTE_ID = stringPreferencesKey("last_route_id")
         val LAST_DIRECTION = stringPreferencesKey("last_direction")
     }
 
     val scheduleVersion: Flow<Long> = context.dataStore.data.map { preferences ->
         preferences[PreferencesKeys.SCHEDULE_VERSION] ?: TransitConfig.LOCAL_SEED_VERSION
+    }
+
+    val localSeedVersion: Flow<Long> = context.dataStore.data.map { preferences ->
+        preferences[PreferencesKeys.LOCAL_SEED_VERSION] ?: 0L
     }
 
     val lastRouteId: Flow<String?> = context.dataStore.data.map { preferences ->
@@ -37,6 +42,12 @@ class AppPreferences(private val context: Context) {
     suspend fun setScheduleVersion(version: Long) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SCHEDULE_VERSION] = version
+        }
+    }
+
+    suspend fun setLocalSeedVersion(version: Long) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOCAL_SEED_VERSION] = version
         }
     }
 

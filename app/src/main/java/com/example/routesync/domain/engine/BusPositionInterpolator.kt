@@ -1,5 +1,6 @@
 package com.example.routesync.domain.engine
 
+import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.domain.model.StopPoint
 
 sealed class PositionState {
@@ -47,25 +48,26 @@ object BusPositionInterpolator {
         stops: List<StopPoint>,
         currentTimeSeconds: Int
     ): PositionState? {
-        if (stops.isEmpty()) return null
+        val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+        if (validStops.isEmpty()) return null
 
-        if (stops.size == 1) {
-            val single = stops.first()
+        if (validStops.size == 1) {
+            val single = validStops.first()
             val arrivalSec = single.arrivalMinutes * 60
             return if (currentTimeSeconds < arrivalSec) {
-                val minsUntil = ((arrivalSec - currentTimeSeconds + 59) / 60).coerceAtLeast(0)
+                val minsUntil = TimeFormatUtils.remainingMinutes(arrivalSec, currentTimeSeconds)
                 PositionState.AtOrigin(single.latitude, single.longitude, single.name, minsUntil)
             } else {
                 PositionState.Completed(single.latitude, single.longitude, single.name)
             }
         }
 
-        val firstStop = stops.first()
+        val firstStop = validStops.first()
         val firstStopSec = firstStop.arrivalMinutes * 60
 
         // 1. Before first stop
         if (currentTimeSeconds < firstStopSec) {
-            val minsUntil = ((firstStopSec - currentTimeSeconds + 59) / 60).coerceAtLeast(0)
+            val minsUntil = TimeFormatUtils.remainingMinutes(firstStopSec, currentTimeSeconds)
             return PositionState.AtOrigin(
                 latitude = firstStop.latitude,
                 longitude = firstStop.longitude,
@@ -74,7 +76,7 @@ object BusPositionInterpolator {
             )
         }
 
-        val lastStop = stops.last()
+        val lastStop = validStops.last()
         val lastStopSec = lastStop.arrivalMinutes * 60
 
         // 2. After final stop
@@ -87,9 +89,9 @@ object BusPositionInterpolator {
         }
 
         // 3. Between stop i and stop i+1
-        for (i in 0 until stops.size - 1) {
-            val prev = stops[i]
-            val next = stops[i + 1]
+        for (i in 0 until validStops.size - 1) {
+            val prev = validStops[i]
+            val next = validStops[i + 1]
             val prevSec = prev.arrivalMinutes * 60
             val nextSec = next.arrivalMinutes * 60
 
@@ -100,7 +102,7 @@ object BusPositionInterpolator {
 
                 val lat = prev.latitude + (next.latitude - prev.latitude) * fraction
                 val lng = prev.longitude + (next.longitude - prev.longitude) * fraction
-                val etaMinutesToNextStop = ((nextSec - currentTimeSeconds + 59) / 60).coerceAtLeast(0)
+                val etaMinutesToNextStop = TimeFormatUtils.remainingMinutes(nextSec, currentTimeSeconds)
                 val progressPercent = (fraction * 100.0).toFloat()
 
                 return PositionState.EnRoute(
