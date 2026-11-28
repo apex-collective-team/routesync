@@ -63,7 +63,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.routesync.R
-import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.OsmdroidConfigHelper
 import com.example.routesync.core.util.TimeFormatUtils
@@ -312,13 +311,15 @@ fun ExpandableTransitMap(
                     }
                 }
 
-                // If route stops changed, auto-frame camera to enclose route
-                if (stopsKey != lastFramedKey && validStops.isNotEmpty()) {
+                // If route stops changed, auto-frame camera to enclose route once visible
+                if (!isHidden && stopsKey != lastFramedKey && validStops.isNotEmpty()) {
                     lastFramedKey = stopsKey
                     frameStops(view, validStops, animate = true)
                 }
 
-                view.invalidate()
+                if (!isHidden) {
+                    view.invalidate()
+                }
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -556,9 +557,9 @@ fun ExpandableTransitMap(
                             text = if (trackedBus != null) {
                                 "Tracking ${trackedBus.busDisplayName}"
                             } else if (stops.isNotEmpty()) {
-                                "${AppBranding.CORRIDOR_TITLE} • ${stops.size} stops"
+                                "Route Map • ${stops.size} stops"
                             } else {
-                                AppBranding.CORRIDOR_TITLE
+                                "Route Map"
                             },
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFeatureSettings = TABULAR_NUMBERS
@@ -643,7 +644,8 @@ private fun frameStops(mapView: MapView, stops: List<StopPoint>, animate: Boolea
         if (!mapView.isAttachedToWindow) return@Runnable
         try {
             if (mapView.width > 0 && mapView.height > 0) {
-                mapView.zoomToBoundingBox(boundingBox, animate, 72)
+                val borderPx = minOf(72, mapView.width / 4, mapView.height / 4)
+                mapView.zoomToBoundingBox(boundingBox, animate, borderPx)
             } else {
                 val center = GeoPoint((minLat + maxLat) / 2.0, (minLng + maxLng) / 2.0)
                 mapView.controller.setCenter(center)
