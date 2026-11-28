@@ -18,12 +18,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -131,10 +131,10 @@ fun StaffLoginScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = "Back",
                                 tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     },
@@ -284,9 +284,9 @@ fun StaffLoginScreen(
                         leadingIcon = {
                             Icon(
                                 imageVector = if (uiState.selectedRole == StaffRole.DRIVER) {
-                                    Icons.Outlined.DirectionsBus
+                                    Icons.Rounded.DirectionsBus
                                 } else {
-                                    Icons.Outlined.Badge
+                                    Icons.Rounded.Badge
                                 },
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
@@ -305,7 +305,7 @@ fun StaffLoginScreen(
                         label = { Text(stringResource(R.string.staff_label_pin)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Outlined.Lock,
+                                imageVector = Icons.Rounded.Lock,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -317,9 +317,9 @@ fun StaffLoginScreen(
                             ) {
                                 Icon(
                                     imageVector = if (pinVisible) {
-                                        Icons.Outlined.VisibilityOff
+                                        Icons.Rounded.VisibilityOff
                                     } else {
-                                        Icons.Outlined.Visibility
+                                        Icons.Rounded.Visibility
                                     },
                                     contentDescription = if (pinVisible) "Hide PIN" else "Show PIN",
                                     modifier = Modifier.size(18.dp)

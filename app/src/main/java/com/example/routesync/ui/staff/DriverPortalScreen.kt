@@ -19,13 +19,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.ReportProblem
-import androidx.compose.material.icons.outlined.Traffic
-import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Traffic
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -124,10 +124,10 @@ fun DriverPortalScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Logout,
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
                                 contentDescription = stringResource(R.string.action_logout),
                                 tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     },
@@ -226,7 +226,7 @@ fun DriverPortalScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Warning,
+                                    imageVector = Icons.Rounded.Warning,
                                     contentDescription = null,
                                     tint = colors.statusAlert,
                                     modifier = Modifier.size(18.dp)
@@ -293,7 +293,7 @@ fun DriverPortalScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
+                            imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = colors.statusLive,
                             modifier = Modifier.size(18.dp)
@@ -377,7 +377,7 @@ fun DriverPortalScreen(
                 DriverAlertTile(
                     label = trafficLabel,
                     subtitle = "90m delay",
-                    icon = Icons.Outlined.Traffic,
+                    icon = Icons.Rounded.Traffic,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_TRAFFIC_DELAY,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
@@ -388,7 +388,7 @@ fun DriverPortalScreen(
                 DriverAlertTile(
                     label = breakdownLabel,
                     subtitle = "Vehicle fault",
-                    icon = Icons.Outlined.Build,
+                    icon = Icons.Rounded.Build,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BREAKDOWN,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
@@ -405,7 +405,7 @@ fun DriverPortalScreen(
                 DriverAlertTile(
                     label = roadblockLabel,
                     subtitle = "Route blocked",
-                    icon = Icons.Outlined.ReportProblem,
+                    icon = Icons.Rounded.Block,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_ROADBLOCK,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
@@ -416,7 +416,7 @@ fun DriverPortalScreen(
                 DriverAlertTile(
                     label = busFullLabel,
                     subtitle = "At capacity",
-                    icon = Icons.Outlined.Groups,
+                    icon = Icons.Rounded.People,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BUS_FULL,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
