@@ -1,5 +1,8 @@
 package com.example.routesync.ui.commuter.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,12 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,8 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.routesync.R
@@ -52,8 +59,10 @@ import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableItem
+import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
+import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,14 +121,14 @@ fun StopTimetableBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = colors.surfaceCard,
-        shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = modifier
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 // --- Sheet Header ---
                 Row(
@@ -127,31 +136,23 @@ fun StopTimetableBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Place,
-                            contentDescription = null,
-                            tint = colors.transitAccent,
-                            modifier = Modifier.padding(end = 8.dp)
+                        Text(
+                            text = stop.name,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary
                         )
-                        Column {
+                        if (stop.landmark.isNotBlank()) {
                             Text(
-                                text = stop.name,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.inkPrimary
+                                text = stop.landmark,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = colors.inkMuted
                             )
-                            if (stop.landmark.isNotBlank()) {
-                                Text(
-                                    text = stop.landmark,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = colors.inkMuted
-                                )
-                            }
                         }
                     }
 
@@ -160,9 +161,10 @@ fun StopTimetableBottomSheet(
                         modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = Icons.Outlined.Close,
                             contentDescription = "Close",
-                            tint = colors.inkSecondary
+                            tint = colors.inkSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -177,7 +179,7 @@ fun StopTimetableBottomSheet(
                     Text(
                         text = stringResource(R.string.timetable_bottom_sheet_title),
                         fontSize = 14.sp,
-                        color = colors.transitAccent,
+                        color = colors.inkSecondary,
                         fontWeight = FontWeight.Medium
                     )
                     if (departedItems.isNotEmpty()) {
@@ -195,7 +197,7 @@ fun StopTimetableBottomSheet(
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontFeatureSettings = TABULAR_NUMBERS
                                 ),
-                                color = colors.transitAccent
+                                color = colors.activeSurfaceInk
                             )
                         }
                     }
@@ -243,7 +245,7 @@ fun StopTimetableBottomSheet(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = if (departedItems.isNotEmpty()) {
-                                    "All remaining buses for this filter have departed today."
+                                    "All remaining buses for this filter have departed today"
                                 } else {
                                     stringResource(R.string.timetable_empty)
                                 },
@@ -255,8 +257,8 @@ fun StopTimetableBottomSheet(
                                 Button(
                                     onClick = { showDeparted = true },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = colors.surfaceSubtle,
-                                        contentColor = colors.inkPrimary
+                                        containerColor = colors.primaryActionContainer,
+                                        contentColor = colors.primaryActionInk
                                     ),
                                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                                     shape = RoundedCornerShape(8.dp),
@@ -280,25 +282,46 @@ fun StopTimetableBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(displayedItems, key = { it.tripId }) { item ->
-                            val (badgeBg, badgeFg) = when (item.status) {
-                                BusStatus.EN_ROUTE -> colors.statusLiveContainer to colors.statusLive
-                                BusStatus.NEXT_WINDOW -> colors.statusOriginContainer to colors.statusOrigin
-                                BusStatus.UPCOMING -> colors.transitAccentContainer to colors.transitAccent
-                                BusStatus.DELAYED -> colors.statusAlertContainer to colors.statusAlert
-                                BusStatus.DEPARTED -> colors.surfaceSubtle to colors.inkSecondary
+                            val isDeparted = item.status == BusStatus.DEPARTED
+                            val statusDotColor = when (item.status) {
+                                BusStatus.EN_ROUTE -> colors.statusLive
+                                BusStatus.NEXT_WINDOW -> colors.statusOrigin
+                                BusStatus.UPCOMING -> colors.transitAccent
+                                BusStatus.DELAYED -> colors.statusAlert
+                                BusStatus.DEPARTED -> colors.inkMuted
                             }
+                            val badgeBg = if (item.status == BusStatus.DELAYED) {
+                                colors.statusAlertContainer
+                            } else {
+                                colors.surfaceSubtle
+                            }
+                            val badgeFg = when {
+                                item.status == BusStatus.DELAYED -> colors.statusAlert
+                                isDeparted -> colors.inkSecondary
+                                else -> colors.inkPrimary
+                            }
+                            val bellBg by animateColorAsState(
+                                targetValue = if (item.isReminded) colors.activeSurface else colors.surfaceSubtle,
+                                animationSpec = RouteSyncMotion.feedbackTween(),
+                                label = "sheet_bell_bg"
+                            )
+                            val bellFg by animateColorAsState(
+                                targetValue = if (item.isReminded) colors.activeSurfaceInk else colors.inkSecondary,
+                                animationSpec = RouteSyncMotion.feedbackTween(),
+                                label = "sheet_bell_fg"
+                            )
 
                             Surface(
                                 onClick = { onTrackTrip(item) },
                                 modifier = Modifier.fillMaxWidth(),
                                 color = colors.canvasBackground,
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(16.dp)
                             ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -310,14 +333,13 @@ fun StopTimetableBottomSheet(
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Surface(
-                                                color = colors.transitAccentContainer,
-                                                contentColor = colors.transitAccent,
-                                                shape = RoundedCornerShape(6.dp)
+                                                color = colors.surfaceSubtle,
+                                                contentColor = colors.inkSecondary,
+                                                shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 Text(
                                                     text = item.routeCode,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Normal,
+                                                    style = TabularMonoCodeStyle,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                 )
                                             }
@@ -326,7 +348,7 @@ fun StopTimetableBottomSheet(
                                                 text = item.busDisplayName,
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = colors.inkPrimary,
+                                                color = if (isDeparted) colors.inkSecondary else colors.inkPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -337,24 +359,49 @@ fun StopTimetableBottomSheet(
                                         Surface(
                                             color = badgeBg,
                                             contentColor = badgeFg,
-                                            shape = RoundedCornerShape(6.dp)
+                                            shape = RoundedCornerShape(8.dp)
                                         ) {
-                                            Text(
-                                                text = item.countdownText,
-                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    fontFeatureSettings = TABULAR_NUMBERS
-                                                ),
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                            )
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(8.dp)
+                                                        .background(statusDotColor, CircleShape)
+                                                )
+                                                Text(
+                                                    text = item.countdownText,
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        fontFeatureSettings = TABULAR_NUMBERS
+                                                    )
+                                                )
+                                            }
                                         }
                                     }
 
+                                    val routeMetaText = buildAnnotatedString {
+                                        append(item.routeEndpointLabel)
+                                        append(" • ")
+                                        withStyle(
+                                            SpanStyle(
+                                                fontFamily = FontFamily.Monospace,
+                                                fontFeatureSettings = TABULAR_NUMBERS
+                                            )
+                                        ) {
+                                            append(item.busNumber)
+                                        }
+                                    }
                                     Text(
-                                        text = "${item.routeEndpointLabel} • ${item.busNumber}",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
+                                        text = routeMetaText,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            fontFeatureSettings = TABULAR_NUMBERS
+                                        ),
                                         color = colors.inkSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -367,16 +414,16 @@ fun StopTimetableBottomSheet(
                                     ) {
                                         Column(
                                             modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
                                                 text = item.standArrivalLabel.ifBlank { item.formattedArrivalTime },
                                                 style = MaterialTheme.typography.bodyMedium.copy(
                                                     fontSize = 14.sp,
-                                                    fontWeight = FontWeight.Medium,
+                                                    fontWeight = FontWeight.SemiBold,
                                                     fontFeatureSettings = TABULAR_NUMBERS
                                                 ),
-                                                color = if (item.status == BusStatus.DEPARTED) {
+                                                color = if (isDeparted) {
                                                     colors.inkMuted
                                                 } else {
                                                     colors.inkPrimary
@@ -390,7 +437,11 @@ fun StopTimetableBottomSheet(
                                                         fontSize = 12.sp,
                                                         fontFeatureSettings = TABULAR_NUMBERS
                                                     ),
-                                                    color = badgeFg,
+                                                    color = if (item.status == BusStatus.EN_ROUTE) {
+                                                        colors.statusLive
+                                                    } else {
+                                                        colors.inkSecondary
+                                                    },
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -401,35 +452,32 @@ fun StopTimetableBottomSheet(
 
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            if (item.status != BusStatus.DEPARTED) {
+                                            if (!isDeparted) {
                                                 Surface(
                                                     onClick = { onToggleReminder(item) },
                                                     shape = RoundedCornerShape(8.dp),
-                                                    color = if (item.isReminded) {
-                                                        colors.transitAccentContainer
+                                                    color = bellBg,
+                                                    border = if (item.isReminded && colors.isDark) {
+                                                        BorderStroke(1.dp, colors.hairlineHighlight)
                                                     } else {
-                                                        colors.surfaceSubtle
+                                                        null
                                                     },
                                                     modifier = Modifier.size(44.dp)
                                                 ) {
-                                                    Icon(
-                                                        imageVector = if (item.isReminded) {
-                                                            Icons.Filled.Notifications
-                                                        } else {
-                                                            Icons.Outlined.Notifications
-                                                        },
-                                                        contentDescription = stringResource(R.string.action_remind),
-                                                        tint = if (item.isReminded) {
-                                                            colors.transitAccent
-                                                        } else {
-                                                            colors.inkSecondary
-                                                        },
-                                                        modifier = Modifier
-                                                            .padding(12.dp)
-                                                            .size(20.dp)
-                                                    )
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Icon(
+                                                            imageVector = if (item.isReminded) {
+                                                                Icons.Filled.Notifications
+                                                            } else {
+                                                                Icons.Outlined.Notifications
+                                                            },
+                                                            contentDescription = stringResource(R.string.action_remind),
+                                                            tint = bellFg,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
 
@@ -440,15 +488,15 @@ fun StopTimetableBottomSheet(
                                                 modifier = Modifier.height(44.dp)
                                             ) {
                                                 Row(
-                                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Default.Navigation,
+                                                        imageVector = Icons.Outlined.Navigation,
                                                         contentDescription = stringResource(R.string.action_track),
-                                                        tint = colors.transitAccent,
-                                                        modifier = Modifier.size(14.dp)
+                                                        tint = colors.inkSecondary,
+                                                        modifier = Modifier.size(16.dp)
                                                     )
                                                     Text(
                                                         text = stringResource(R.string.action_track),
@@ -489,16 +537,26 @@ private fun DestinationFilterChip(
     onClick: () -> Unit
 ) {
     val colors = RouteSyncTheme.colors
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.primaryActionContainer else colors.surfaceSubtle,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "dest_chip_bg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) colors.primaryActionInk else colors.inkPrimary,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "dest_chip_fg"
+    )
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(6.dp),
-        color = if (selected) colors.transitAccent else colors.surfaceSubtle
+        shape = RoundedCornerShape(8.dp),
+        color = bg
     ) {
         Text(
             text = label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else colors.inkPrimary,
+            color = fg,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         )

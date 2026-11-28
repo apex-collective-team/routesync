@@ -1,5 +1,7 @@
 package com.example.routesync.ui.commuter.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,20 +17,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.routesync.R
@@ -36,10 +42,13 @@ import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.ui.commuter.SavedFavouriteUi
+import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TABULAR_NUMBERS
+import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 /**
- * Merged Route Selector + Saved Favourites Shortcut + Direction Swap strip (<= 96.dp total height).
+ * Merged Route Selector + Saved Favourites Shortcut + Direction Swap strip.
  */
 @Composable
 fun RouteControlBar(
@@ -55,6 +64,12 @@ fun RouteControlBar(
     modifier: Modifier = Modifier
 ) {
     val colors = RouteSyncTheme.colors
+
+    val favHeartTint by animateColorAsState(
+        targetValue = if (isFavourite) colors.statusAlert else colors.inkSecondary,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "fav_heart_tint"
+    )
 
     Column(
         modifier = modifier
@@ -74,10 +89,25 @@ fun RouteControlBar(
         ) {
             savedFavourites.forEach { fav ->
                 val isCurrentActive = fav.routeId == selectedRouteId && fav.direction == selectedDirection
+                val favBg by animateColorAsState(
+                    targetValue = if (isCurrentActive) colors.activeSurface else colors.surfaceSubtle,
+                    animationSpec = RouteSyncMotion.feedbackTween(),
+                    label = "fav_chip_bg"
+                )
+                val favFg by animateColorAsState(
+                    targetValue = if (isCurrentActive) colors.activeSurfaceInk else colors.inkSecondary,
+                    animationSpec = RouteSyncMotion.feedbackTween(),
+                    label = "fav_chip_fg"
+                )
                 Surface(
                     onClick = { onSelectFavourite(fav.routeId, fav.direction) },
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (isCurrentActive) colors.transitAccentContainer else colors.surfaceSubtle,
+                    shape = RoundedCornerShape(8.dp),
+                    color = favBg,
+                    border = if (isCurrentActive && colors.isDark) {
+                        BorderStroke(1.dp, colors.hairlineHighlight)
+                    } else {
+                        null
+                    },
                     modifier = Modifier.height(44.dp)
                 ) {
                     Row(
@@ -86,16 +116,15 @@ fun RouteControlBar(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Star,
+                            imageVector = Icons.Outlined.Star,
                             contentDescription = null,
-                            tint = colors.transitAccent,
-                            modifier = Modifier.size(14.dp)
+                            tint = favFg,
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = fav.routeCode,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (isCurrentActive) colors.transitAccent else colors.inkSecondary
+                            style = TabularMonoCodeStyle,
+                            color = favFg
                         )
                     }
                 }
@@ -104,10 +133,31 @@ fun RouteControlBar(
             routes.forEach { route ->
                 val isSelected = route.routeId == selectedRouteId
                 val shortOrigin = route.outboundLabel.substringBefore(" →").trim()
+                val chipBg by animateColorAsState(
+                    targetValue = if (isSelected) colors.primaryActionContainer else colors.surfaceSubtle,
+                    animationSpec = RouteSyncMotion.feedbackTween(),
+                    label = "route_chip_bg"
+                )
+                val chipFg by animateColorAsState(
+                    targetValue = if (isSelected) colors.primaryActionInk else colors.inkPrimary,
+                    animationSpec = RouteSyncMotion.feedbackTween(),
+                    label = "route_chip_fg"
+                )
+                val routeLabel = buildAnnotatedString {
+                    withStyle(
+                        SpanStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontFeatureSettings = TABULAR_NUMBERS
+                        )
+                    ) {
+                        append(route.routeCode)
+                    }
+                    append(" • $shortOrigin")
+                }
                 Surface(
                     onClick = { onSelectRoute(route.routeId) },
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (isSelected) colors.transitAccent else colors.surfaceSubtle,
+                    shape = RoundedCornerShape(8.dp),
+                    color = chipBg,
                     modifier = Modifier.height(44.dp)
                 ) {
                     Box(
@@ -115,10 +165,13 @@ fun RouteControlBar(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "${route.routeCode} • $shortOrigin",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else colors.inkPrimary,
+                            text = routeLabel,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = TABULAR_NUMBERS
+                            ),
+                            color = chipFg,
                             maxLines = 1
                         )
                     }
@@ -137,19 +190,18 @@ fun RouteControlBar(
             activeRoute?.inboundLabel ?: directionPrefix
         }
 
-        // --- Row 2 (44.dp): Merged Direction Swap Bar ---
+        // --- Row 2 (52.dp): Merged Direction Swap Bar (12.dp outer, 4.dp pad, 8.dp inner buttons) ---
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
                 .padding(horizontal = 16.dp),
             color = colors.surfaceCard,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(12.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp),
+                    .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -160,14 +212,16 @@ fun RouteControlBar(
                     color = colors.inkPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp)
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Surface(
                         onClick = onSwapDirection,
@@ -177,10 +231,10 @@ fun RouteControlBar(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.SwapVert,
+                                imageVector = Icons.Outlined.SwapVert,
                                 contentDescription = stringResource(R.string.swap_direction),
-                                tint = colors.transitAccent,
-                                modifier = Modifier.size(20.dp)
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -195,8 +249,8 @@ fun RouteControlBar(
                             Icon(
                                 imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                 contentDescription = "Toggle Favourite",
-                                tint = if (isFavourite) colors.statusAlert else colors.inkSecondary,
-                                modifier = Modifier.size(20.dp)
+                                tint = favHeartTint,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -235,30 +289,34 @@ fun StopChipsBar(
         )
         stops.forEach { stop ->
             val isSelectedStop = stop.stopId == selectedStopId
+            val stopChipBg by animateColorAsState(
+                targetValue = if (isSelectedStop) colors.activeSurface else colors.surfaceSubtle,
+                animationSpec = RouteSyncMotion.feedbackTween(),
+                label = "stop_chip_bg"
+            )
+            val stopChipFg by animateColorAsState(
+                targetValue = if (isSelectedStop) colors.activeSurfaceInk else colors.inkPrimary,
+                animationSpec = RouteSyncMotion.feedbackTween(),
+                label = "stop_chip_fg"
+            )
             Surface(
                 onClick = { onStopTimetableClick(stop) },
-                shape = RoundedCornerShape(6.dp),
-                color = if (isSelectedStop) colors.transitAccentContainer else colors.surfaceSubtle
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Place,
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                        tint = if (isSelectedStop) colors.transitAccent else colors.inkSecondary
-                    )
-                    Text(
-                        text = stop.name,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = if (isSelectedStop) colors.transitAccent else colors.inkPrimary,
-                        maxLines = 1
-                    )
+                shape = RoundedCornerShape(8.dp),
+                color = stopChipBg,
+                border = if (isSelectedStop && colors.isDark) {
+                    BorderStroke(1.dp, colors.hairlineHighlight)
+                } else {
+                    null
                 }
+            ) {
+                Text(
+                    text = stop.name,
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelectedStop) FontWeight.Medium else FontWeight.Normal,
+                    color = stopChipFg,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
             }
         }
     }
