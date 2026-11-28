@@ -22,12 +22,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -155,10 +155,10 @@ fun BusAdminScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Logout,
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
                                 contentDescription = stringResource(R.string.action_logout),
                                 tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     },
@@ -202,7 +202,7 @@ fun BusAdminScreen(
                 shape = RoundedCornerShape(8.dp),
                 icon = {
                     Icon(
-                        imageVector = Icons.Outlined.Add,
+                        imageVector = Icons.Rounded.Add,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -324,7 +324,7 @@ fun BusAdminScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Outlined.SwapVert,
+                                imageVector = Icons.Rounded.SwapVert,
                                 contentDescription = stringResource(R.string.swap_direction),
                                 tint = colors.inkSecondary,
                                 modifier = Modifier.size(18.dp)
@@ -432,7 +432,7 @@ fun BusAdminScreen(
                                             modifier = Modifier.size(44.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Edit,
+                                                imageVector = Icons.Rounded.Edit,
                                                 contentDescription = "Edit Trip",
                                                 tint = colors.inkSecondary,
                                                 modifier = Modifier.size(18.dp)
@@ -444,7 +444,7 @@ fun BusAdminScreen(
                                             modifier = Modifier.size(44.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Delete,
+                                                imageVector = Icons.Rounded.Delete,
                                                 contentDescription = "Delete Trip",
                                                 tint = colors.inkSecondary,
                                                 modifier = Modifier.size(18.dp)
@@ -581,7 +581,7 @@ private fun TripEditorSheet(
                     ),
                     trailingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.ArrowDropDown,
+                            imageVector = Icons.Rounded.ArrowDropDown,
                             contentDescription = null,
                             tint = colors.inkSecondary,
                             modifier = Modifier.size(18.dp)

@@ -20,12 +20,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -152,10 +152,10 @@ fun SuperAdminScreen(
                             modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Logout,
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
                                 contentDescription = stringResource(R.string.action_logout),
                                 tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     },
@@ -418,7 +418,7 @@ private fun FleetRegistryTab(
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -495,7 +495,7 @@ private fun FleetRegistryTab(
                                     modifier = Modifier.size(44.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Edit,
+                                        imageVector = Icons.Rounded.Edit,
                                         contentDescription = "Edit Bus",
                                         tint = colors.inkSecondary,
                                         modifier = Modifier.size(18.dp)
@@ -506,7 +506,7 @@ private fun FleetRegistryTab(
                                     modifier = Modifier.size(44.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Delete,
+                                        imageVector = Icons.Rounded.Delete,
                                         contentDescription = "Delete Bus",
                                         tint = colors.inkSecondary,
                                         modifier = Modifier.size(18.dp)
@@ -550,7 +550,7 @@ private fun StaffAccountsTab(
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -641,7 +641,7 @@ private fun StaffAccountsTab(
                                         modifier = Modifier.size(44.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.Delete,
+                                            imageVector = Icons.Rounded.Delete,
                                             contentDescription = "Delete Staff",
                                             tint = colors.inkSecondary,
                                             modifier = Modifier.size(18.dp)
@@ -715,7 +715,7 @@ private fun CorridorsAndCloudTab(
                             Spacer(modifier = Modifier.width(8.dp))
                         } else {
                             Icon(
-                                imageVector = Icons.Outlined.CloudUpload,
+                                imageVector = Icons.Rounded.CloudUpload,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -1076,7 +1076,7 @@ private fun AddStaffDialog(
                             ),
                             trailingIcon = {
                                 Icon(
-                                    imageVector = Icons.Outlined.ArrowDropDown,
+                                    imageVector = Icons.Rounded.ArrowDropDown,
                                     contentDescription = null,
                                     tint = colors.inkSecondary,
                                     modifier = Modifier.size(18.dp)
