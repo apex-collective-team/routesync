@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Refresh
@@ -77,7 +75,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.routesync.R
-import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.NetworkMonitor
 import com.example.routesync.domain.alarm.ReminderToggleResult
@@ -261,72 +258,53 @@ fun CommuterScreen(
             Column {
                 CenterAlignedTopAppBar(
                     navigationIcon = {
-                        if (isOffline) {
-                            Surface(
-                                color = colors.surfaceSubtle,
-                                contentColor = colors.inkSecondary,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.padding(start = 12.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = onStaffPortalClick,
+                                modifier = Modifier.size(44.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                Icon(
+                                    imageVector = Icons.Rounded.Group,
+                                    contentDescription = stringResource(R.string.staff_portal),
+                                    tint = colors.inkSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            if (isOffline) {
+                                Surface(
+                                    color = colors.surfaceSubtle,
+                                    contentColor = colors.inkSecondary,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.padding(start = 4.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CloudOff,
-                                        contentDescription = stringResource(R.string.offline_mode_pill),
-                                        tint = colors.inkSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.offline_mode_pill),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CloudOff,
+                                            contentDescription = stringResource(R.string.offline_mode_pill),
+                                            tint = colors.inkSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.offline_mode_pill),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                 }
                             }
                         }
                     },
                     title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Surface(
-                                color = colors.activeSurface,
-                                shape = RoundedCornerShape(8.dp),
-                                border = if (colors.isDark) {
-                                    BorderStroke(1.dp, colors.hairlineHighlight)
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DirectionsBus,
-                                        contentDescription = stringResource(R.string.app_name),
-                                        tint = colors.activeSurfaceInk,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.inkPrimary
-                                )
-                                Text(
-                                    text = AppBranding.CORRIDOR_TITLE,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.inkMuted
-                                )
-                            }
-                        }
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary
+                        )
                     },
                     actions = {
                         IconButton(
@@ -357,17 +335,6 @@ fun CommuterScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = stringResource(R.string.action_sync_schedule),
-                                tint = colors.inkSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = onStaffPortalClick,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Group,
-                                contentDescription = stringResource(R.string.staff_portal),
                                 tint = colors.inkSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
