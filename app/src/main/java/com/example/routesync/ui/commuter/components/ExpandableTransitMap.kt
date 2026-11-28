@@ -210,6 +210,8 @@ fun ExpandableTransitMap(
         OsmdroidConfigHelper.ensureInitialized(context)
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
+            isTilesScaledToDpi = true
+            tilesScaleFactor = 0.55f
             setUseDataConnection(true)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
