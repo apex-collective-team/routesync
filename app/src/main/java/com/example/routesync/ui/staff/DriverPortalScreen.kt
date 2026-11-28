@@ -1,12 +1,14 @@
 package com.example.routesync.ui.staff
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,23 +16,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.ReportProblem
-import androidx.compose.material.icons.filled.Traffic
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Traffic
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,16 +47,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
+import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.domain.model.ActiveDriverAlert
-import com.example.routesync.ui.theme.StatusDelayed
-import com.example.routesync.ui.theme.StatusNextWindow
+import com.example.routesync.ui.theme.RouteSyncMotion
+import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TABULAR_NUMBERS
+import com.example.routesync.ui.theme.TabularMonoCodeStyle
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +73,7 @@ fun DriverPortalScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val colors = RouteSyncTheme.colors
 
     LaunchedEffect(uiState.activeDriverAlert) {
         while (uiState.activeDriverAlert != null) {
@@ -89,39 +95,48 @@ fun DriverPortalScreen(
     val busFullLabel = stringResource(R.string.driver_alert_bus_full)
 
     Scaffold(
+        containerColor = colors.canvasBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.driver_portal_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = uiState.loggedInStaff?.displayName.orEmpty(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            viewModel.logout()
-                            onLogout()
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.driver_portal_title),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.inkPrimary
+                            )
+                            Text(
+                                text = uiState.loggedInStaff?.displayName.orEmpty(),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = colors.inkMuted
+                            )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = stringResource(R.string.action_logout)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                viewModel.logout()
+                                onLogout()
+                            },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = stringResource(R.string.action_logout),
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.surfaceCard
+                    )
                 )
-            )
+                HorizontalDivider(thickness = 1.dp, color = colors.hairlineBorder)
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
@@ -132,58 +147,48 @@ fun DriverPortalScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Assigned Bus Card
+            // Assigned Bus Card (16.dp outer, 16.dp/12.dp padding, 4.dp monospace tracker tag)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = colors.surfaceCard,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(44.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.DirectionsBus,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = uiState.assignedBus?.displayName ?: "Assigned Bus",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = uiState.assignedBus?.busNumber.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = TabularMonoCodeStyle,
+                            color = colors.inkSecondary
                         )
                     }
                     uiState.assignedBus?.trackerHashId?.let { hash ->
+                        Spacer(modifier = Modifier.width(8.dp))
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(8.dp)
+                            color = colors.surfaceSubtle,
+                            shape = RoundedCornerShape(4.dp)
                         ) {
                             Text(
                                 text = hash,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = TabularMonoCodeStyle,
+                                color = colors.inkSecondary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
@@ -191,7 +196,7 @@ fun DriverPortalScreen(
                 }
             }
 
-            // Active Alert Status & 90-min Countdown
+            // Active Alert Status & Countdown
             val activeAlert = uiState.activeDriverAlert?.takeIf { !it.isExpired(nowMs) }
             if (activeAlert != null) {
                 val remainingMs = (activeAlert.expiresAtMs - nowMs).coerceAtLeast(0L)
@@ -200,147 +205,179 @@ fun DriverPortalScreen(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = StatusDelayed.copy(alpha = 0.08f),
-                    border = BorderStroke(1.2.dp, StatusDelayed.copy(alpha = 0.45f)),
+                    color = colors.statusAlertContainer,
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Icon(
-                                    imageVector = Icons.Default.Warning,
+                                    imageVector = Icons.Rounded.Warning,
                                     contentDescription = null,
-                                    tint = StatusDelayed,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = colors.statusAlert,
+                                    modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = activeAlert.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = StatusDelayed
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.statusAlert,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             Surface(
-                                color = StatusDelayed,
+                                color = colors.statusAlert,
                                 contentColor = MaterialTheme.colorScheme.onError,
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
                                     text = "${remainingMin}m ${remainingSec}s",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        fontFeatureSettings = TABULAR_NUMBERS
+                                    ),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                         }
-                        OutlinedButton(
-                            onClick = { viewModel.clearDriverAlert() },
-                            enabled = !uiState.isActionInProgress,
-                            border = BorderStroke(1.dp, StatusDelayed.copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp)
+
+                        Surface(
+                            onClick = {
+                                if (!uiState.isActionInProgress) viewModel.clearDriverAlert()
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            color = colors.surfaceCard,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.driver_clear_alert),
-                                fontWeight = FontWeight.Bold,
-                                color = StatusDelayed
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(R.string.driver_clear_alert),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.statusAlert
+                                )
+                            }
                         }
                     }
                 }
             } else {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = StatusNextWindow.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, StatusNextWindow.copy(alpha = 0.3f)),
-                    shape = RoundedCornerShape(14.dp)
+                    color = colors.surfaceCard,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = StatusNextWindow,
-                            modifier = Modifier.size(20.dp)
+                            tint = colors.statusLive,
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.driver_no_active_alert),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = StatusNextWindow
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.inkPrimary
                         )
                     }
                 }
             }
 
-            // Compact Alert Duration Adjuster (-15m, -5m, +5m, +15m)
+            // Unified Segmented Duration Adjuster (-15m | -5m | +5m | +15m)
             val isAdjusterActive = activeAlert != null
-            Row(
+            val deltas = listOf(-15, -5, 5, 15)
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (isAdjusterActive) colors.statusAlertContainer else colors.surfaceSubtle,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(if (isAdjusterActive) 1f else 0.38f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(44.dp)
             ) {
-                listOf(-15, -5, 5, 15).forEach { delta ->
-                    val label = if (delta > 0) "+${delta}m" else "${delta}m"
-                    OutlinedButton(
-                        onClick = { viewModel.adjustAlertDuration(delta) },
-                        enabled = isAdjusterActive && !uiState.isActionInProgress,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isAdjusterActive) {
-                                StatusDelayed.copy(alpha = 0.45f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(36.dp)
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isAdjusterActive) StatusDelayed else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                Row(modifier = Modifier.fillMaxSize()) {
+                    deltas.forEachIndexed { index, delta ->
+                        if (index > 0) {
+                            VerticalDivider(
+                                thickness = 1.dp,
+                                color = colors.hairlineBorder,
+                                modifier = Modifier.fillMaxHeight()
+                            )
+                        }
+                        val label = if (delta > 0) "+${delta}m" else "${delta}m"
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(enabled = isAdjusterActive && !uiState.isActionInProgress) {
+                                    viewModel.adjustAlertDuration(delta)
+                                }
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFeatureSettings = TABULAR_NUMBERS
+                                ),
+                                color = if (isAdjusterActive) {
+                                    colors.statusAlert
+                                } else {
+                                    colors.inkMuted.copy(alpha = 0.65f)
+                                }
+                            )
+                        }
                     }
                 }
             }
 
+            val defaultExpiryMinutes = TransitConfig.DRIVER_ALERT_EXPIRY_MS / 60_000L
             Text(
-                text = "One-Tap 90-Min Emergency Broadcast",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "One-tap ${defaultExpiryMinutes}-min emergency broadcast",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = TABULAR_NUMBERS
+                ),
+                color = colors.inkSecondary,
+                modifier = Modifier.padding(top = 4.dp)
             )
 
-            // 2x2 Tactile Grid of Alert Tiles
+            // Compact Horizontal 2x2 Action Tiles (16.dp outer, 8.dp pad, 8.dp inner icon box, 72.dp height)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DriverAlertTile(
                     label = trafficLabel,
-                    icon = Icons.Default.Traffic,
+                    subtitle = "90m delay",
+                    icon = Icons.Rounded.Traffic,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_TRAFFIC_DELAY,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
@@ -350,7 +387,8 @@ fun DriverPortalScreen(
                 )
                 DriverAlertTile(
                     label = breakdownLabel,
-                    icon = Icons.Default.Build,
+                    subtitle = "Vehicle fault",
+                    icon = Icons.Rounded.Build,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BREAKDOWN,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
@@ -362,11 +400,12 @@ fun DriverPortalScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DriverAlertTile(
                     label = roadblockLabel,
-                    icon = Icons.Default.ReportProblem,
+                    subtitle = "Route blocked",
+                    icon = Icons.Rounded.Block,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_ROADBLOCK,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
@@ -376,7 +415,8 @@ fun DriverPortalScreen(
                 )
                 DriverAlertTile(
                     label = busFullLabel,
-                    icon = Icons.Default.Groups,
+                    subtitle = "At capacity",
+                    icon = Icons.Rounded.People,
                     isActive = activeAlert?.alertType == ActiveDriverAlert.TYPE_BUS_FULL,
                     enabled = !uiState.isActionInProgress,
                     onClick = {
@@ -392,69 +432,86 @@ fun DriverPortalScreen(
 @Composable
 private fun DriverAlertTile(
     label: String,
+    subtitle: String,
     icon: ImageVector,
     isActive: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RouteSyncTheme.colors
+    val tileBg by animateColorAsState(
+        targetValue = if (isActive) colors.statusAlert else colors.surfaceCard,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "driver_tile_bg"
+    )
+    val iconBg by animateColorAsState(
+        targetValue = if (isActive) {
+            MaterialTheme.colorScheme.onError.copy(alpha = 0.2f)
+        } else {
+            colors.surfaceSubtle
+        },
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "driver_tile_icon_bg"
+    )
+    val iconFg by animateColorAsState(
+        targetValue = if (isActive) MaterialTheme.colorScheme.onError else colors.inkSecondary,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "driver_tile_icon_fg"
+    )
+
     Surface(
         onClick = { if (enabled) onClick() },
         shape = RoundedCornerShape(16.dp),
-        color = if (isActive) StatusDelayed else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = if (isActive) 1.5.dp else 1.dp,
-            color = if (isActive) StatusDelayed else MaterialTheme.colorScheme.outlineVariant
-        ),
-        modifier = modifier.height(114.dp)
+        color = tileBg,
+        modifier = modifier.height(72.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = CircleShape,
-                color = if (isActive) {
-                    MaterialTheme.colorScheme.onError.copy(alpha = 0.2f)
-                } else {
-                    MaterialTheme.colorScheme.primaryContainer
-                },
-                modifier = Modifier.size(38.dp)
+                shape = RoundedCornerShape(8.dp),
+                color = iconBg,
+                modifier = Modifier.size(36.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isActive) {
-                            MaterialTheme.colorScheme.onError
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        modifier = Modifier.size(20.dp)
+                        tint = iconFg,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
-            Column {
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isActive) {
-                        MaterialTheme.colorScheme.onError
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isActive) MaterialTheme.colorScheme.onError else colors.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isActive) "Active (90m)" else "Tap to broadcast",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = if (isActive) "Active (90m)" else subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        fontFeatureSettings = TABULAR_NUMBERS
+                    ),
                     color = if (isActive) {
                         MaterialTheme.colorScheme.onError.copy(alpha = 0.85f)
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                        colors.inkMuted
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

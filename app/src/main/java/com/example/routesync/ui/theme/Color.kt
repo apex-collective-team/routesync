@@ -1,44 +1,133 @@
 package com.example.routesync.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// Primary Transit Brand Palette
-val TransitBluePrimary = Color(0xFF0F52BA)
-val TransitBlueDark = Color(0xFF0A3A82)
-val TransitBlueLight = Color(0xFFE6EFFC)
+// ============================================================================
+// RouteSync Design System Tokens (Coastal Daylight Light + Carbon Asphalt Dark)
+// ============================================================================
 
-val TransitNavy = Color(0xFF1B2A47)
-val TransitAccent = Color(0xFF00897B)
-val TransitAccentLight = Color(0xFFE0F2F1)
+// Daylight Light (Coastal Paper & Printed Bus-Stand Timetable)
+val CanvasBackgroundLight = Color(0xFFF6F5F2)
+val SurfaceCardLight = Color(0xFFFFFFFF)
+val SurfaceSubtleLight = Color(0xFFECEAE4)
+val InkPrimaryLight = Color(0xFF141413)
+val InkSecondaryLight = Color(0xFF52514E)
+val InkMutedLight = Color(0xFF787672)
+val HairlineBorderLight = InkPrimaryLight.copy(alpha = 0.08f)
+val HairlineHighlightLight = InkPrimaryLight.copy(alpha = 0.14f)
 
-// Neutral Slate Surfaces (Eliminates default M3 purple/lavender baseline)
-val SurfaceLight = Color(0xFFFFFFFF)
-val BackgroundLight = Color(0xFFF4F7FB)
-val SurfaceVariantLight = Color(0xFFE9EFF6)
-val OnSurfaceLight = Color(0xFF0F172A)
-val OnSurfaceVariantLight = Color(0xFF475569)
-val OutlineLight = Color(0xFFCBD5E1)
-val OutlineVariantLight = Color(0xFFE2E8F0)
+// Carbon Asphalt Dark (Warm Neutral Charcoal — Zero Blue Tint)
+val CanvasBackgroundDark = Color(0xFF111110)
+val SurfaceCardDark = Color(0xFF191918)
+val SurfaceSubtleDark = Color(0xFF242422)
+val InkPrimaryDark = Color(0xFFF2F1ED)
+val InkSecondaryDark = Color(0xFFA3A19B)
+val InkMutedDark = Color(0xFF73716C)
+val HairlineBorderDark = InkPrimaryDark.copy(alpha = 0.08f)
+val HairlineHighlightDark = InkPrimaryDark.copy(alpha = 0.14f)
 
-val SurfaceDark = Color(0xFF131C2E)
-val BackgroundDark = Color(0xFF0B1120)
-val SurfaceVariantDark = Color(0xFF1E293B)
-val OnSurfaceDark = Color(0xFFF1F5F9)
-val OnSurfaceVariantDark = Color(0xFF94A3B8)
-val OutlineDark = Color(0xFF334155)
-val OutlineVariantDark = Color(0xFF1E293B)
+// Brand Accent (Transit Cobalt for Light Mode, Map Polyline, & Semantic Status Dots)
+val TransitAccentLight = Color(0xFF1D4ED8)
+val TransitAccentDark = Color(0xFF60A5FA)
+val TransitAccentContainerLight = Color(0xFFE8EFFD)
+val TransitAccentContainerDark = SurfaceSubtleDark
 
-// Status Pill Semantic Colors (Law 3: Centralized status colors)
-val StatusDeparted = Color(0xFF64748B)       // Slate grey
-val StatusNextWindow = Color(0xFF15803D)     // Crisp emerald green
-val StatusUpcoming = Color(0xFF1D4ED8)       // Transit royal blue
-val StatusDelayed = Color(0xFFDC2626)        // High-contrast crimson
+// Semantic Status Colors (Toned to sit naturally inside the coastal/asphalt ramp)
+val StatusLiveLight = Color(0xFF15803D)
+val StatusLiveDark = Color(0xFF34D399)
+val StatusLiveContainerLight = Color(0xFFE9F3EC)
+val StatusLiveContainerDark = Color(0xFF17261E)
 
-// Baseline Theme Compatibility
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+val StatusOriginLight = Color(0xFFB45309)
+val StatusOriginDark = Color(0xFFFBBF24)
+val StatusOriginContainerLight = Color(0xFFFAF0E1)
+val StatusOriginContainerDark = Color(0xFF262015)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val StatusAlertLight = Color(0xFFB91C1C)
+val StatusAlertDark = Color(0xFFF87171)
+val StatusAlertContainerLight = Color(0xFFF9E8E8)
+val StatusAlertContainerDark = Color(0xFF291817)
+
+/**
+ * Theme-aware semantic color tokens exposed via [RouteSyncTheme.colors].
+ */
+@Immutable
+data class RouteSyncSemanticColors(
+    val canvasBackground: Color,
+    val surfaceCard: Color,
+    val surfaceSubtle: Color,
+    val hairlineBorder: Color,
+    val hairlineHighlight: Color,
+    val inkPrimary: Color,
+    val inkSecondary: Color,
+    val inkMuted: Color,
+    val transitAccent: Color,
+    val transitAccentContainer: Color,
+    val primaryActionContainer: Color,
+    val primaryActionInk: Color,
+    val activeSurface: Color,
+    val activeSurfaceInk: Color,
+    val statusLive: Color,
+    val statusLiveContainer: Color,
+    val statusOrigin: Color,
+    val statusOriginContainer: Color,
+    val statusAlert: Color,
+    val statusAlertContainer: Color,
+    val isDark: Boolean
+)
+
+val LightSemanticColors = RouteSyncSemanticColors(
+    canvasBackground = CanvasBackgroundLight,
+    surfaceCard = SurfaceCardLight,
+    surfaceSubtle = SurfaceSubtleLight,
+    hairlineBorder = HairlineBorderLight,
+    hairlineHighlight = HairlineHighlightLight,
+    inkPrimary = InkPrimaryLight,
+    inkSecondary = InkSecondaryLight,
+    inkMuted = InkMutedLight,
+    transitAccent = TransitAccentLight,
+    transitAccentContainer = TransitAccentContainerLight,
+    primaryActionContainer = TransitAccentLight,
+    primaryActionInk = Color.White,
+    activeSurface = TransitAccentContainerLight,
+    activeSurfaceInk = TransitAccentLight,
+    statusLive = StatusLiveLight,
+    statusLiveContainer = StatusLiveContainerLight,
+    statusOrigin = StatusOriginLight,
+    statusOriginContainer = StatusOriginContainerLight,
+    statusAlert = StatusAlertLight,
+    statusAlertContainer = StatusAlertContainerLight,
+    isDark = false
+)
+
+val DarkSemanticColors = RouteSyncSemanticColors(
+    canvasBackground = CanvasBackgroundDark,
+    surfaceCard = SurfaceCardDark,
+    surfaceSubtle = SurfaceSubtleDark,
+    hairlineBorder = HairlineBorderDark,
+    hairlineHighlight = HairlineHighlightDark,
+    inkPrimary = InkPrimaryDark,
+    inkSecondary = InkSecondaryDark,
+    inkMuted = InkMutedDark,
+    transitAccent = TransitAccentDark,
+    transitAccentContainer = TransitAccentContainerDark,
+    primaryActionContainer = InkPrimaryDark,
+    primaryActionInk = CanvasBackgroundDark,
+    activeSurface = SurfaceSubtleDark,
+    activeSurfaceInk = InkPrimaryDark,
+    statusLive = StatusLiveDark,
+    statusLiveContainer = StatusLiveContainerDark,
+    statusOrigin = StatusOriginDark,
+    statusOriginContainer = StatusOriginContainerDark,
+    statusAlert = StatusAlertDark,
+    statusAlertContainer = StatusAlertContainerDark,
+    isDark = true
+)
+
+// Compatibility aliases
+val TransitAccent = TransitAccentLight
+val StatusDeparted = InkSecondaryLight
+val StatusNextWindow = StatusOriginLight
+val StatusUpcoming = TransitAccentLight
+val StatusDelayed = StatusAlertLight

@@ -1,6 +1,8 @@
 package com.example.routesync.ui.commuter.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,21 +18,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -45,19 +46,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.routesync.R
 import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableItem
-import com.example.routesync.ui.theme.StatusDelayed
-import com.example.routesync.ui.theme.StatusDeparted
-import com.example.routesync.ui.theme.StatusNextWindow
-import com.example.routesync.ui.theme.StatusUpcoming
-import com.example.routesync.ui.theme.TransitAccent
+import com.example.routesync.ui.theme.RouteSyncMotion
+import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TABULAR_NUMBERS
+import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +75,7 @@ fun StopTimetableBottomSheet(
     onToggleReminder: (StopTimetableItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val colors = RouteSyncTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedDestStopId by remember(stop.stopId) { mutableStateOf<String?>(null) }
     var showDeparted by remember(stop.stopId) { mutableStateOf(false) }
@@ -114,334 +120,393 @@ fun StopTimetableBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        containerColor = colors.surfaceCard,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = modifier
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-        ) {
-            // --- Sheet Header ---
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
+                // --- Sheet Header ---
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Place,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Column {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
                             text = stop.name,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary
                         )
                         if (stop.landmark.isNotBlank()) {
                             Text(
                                 text = stop.landmark,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = colors.inkMuted
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onDismissRequest,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.inkSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.timetable_bottom_sheet_title),
+                        fontSize = 14.sp,
+                        color = colors.inkSecondary,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (departedItems.isNotEmpty()) {
+                        TextButton(
+                            onClick = { showDeparted = !showDeparted },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Text(
+                                text = if (showDeparted) {
+                                    "Hide departed (${departedItems.size})"
+                                } else {
+                                    "Show departed (${departedItems.size})"
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFeatureSettings = TABULAR_NUMBERS
+                                ),
+                                color = colors.activeSurfaceInk
                             )
                         }
                     }
                 }
 
-                IconButton(onClick = onDismissRequest) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close"
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.timetable_bottom_sheet_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                if (departedItems.isNotEmpty()) {
-                    TextButton(
-                        onClick = { showDeparted = !showDeparted },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier.height(28.dp)
+                // --- Reachable Destination Filter Chips ---
+                if (reachableDestinations.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (showDeparted) {
-                                "Hide departed (${departedItems.size})"
-                            } else {
-                                "Show departed (${departedItems.size})"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            // --- Reachable Destination Filter Chips ---
-            if (reachableDestinations.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    DestinationFilterChip(
-                        label = "All",
-                        selected = selectedDestStopId == null,
-                        onClick = { selectedDestStopId = null }
-                    )
-                    reachableDestinations.forEach { destStop ->
                         DestinationFilterChip(
-                            label = "→ ${TimeFormatUtils.shortStopName(destStop.name)}",
-                            selected = selectedDestStopId == destStop.stopId,
-                            onClick = {
-                                selectedDestStopId = if (selectedDestStopId == destStop.stopId) {
-                                    null
-                                } else {
-                                    destStop.stopId
-                                }
-                            }
+                            label = "All",
+                            selected = selectedDestStopId == null,
+                            onClick = { selectedDestStopId = null }
                         )
+                        reachableDestinations.forEach { destStop ->
+                            DestinationFilterChip(
+                                label = "→ ${TimeFormatUtils.shortStopName(destStop.name)}",
+                                selected = selectedDestStopId == destStop.stopId,
+                                onClick = {
+                                    selectedDestStopId = if (selectedDestStopId == destStop.stopId) {
+                                        null
+                                    } else {
+                                        destStop.stopId
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
-            }
 
-            // --- Upcoming-First Timetable List ---
-            if (displayedItems.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = if (departedItems.isNotEmpty()) {
-                                "All remaining buses for this filter have departed today."
+                // --- Upcoming-First Timetable List ---
+                if (displayedItems.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (departedItems.isNotEmpty()) {
+                                    "All remaining buses for this filter have departed today"
+                                } else {
+                                    stringResource(R.string.timetable_empty)
+                                },
+                                fontSize = 14.sp,
+                                color = colors.inkSecondary
+                            )
+                            if (departedItems.isNotEmpty() && !showDeparted) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = { showDeparted = true },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.primaryActionContainer,
+                                        contentColor = colors.primaryActionInk
+                                    ),
+                                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.height(44.dp)
+                                ) {
+                                    Text(
+                                        text = "Show departed (${departedItems.size})",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFeatureSettings = TABULAR_NUMBERS
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(420.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(displayedItems, key = { it.tripId }) { item ->
+                            val isDeparted = item.status == BusStatus.DEPARTED
+                            val statusDotColor = when (item.status) {
+                                BusStatus.EN_ROUTE -> colors.statusLive
+                                BusStatus.NEXT_WINDOW -> colors.statusOrigin
+                                BusStatus.UPCOMING -> colors.transitAccent
+                                BusStatus.DELAYED -> colors.statusAlert
+                                BusStatus.DEPARTED -> colors.inkMuted
+                            }
+                            val badgeBg = if (item.status == BusStatus.DELAYED) {
+                                colors.statusAlertContainer
                             } else {
-                                stringResource(R.string.timetable_empty)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (departedItems.isNotEmpty() && !showDeparted) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedButton(onClick = { showDeparted = true }) {
-                                Text("Show departed (${departedItems.size})")
+                                colors.surfaceSubtle
                             }
-                        }
-                    }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(420.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(displayedItems, key = { it.tripId }) { item ->
-                        val statusColor = when (item.status) {
-                            BusStatus.DEPARTED -> StatusDeparted
-                            BusStatus.EN_ROUTE -> TransitAccent
-                            BusStatus.NEXT_WINDOW -> StatusNextWindow
-                            BusStatus.UPCOMING -> StatusUpcoming
-                            BusStatus.DELAYED -> StatusDelayed
-                        }
-                        val isHighlighted = item.status == BusStatus.NEXT_WINDOW || item.status == BusStatus.EN_ROUTE
+                            val badgeFg = when {
+                                item.status == BusStatus.DELAYED -> colors.statusAlert
+                                isDeparted -> colors.inkSecondary
+                                else -> colors.inkPrimary
+                            }
+                            val bellBg by animateColorAsState(
+                                targetValue = if (item.isReminded) colors.activeSurface else colors.surfaceSubtle,
+                                animationSpec = RouteSyncMotion.feedbackTween(),
+                                label = "sheet_bell_bg"
+                            )
+                            val bellFg by animateColorAsState(
+                                targetValue = if (item.isReminded) colors.activeSurfaceInk else colors.inkSecondary,
+                                animationSpec = RouteSyncMotion.feedbackTween(),
+                                label = "sheet_bell_fg"
+                            )
 
-                        Card(
-                            onClick = { onTrackTrip(item) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isHighlighted) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                }
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isHighlighted) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                                } else {
-                                    MaterialTheme.colorScheme.outlineVariant
-                                }
-                            ),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            Surface(
+                                onClick = { onTrackTrip(item) },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = colors.canvasBackground,
+                                shape = RoundedCornerShape(16.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            shape = RoundedCornerShape(6.dp)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.weight(1f)
                                         ) {
-                                            Text(
-                                                text = item.routeCode,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = item.busDisplayName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
-                                    Surface(
-                                        color = statusColor.copy(alpha = 0.15f),
-                                        contentColor = statusColor,
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text(
-                                            text = item.countdownText,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
-
-                                Text(
-                                    text = "${item.routeEndpointLabel} • ${item.busNumber}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = item.standArrivalLabel.ifBlank { item.formattedArrivalTime },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (item.status == BusStatus.DEPARTED) {
-                                                StatusDeparted
-                                            } else {
-                                                MaterialTheme.colorScheme.primary
+                                            Surface(
+                                                color = colors.surfaceSubtle,
+                                                contentColor = colors.inkSecondary,
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = item.routeCode,
+                                                    style = TabularMonoCodeStyle,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                )
                                             }
-                                        )
-                                        if (item.livePositionText.isNotBlank()) {
+                                            Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = item.livePositionText,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = statusColor,
+                                                text = item.busDisplayName,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (isDeparted) colors.inkSecondary else colors.inkPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        Surface(
+                                            color = badgeBg,
+                                            contentColor = badgeFg,
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(8.dp)
+                                                        .background(statusDotColor, CircleShape)
+                                                )
+                                                Text(
+                                                    text = item.countdownText,
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        fontFeatureSettings = TABULAR_NUMBERS
+                                                    )
+                                                )
+                                            }
+                                        }
                                     }
 
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    val routeMetaText = buildAnnotatedString {
+                                        append(item.routeEndpointLabel)
+                                        append(" • ")
+                                        withStyle(
+                                            SpanStyle(
+                                                fontFamily = FontFamily.Monospace,
+                                                fontFeatureSettings = TABULAR_NUMBERS
+                                            )
+                                        ) {
+                                            append(item.busNumber)
+                                        }
+                                    }
+                                    Text(
+                                        text = routeMetaText,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            fontFeatureSettings = TABULAR_NUMBERS
+                                        ),
+                                        color = colors.inkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
 
                                     Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.Bottom
                                     ) {
-                                        if (item.status != BusStatus.DEPARTED) {
-                                            Surface(
-                                                onClick = { onToggleReminder(item) },
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = if (item.isReminded) {
-                                                    MaterialTheme.colorScheme.primaryContainer
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = item.standArrivalLabel.ifBlank { item.formattedArrivalTime },
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontFeatureSettings = TABULAR_NUMBERS
+                                                ),
+                                                color = if (isDeparted) {
+                                                    colors.inkMuted
                                                 } else {
-                                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                                    colors.inkPrimary
                                                 },
-                                                border = if (item.isReminded) {
-                                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-                                                } else {
-                                                    null
-                                                }
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (item.isReminded) {
-                                                        Icons.Filled.Notifications
+                                                maxLines = 2
+                                            )
+                                            if (item.livePositionText.isNotBlank()) {
+                                                Text(
+                                                    text = item.livePositionText,
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontSize = 12.sp,
+                                                        fontFeatureSettings = TABULAR_NUMBERS
+                                                    ),
+                                                    color = if (item.status == BusStatus.EN_ROUTE) {
+                                                        colors.statusLive
                                                     } else {
-                                                        Icons.Outlined.Notifications
+                                                        colors.inkSecondary
                                                     },
-                                                    contentDescription = stringResource(R.string.action_remind),
-                                                    tint = if (item.isReminded) {
-                                                        MaterialTheme.colorScheme.primary
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                    },
-                                                    modifier = Modifier
-                                                        .padding(7.dp)
-                                                        .size(16.dp)
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
 
-                                        Surface(
-                                            onClick = { onTrackTrip(item) },
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                                            border = BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                            )
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            if (!isDeparted) {
+                                                Surface(
+                                                    onClick = { onToggleReminder(item) },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = bellBg,
+                                                    border = if (item.isReminded && colors.isDark) {
+                                                        BorderStroke(1.dp, colors.hairlineHighlight)
+                                                    } else {
+                                                        null
+                                                    },
+                                                    modifier = Modifier.size(44.dp)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Icon(
+                                                            imageVector = if (item.isReminded) {
+                                                                Icons.Rounded.NotificationsActive
+                                                            } else {
+                                                                Icons.Rounded.NotificationsNone
+                                                            },
+                                                            contentDescription = stringResource(R.string.action_remind),
+                                                            tint = bellFg,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+
+                                            Surface(
+                                                onClick = { onTrackTrip(item) },
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = colors.surfaceSubtle,
+                                                modifier = Modifier.height(44.dp)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Navigation,
-                                                    contentDescription = stringResource(R.string.action_track),
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(13.dp)
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.action_track),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Navigation,
+                                                        contentDescription = stringResource(R.string.action_track),
+                                                        tint = colors.inkSecondary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                    Text(
+                                                        text = stringResource(R.string.action_track),
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = colors.inkPrimary,
+                                                        maxLines = 1
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -450,18 +515,18 @@ fun StopTimetableBottomSheet(
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(20.dp))
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-        if (snackbarHostState != null) {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            )
-        }
+            if (snackbarHostState != null) {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
         }
     }
 }
@@ -472,31 +537,29 @@ private fun DestinationFilterChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = RouteSyncTheme.colors
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.primaryActionContainer else colors.surfaceSubtle,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "dest_chip_bg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) colors.primaryActionInk else colors.inkPrimary,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "dest_chip_fg"
+    )
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        border = if (selected) {
-            null
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        }
+        color = bg
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) {
-                MaterialTheme.colorScheme.onPrimary
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = fg,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         )
     }
 }

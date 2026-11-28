@@ -1,6 +1,5 @@
 package com.example.routesync.ui.commuter.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,11 +19,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.routesync.R
 import com.example.routesync.domain.model.ActiveDriverAlert
-import com.example.routesync.ui.theme.StatusDelayed
+import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import kotlin.math.ceil
 
 @Composable
@@ -36,68 +39,85 @@ fun DriverAlertBanner(
 ) {
     if (alerts.isEmpty()) return
 
+    val colors = RouteSyncTheme.colors
     val nowMs = System.currentTimeMillis()
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         alerts.forEach { alert ->
             val remainingMs = (alert.expiresAtMs - nowMs).coerceAtLeast(0L)
             val remainingMinutes = ceil(remainingMs / 60_000.0).toInt().coerceAtLeast(1)
-            val busTitle = buildString {
+            val busTitle = buildAnnotatedString {
                 append(alert.busDisplayName.ifBlank { alert.busId })
                 if (alert.busNumber.isNotBlank()) {
-                    append(" (${alert.busNumber})")
+                    append(" (")
+                    withStyle(
+                        SpanStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontFeatureSettings = TABULAR_NUMBERS
+                        )
+                    ) {
+                        append(alert.busNumber)
+                    }
+                    append(")")
                 }
             }
 
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = StatusDelayed.copy(alpha = 0.12f)
-                ),
-                border = BorderStroke(1.dp, StatusDelayed.copy(alpha = 0.45f)),
-                shape = RoundedCornerShape(14.dp)
+                color = colors.statusAlertContainer,
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Warning,
+                        imageVector = Icons.Rounded.Warning,
                         contentDescription = stringResource(R.string.driver_alert_banner_title),
-                        tint = StatusDelayed,
-                        modifier = Modifier.size(24.dp)
+                        tint = colors.statusAlert,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
                             text = alert.label,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = StatusDelayed
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.statusAlert
                         )
                         Text(
                             text = busTitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Normal,
+                                fontFeatureSettings = TABULAR_NUMBERS
+                            ),
+                            color = colors.inkPrimary
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        color = StatusDelayed,
+                        color = colors.statusAlert,
                         contentColor = MaterialTheme.colorScheme.onError,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.driver_alert_expires_in, remainingMinutes),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = TABULAR_NUMBERS
+                            ),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }

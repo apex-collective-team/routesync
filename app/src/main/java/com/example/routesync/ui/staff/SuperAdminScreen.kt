@@ -1,5 +1,6 @@
 package com.example.routesync.ui.staff
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,31 +17,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -57,14 +56,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.routesync.R
 import com.example.routesync.data.local.entity.BusEntity
 import com.example.routesync.data.local.entity.StaffAccountEntity
+import com.example.routesync.ui.theme.RouteSyncMotion
+import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TABULAR_NUMBERS
+import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 private data class BusDialogState(
     val existingBusId: String? = null,
@@ -72,6 +82,13 @@ private data class BusDialogState(
     val displayName: String = "",
     val trackerHashId: String = ""
 )
+
+private fun formatStaffRoleLabel(role: String): String = when (role) {
+    StaffAccountEntity.ROLE_DRIVER -> "Driver"
+    StaffAccountEntity.ROLE_BUS_ADMIN -> "Bus Admin"
+    StaffAccountEntity.ROLE_SUPER_ADMIN -> "Super Admin"
+    else -> role.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +99,7 @@ fun SuperAdminScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val colors = RouteSyncTheme.colors
     var selectedTab by remember { mutableIntStateOf(0) }
 
     var busDialogState by remember { mutableStateOf<BusDialogState?>(null) }
@@ -103,39 +121,50 @@ fun SuperAdminScreen(
     )
 
     Scaffold(
+        containerColor = colors.canvasBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.super_admin_portal_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Schedule v${uiState.scheduleVersion} • ${uiState.loggedInStaff?.displayName.orEmpty()}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            viewModel.logout()
-                            onLogout()
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.super_admin_portal_title),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.inkPrimary
+                            )
+                            Text(
+                                text = "Schedule v${uiState.scheduleVersion} • ${uiState.loggedInStaff?.displayName.orEmpty()}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    fontFeatureSettings = TABULAR_NUMBERS
+                                ),
+                                color = colors.inkMuted
+                            )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = stringResource(R.string.action_logout)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                viewModel.logout()
+                                onLogout()
+                            },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = stringResource(R.string.action_logout),
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.surfaceCard
+                    )
                 )
-            )
+                HorizontalDivider(thickness = 1.dp, color = colors.hairlineBorder)
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
@@ -145,14 +174,13 @@ fun SuperAdminScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Segmented Pill Tab Switcher
+            // Segmented Tab Switcher (12.dp outer, 4.dp padding, 8.dp inner tabs)
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = colors.surfaceSubtle,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -162,33 +190,40 @@ fun SuperAdminScreen(
                 ) {
                     tabs.forEachIndexed { index, title ->
                         val isSelected = selectedTab == index
+                        val tabBg by animateColorAsState(
+                            targetValue = if (isSelected) colors.surfaceCard else colors.surfaceSubtle,
+                            animationSpec = RouteSyncMotion.feedbackTween(),
+                            label = "super_tab_bg"
+                        )
+                        val tabFg by animateColorAsState(
+                            targetValue = if (isSelected) colors.inkPrimary else colors.inkSecondary,
+                            animationSpec = RouteSyncMotion.feedbackTween(),
+                            label = "super_tab_fg"
+                        )
                         Surface(
                             onClick = { selectedTab = index },
                             shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.surface
+                            color = tabBg,
+                            border = if (isSelected && colors.isDark) {
+                                BorderStroke(1.dp, colors.hairlineHighlight)
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant
+                                null
                             },
-                            border = if (isSelected) {
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            } else null,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp)
                             ) {
                                 Text(
                                     text = title,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    fontSize = 14.sp,
                                     maxLines = 1,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontWeight = FontWeight.Medium,
+                                    color = tabFg
                                 )
                             }
                         }
@@ -249,8 +284,26 @@ fun SuperAdminScreen(
     busToDelete?.let { bus ->
         AlertDialog(
             onDismissRequest = { busToDelete = null },
-            title = { Text(text = "Remove Bus?") },
-            text = { Text(text = "Remove ${bus.displayName} (${bus.busNumber}) from the fleet registry?") },
+            containerColor = colors.surfaceCard,
+            titleContentColor = colors.inkPrimary,
+            textContentColor = colors.inkSecondary,
+            shape = RoundedCornerShape(16.dp),
+            title = {
+                Text(
+                    text = "Remove Bus?",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Text(
+                    text = "Remove ${bus.displayName} (${bus.busNumber}) from the fleet registry?",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        fontFeatureSettings = TABULAR_NUMBERS
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -258,12 +311,16 @@ fun SuperAdminScreen(
                         busToDelete = null
                     }
                 ) {
-                    Text(text = "Remove", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Remove",
+                        color = colors.statusAlert,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { busToDelete = null }) {
-                    Text(text = "Cancel")
+                    Text(text = "Cancel", color = colors.inkSecondary)
                 }
             }
         )
@@ -292,8 +349,26 @@ fun SuperAdminScreen(
     staffToDelete?.let { account ->
         AlertDialog(
             onDismissRequest = { staffToDelete = null },
-            title = { Text(text = "Remove Staff Account?") },
-            text = { Text(text = "Remove ${account.displayName} (${account.staffId})?") },
+            containerColor = colors.surfaceCard,
+            titleContentColor = colors.inkPrimary,
+            textContentColor = colors.inkSecondary,
+            shape = RoundedCornerShape(16.dp),
+            title = {
+                Text(
+                    text = "Remove Staff Account?",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Text(
+                    text = "Remove ${account.displayName} (${account.staffId})?",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        fontFeatureSettings = TABULAR_NUMBERS
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -301,12 +376,16 @@ fun SuperAdminScreen(
                         staffToDelete = null
                     }
                 ) {
-                    Text(text = "Remove", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Remove",
+                        color = colors.statusAlert,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { staffToDelete = null }) {
-                    Text(text = "Cancel")
+                    Text(text = "Cancel", color = colors.inkSecondary)
                 }
             }
         )
@@ -320,106 +399,120 @@ private fun FleetRegistryTab(
     onEditBusClick: (BusEntity) -> Unit,
     onDeleteBusClick: (BusEntity) -> Unit
 ) {
+    val colors = RouteSyncTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "register_bus_btn") {
             Button(
                 onClick = onAddBusClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryActionContainer,
+                    contentColor = colors.primaryActionInk
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(8.dp)
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.super_admin_register_bus), fontWeight = FontWeight.Bold)
+                Text(
+                    text = stringResource(R.string.super_admin_register_bus),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
 
-        items(buses, key = { it.busId }) { bus ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (buses.isNotEmpty()) {
+            item(key = "fleet_table_card") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.surfaceCard,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.DirectionsBus,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = bus.displayName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = bus.busNumber,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = "ID: ${bus.trackerHashId}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(
-                            onClick = { onEditBusClick(bus) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit Bus",
-                                tint = MaterialTheme.colorScheme.primary,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        buses.forEachIndexed { index, bus ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = colors.hairlineBorder
+                                )
+                            }
+                            Row(
                                 modifier = Modifier
-                                    .padding(7.dp)
-                                    .size(18.dp)
-                            )
-                        }
-                        Surface(
-                            onClick = { onDeleteBusClick(bus) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete Bus",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier
-                                    .padding(7.dp)
-                                    .size(18.dp)
-                            )
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 72.dp)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = bus.displayName,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = bus.busNumber,
+                                            style = TabularMonoCodeStyle,
+                                            color = colors.inkSecondary,
+                                            maxLines = 1
+                                        )
+                                        Surface(
+                                            color = colors.surfaceSubtle,
+                                            shape = RoundedCornerShape(4.dp)
+                                        ) {
+                                            Text(
+                                                text = bus.trackerHashId,
+                                                style = TabularMonoCodeStyle,
+                                                color = colors.inkSecondary,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                IconButton(
+                                    onClick = { onEditBusClick(bus) },
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Edit,
+                                        contentDescription = "Edit Bus",
+                                        tint = colors.inkSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onDeleteBusClick(bus) },
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Delete,
+                                        contentDescription = "Delete Bus",
+                                        tint = colors.inkSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -436,91 +529,126 @@ private fun StaffAccountsTab(
     onAddStaffClick: () -> Unit,
     onDeleteStaffClick: (StaffAccountEntity) -> Unit
 ) {
+    val colors = RouteSyncTheme.colors
     val busById = remember(buses) { buses.associateBy { it.busId } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "add_staff_btn") {
             Button(
                 onClick = onAddStaffClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryActionContainer,
+                    contentColor = colors.primaryActionInk
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(8.dp)
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.super_admin_add_staff), fontWeight = FontWeight.Bold)
+                Text(
+                    text = stringResource(R.string.super_admin_add_staff),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
 
-        items(staffAccounts, key = { it.staffId }) { account ->
-            val assignedBusText = account.assignedBusId?.let { id ->
-                busById[id]?.let { "${it.displayName} (${it.busNumber})" } ?: id
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (staffAccounts.isNotEmpty()) {
+            item(key = "staff_table_card") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.surfaceCard,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = account.displayName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${account.staffId} • ${account.role}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (assignedBusText != null) {
-                            Text(
-                                text = "Bus: $assignedBusText",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                    if (account.staffId != currentStaffId) {
-                        Surface(
-                            onClick = { onDeleteStaffClick(account) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete Staff",
-                                tint = MaterialTheme.colorScheme.error,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        staffAccounts.forEachIndexed { index, account ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = colors.hairlineBorder
+                                )
+                            }
+                            val assignedBusText = account.assignedBusId?.let { id ->
+                                busById[id]?.let { "${it.displayName} (${it.busNumber})" } ?: id
+                            }
+                            val staffMeta = buildAnnotatedString {
+                                withStyle(
+                                    SpanStyle(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontFeatureSettings = TABULAR_NUMBERS
+                                    )
+                                ) {
+                                    append(account.staffId)
+                                }
+                                append(" • ${formatStaffRoleLabel(account.role)}")
+                            }
+                            Row(
                                 modifier = Modifier
-                                    .padding(7.dp)
-                                    .size(18.dp)
-                            )
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 88.dp)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = account.displayName,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = staffMeta,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 12.sp,
+                                            fontFeatureSettings = TABULAR_NUMBERS
+                                        ),
+                                        color = colors.inkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (assignedBusText != null) {
+                                        Text(
+                                            text = "Bus: $assignedBusText",
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 12.sp,
+                                                fontFeatureSettings = TABULAR_NUMBERS
+                                            ),
+                                            color = colors.inkMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (account.staffId != currentStaffId) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    IconButton(
+                                        onClick = { onDeleteStaffClick(account) },
+                                        modifier = Modifier.size(44.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Delete,
+                                            contentDescription = "Delete Staff",
+                                            tint = colors.inkSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -534,54 +662,69 @@ private fun CorridorsAndCloudTab(
     uiState: StaffUiState,
     onSyncSeedToCloud: () -> Unit
 ) {
+    val colors = RouteSyncTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "cloud_seed_card") {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                color = colors.surfaceCard,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Cloud Catalog Initializer",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Upload all local routes, stops, buses, trips, and staff accounts to Firestore (runs once when setting up a fresh cloud database).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Cloud catalog initializer",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary
+                        )
+                        Text(
+                            text = "Upload all local routes, stops, buses, trips, and staff accounts to Firestore for initial setup",
+                            fontSize = 12.sp,
+                            color = colors.inkSecondary
+                        )
+                    }
                     Button(
                         onClick = onSyncSeedToCloud,
                         enabled = !uiState.isActionInProgress,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryActionContainer,
+                            contentColor = colors.primaryActionInk
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         if (uiState.isActionInProgress) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = colors.primaryActionInk
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         } else {
-                            Icon(imageVector = Icons.Default.CloudUpload, contentDescription = null)
+                            Icon(
+                                imageVector = Icons.Rounded.CloudUpload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
                         Text(
                             text = stringResource(R.string.super_admin_sync_seed_cloud),
-                            fontWeight = FontWeight.Bold
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
@@ -591,14 +734,13 @@ private fun CorridorsAndCloudTab(
         item(key = "corridor_stats") {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = RoundedCornerShape(14.dp)
+                color = colors.surfaceCard,
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     StatColumn("Routes", uiState.routes.size.toString())
@@ -609,50 +751,64 @@ private fun CorridorsAndCloudTab(
             }
         }
 
-        items(uiState.routes, key = { it.routeId }) { route ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (uiState.routes.isNotEmpty()) {
+            item(key = "corridors_table_card") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.surfaceCard,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Route,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(19.dp)
-                            )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        uiState.routes.forEachIndexed { index, route ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = colors.hairlineBorder
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 88.dp)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        color = colors.surfaceSubtle,
+                                        contentColor = colors.inkSecondary,
+                                        shape = RoundedCornerShape(4.dp)
+                                    ) {
+                                        Text(
+                                            text = route.routeCode,
+                                            style = TabularMonoCodeStyle,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = route.name,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    text = "${route.outboundLabel}  |  ${route.inboundLabel}",
+                                    fontSize = 12.sp,
+                                    color = colors.inkSecondary
+                                )
+                                Text(
+                                    text = route.corridorTag,
+                                    fontSize = 12.sp,
+                                    color = colors.inkMuted
+                                )
+                            }
                         }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "${route.routeCode} • ${route.name}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${route.outboundLabel}  |  ${route.inboundLabel}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = route.corridorTag,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                     }
                 }
             }
@@ -662,17 +818,21 @@ private fun CorridorsAndCloudTab(
 
 @Composable
 private fun StatColumn(label: String, value: String) {
+    val colors = RouteSyncTheme.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = TABULAR_NUMBERS
+            ),
+            color = colors.inkPrimary
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 12.sp,
+            color = colors.inkSecondary
         )
     }
 }
@@ -684,51 +844,77 @@ private fun BusEditorDialog(
     onDismiss: () -> Unit,
     onSave: (busNumber: String, displayName: String, trackerHashId: String) -> String?
 ) {
+    val colors = RouteSyncTheme.colors
     var busNumber by remember(draft) { mutableStateOf(draft.busNumber) }
     var displayName by remember(draft) { mutableStateOf(draft.displayName) }
     var trackerHashId by remember(draft) { mutableStateOf(draft.trackerHashId) }
     var errorText by remember(draft) { mutableStateOf<String?>(null) }
 
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.inkSecondary,
+        unfocusedBorderColor = colors.hairlineBorder,
+        focusedLabelColor = colors.inkPrimary,
+        unfocusedLabelColor = colors.inkSecondary,
+        focusedTextColor = colors.inkPrimary,
+        unfocusedTextColor = colors.inkPrimary,
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.surfaceCard,
+        titleContentColor = colors.inkPrimary,
+        textContentColor = colors.inkSecondary,
+        shape = RoundedCornerShape(16.dp),
         title = {
             Text(
                 text = if (draft.existingBusId == null) {
                     stringResource(R.string.super_admin_register_bus)
                 } else {
-                    "Edit Bus & Tracker ID"
+                    "Edit bus & tracker code"
                 },
-                fontWeight = FontWeight.Bold
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = busNumber,
                     onValueChange = { busNumber = it; errorText = null },
-                    label = { Text("Bus Number (e.g., KA-19-ZZ-9999)") },
+                    label = { Text("Bus number") },
+                    placeholder = { Text("KA-19-ZZ-9999") },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = displayName,
                     onValueChange = { displayName = it; errorText = null },
-                    label = { Text("Display Name (e.g., Express 3X)") },
+                    label = { Text("Display name") },
+                    placeholder = { Text("Express 3X") },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = trackerHashId,
                     onValueChange = { trackerHashId = it; errorText = null },
-                    label = { Text("Tracker Hash ID (e.g., TRK-3X-999)") },
+                    label = { Text("Tracker code") },
+                    placeholder = { Text("TRK-3X-999") },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 errorText?.let { err ->
                     Text(
                         text = err,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        fontSize = 12.sp,
+                        color = colors.statusAlert
                     )
                 }
             }
@@ -741,12 +927,12 @@ private fun BusEditorDialog(
                     if (err != null) errorText = err
                 }
             ) {
-                Text(text = "Save", fontWeight = FontWeight.Bold)
+                Text(text = "Save", color = colors.activeSurfaceInk, fontWeight = FontWeight.Medium)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancel")
+                Text(text = "Cancel", color = colors.inkSecondary)
             }
         }
     )
@@ -760,6 +946,7 @@ private fun AddStaffDialog(
     onDismiss: () -> Unit,
     onSave: (staffId: String, displayName: String, role: String, assignedBusId: String?, pin: String) -> String?
 ) {
+    val colors = RouteSyncTheme.colors
     var staffId by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var selectedRole by remember { mutableStateOf(StaffAccountEntity.ROLE_DRIVER) }
@@ -770,49 +957,133 @@ private fun AddStaffDialog(
 
     val selectedBus = buses.firstOrNull { it.busId == selectedBusId }
 
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.inkSecondary,
+        unfocusedBorderColor = colors.hairlineBorder,
+        focusedLabelColor = colors.inkPrimary,
+        unfocusedLabelColor = colors.inkSecondary,
+        focusedTextColor = colors.inkPrimary,
+        unfocusedTextColor = colors.inkPrimary,
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.super_admin_add_staff), fontWeight = FontWeight.Bold) },
+        containerColor = colors.surfaceCard,
+        titleContentColor = colors.inkPrimary,
+        textContentColor = colors.inkSecondary,
+        shape = RoundedCornerShape(16.dp),
+        title = {
+            Text(
+                text = stringResource(R.string.super_admin_add_staff),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = selectedRole == StaffAccountEntity.ROLE_DRIVER,
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val isDriver = selectedRole == StaffAccountEntity.ROLE_DRIVER
+                    val driverBg by animateColorAsState(
+                        targetValue = if (isDriver) colors.primaryActionContainer else colors.surfaceSubtle,
+                        animationSpec = RouteSyncMotion.feedbackTween(),
+                        label = "add_staff_driver_bg"
+                    )
+                    val driverFg by animateColorAsState(
+                        targetValue = if (isDriver) colors.primaryActionInk else colors.inkPrimary,
+                        animationSpec = RouteSyncMotion.feedbackTween(),
+                        label = "add_staff_driver_fg"
+                    )
+                    val adminBg by animateColorAsState(
+                        targetValue = if (!isDriver) colors.primaryActionContainer else colors.surfaceSubtle,
+                        animationSpec = RouteSyncMotion.feedbackTween(),
+                        label = "add_staff_admin_bg"
+                    )
+                    val adminFg by animateColorAsState(
+                        targetValue = if (!isDriver) colors.primaryActionInk else colors.inkPrimary,
+                        animationSpec = RouteSyncMotion.feedbackTween(),
+                        label = "add_staff_admin_fg"
+                    )
+                    Surface(
                         onClick = { selectedRole = StaffAccountEntity.ROLE_DRIVER; errorText = null },
-                        label = { Text(text = "Driver") }
-                    )
-                    FilterChip(
-                        selected = selectedRole == StaffAccountEntity.ROLE_BUS_ADMIN,
+                        shape = RoundedCornerShape(8.dp),
+                        color = driverBg,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Driver",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = driverFg
+                            )
+                        }
+                    }
+                    Surface(
                         onClick = { selectedRole = StaffAccountEntity.ROLE_BUS_ADMIN; errorText = null },
-                        label = { Text(text = "Bus Admin") }
-                    )
+                        shape = RoundedCornerShape(8.dp),
+                        color = adminBg,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Bus Admin",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = adminFg
+                            )
+                        }
+                    }
                 }
 
                 OutlinedTextField(
                     value = staffId,
                     onValueChange = { staffId = it; errorText = null },
-                    label = { Text("Staff ID (e.g., DRV002 / ADM002)") },
+                    label = { Text("Staff ID") },
+                    placeholder = { Text("DRV002 / ADM002") },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = displayName,
                     onValueChange = { displayName = it; errorText = null },
-                    label = { Text("Display Name") },
+                    label = { Text("Display name") },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 if (selectedRole == StaffAccountEntity.ROLE_DRIVER) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
-                            value = selectedBus?.let { "${it.displayName} (${it.busNumber})" } ?: "Select Bus",
+                            value = selectedBus?.let { "${it.displayName} (${it.busNumber})" } ?: "Select bus",
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Assigned Bus") },
+                            label = { Text("Assigned bus") },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                fontFeatureSettings = TABULAR_NUMBERS
+                            ),
                             trailingIcon = {
-                                Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null)
+                                Icon(
+                                    imageVector = Icons.Rounded.ArrowDropDown,
+                                    contentDescription = null,
+                                    tint = colors.inkSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = textFieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Box(
@@ -822,11 +1093,20 @@ private fun AddStaffDialog(
                         )
                         DropdownMenu(
                             expanded = busDropdownExpanded,
-                            onDismissRequest = { busDropdownExpanded = false }
+                            onDismissRequest = { busDropdownExpanded = false },
+                            containerColor = colors.surfaceCard
                         ) {
                             buses.forEach { bus ->
                                 DropdownMenuItem(
-                                    text = { Text("${bus.displayName} (${bus.busNumber})") },
+                                    text = {
+                                        Text(
+                                            text = "${bus.displayName} (${bus.busNumber})",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFeatureSettings = TABULAR_NUMBERS
+                                            ),
+                                            color = colors.inkPrimary
+                                        )
+                                    },
                                     onClick = {
                                         selectedBusId = bus.busId
                                         busDropdownExpanded = false
@@ -841,17 +1121,19 @@ private fun AddStaffDialog(
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { pin = it.filter { ch -> ch.isDigit() }.take(4); errorText = null },
-                    label = { Text("4-Digit PIN") },
+                    label = { Text("4-digit PIN") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 errorText?.let { err ->
                     Text(
                         text = err,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        fontSize = 12.sp,
+                        color = colors.statusAlert
                     )
                 }
             }
@@ -864,12 +1146,12 @@ private fun AddStaffDialog(
                     if (err != null) errorText = err
                 }
             ) {
-                Text(text = "Save", fontWeight = FontWeight.Bold)
+                Text(text = "Save", color = colors.activeSurfaceInk, fontWeight = FontWeight.Medium)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancel")
+                Text(text = "Cancel", color = colors.inkSecondary)
             }
         }
     )

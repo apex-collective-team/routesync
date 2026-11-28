@@ -26,6 +26,8 @@ object NavDestinations {
 
 @Composable
 fun AppNavGraph(
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {},
     navController: NavHostController = rememberNavController()
 ) {
     val context = LocalContext.current.applicationContext as RouteSyncApplication
@@ -48,6 +50,8 @@ fun AppNavGraph(
         composable(NavDestinations.COMMUTER) {
             CommuterScreen(
                 viewModel = commuterViewModel,
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme,
                 onStaffPortalClick = {
                     navController.navigate(NavDestinations.STAFF_LOGIN)
                 }
