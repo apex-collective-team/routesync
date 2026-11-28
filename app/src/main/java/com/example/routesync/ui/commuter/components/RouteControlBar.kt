@@ -289,10 +289,6 @@ private fun StopSelectorColumn(
 ) {
     val colors = RouteSyncTheme.colors
     val primaryName = stop?.name?.let { TimeFormatUtils.shortStopName(it) } ?: "Select stop"
-    val secondaryContext = stop?.let { point ->
-        point.landmark.takeIf { it.isNotBlank() }
-            ?: point.name.substringAfter("(", "").substringBefore(")").trim().takeIf { it.isNotBlank() }
-    }
 
     Surface(
         onClick = onClick,
@@ -334,17 +330,6 @@ private fun StopSelectorColumn(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (!secondaryContext.isNullOrBlank()) {
-                Text(
-                    text = secondaryContext,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.sp
-                    ),
-                    color = colors.inkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }
