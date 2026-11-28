@@ -3,6 +3,7 @@ package com.example.routesync.ui.commuter.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -267,32 +269,36 @@ fun BusTripCard(
 
                 val routeSummaryLine = if (hasDistinctDest) {
                     val destShort = TimeFormatUtils.shortStopName(trip.destinationStopName)
-                    val destTime = TimeFormatUtils.minutesTo12Hour(trip.destinationArrivalMinutes)
                     if (trip.isTargetOrigin) {
-                        "$stopNameForWindow → $destShort (~$destTime)"
+                        "$stopNameForWindow → $destShort"
                     } else {
-                        "At $stopNameForWindow • $destShort ~$destTime"
+                        "At $stopNameForWindow → $destShort"
                     }
                 } else {
                     if (trip.isTargetOrigin) "Departs $stopNameForWindow" else "At $stopNameForWindow"
                 }
 
-                Text(
-                    text = routeSummaryLine,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFeatureSettings = TABULAR_NUMBERS
-                    ),
-                    color = if (trip.status == BusStatus.EN_ROUTE) {
-                        colors.statusLive
-                    } else {
-                        colors.inkSecondary
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = routeSummaryLine,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFeatureSettings = TABULAR_NUMBERS
+                        ),
+                        color = if (trip.status == BusStatus.EN_ROUTE) {
+                            colors.statusLive
+                        } else {
+                            colors.inkSecondary
+                        },
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
