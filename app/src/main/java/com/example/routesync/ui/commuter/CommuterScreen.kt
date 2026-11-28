@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +53,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -261,14 +261,47 @@ fun CommuterScreen(
         containerColor = colors.canvasBackground,
         topBar = {
             Column {
-                CenterAlignedTopAppBar(
-                    navigationIcon = {
+                TopAppBar(
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                color = colors.activeSurface,
+                                shape = RoundedCornerShape(8.dp),
+                                border = if (colors.isDark) {
+                                    BorderStroke(1.dp, colors.hairlineHighlight)
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DirectionsBus,
+                                        contentDescription = stringResource(R.string.app_name),
+                                        tint = colors.activeSurfaceInk,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.inkPrimary
+                            )
+                        }
+                    },
+                    actions = {
                         if (isOffline) {
                             Surface(
                                 color = colors.surfaceSubtle,
                                 contentColor = colors.inkSecondary,
+                                border = BorderStroke(1.dp, colors.hairlineBorder),
                                 shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.padding(start = 12.dp)
+                                modifier = Modifier.padding(end = 4.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -279,7 +312,7 @@ fun CommuterScreen(
                                         imageVector = Icons.Rounded.CloudOff,
                                         contentDescription = stringResource(R.string.offline_mode_pill),
                                         tint = colors.inkSecondary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(14.dp)
                                     )
                                     Text(
                                         text = stringResource(R.string.offline_mode_pill),
@@ -289,51 +322,9 @@ fun CommuterScreen(
                                 }
                             }
                         }
-                    },
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Surface(
-                                color = colors.activeSurface,
-                                shape = RoundedCornerShape(8.dp),
-                                border = if (colors.isDark) {
-                                    BorderStroke(1.dp, colors.hairlineHighlight)
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DirectionsBus,
-                                        contentDescription = stringResource(R.string.app_name),
-                                        tint = colors.activeSurfaceInk,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.inkPrimary
-                                )
-                                Text(
-                                    text = AppBranding.CORRIDOR_TITLE,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.inkMuted
-                                )
-                            }
-                        }
-                    },
-                    actions = {
                         IconButton(
                             onClick = onToggleTheme,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
@@ -354,7 +345,7 @@ fun CommuterScreen(
                                     snackbarHostState.showSnackbar(msg)
                                 }
                             },
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
@@ -365,7 +356,7 @@ fun CommuterScreen(
                         }
                         IconButton(
                             onClick = onStaffPortalClick,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Group,
@@ -374,6 +365,7 @@ fun CommuterScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
+                        Spacer(modifier = Modifier.width(4.dp))
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = colors.surfaceCard

@@ -378,30 +378,6 @@ fun ExpandableTransitMap(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Corridor badge at top-left (high-contrast surface + hairline border, 8.dp corners)
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(12.dp),
-            shape = RoundedCornerShape(8.dp),
-            color = colors.surfaceCard,
-            border = BorderStroke(1.dp, colors.hairlineBorder)
-        ) {
-            Text(
-                text = if (stops.isNotEmpty()) {
-                    "${AppBranding.CORRIDOR_TITLE} • ${stops.size} stops"
-                } else {
-                    AppBranding.CORRIDOR_TITLE
-                },
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFeatureSettings = TABULAR_NUMBERS
-                ),
-                fontWeight = FontWeight.Medium,
-                color = colors.inkPrimary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
-
         // Map action buttons at top-right (40.dp touch targets, 8.dp corners, 6.dp spacing)
         Row(
             modifier = Modifier
