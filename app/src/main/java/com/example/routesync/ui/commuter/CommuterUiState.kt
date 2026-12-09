@@ -5,6 +5,7 @@ import com.example.routesync.domain.model.ActiveDriverAlert
 import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.domain.model.NextBusSummary
 import com.example.routesync.domain.model.RouteOverview
+import com.example.routesync.domain.model.RoutePath
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableItem
 
@@ -31,6 +32,7 @@ data class CommuterUiState(
     val selectedRouteId: String = "",
     val selectedDirection: String = TripEntity.DIRECTION_TO_CAMPUS,
     val stops: List<StopPoint> = emptyList(),
+    val routePaths: List<RoutePath> = emptyList(),
     val allStops: List<StopPoint> = emptyList(),
     val selectedFromStop: StopPoint? = null,
     val selectedToStop: StopPoint? = null,

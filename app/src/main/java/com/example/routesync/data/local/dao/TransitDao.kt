@@ -104,6 +104,9 @@ interface TransitDao {
     @Query("SELECT * FROM trips WHERE routeId = :routeId AND direction = :direction AND isActive = 1 ORDER BY departureMinutes ASC")
     fun getTripsForRoute(routeId: String, direction: String): Flow<List<TripEntity>>
 
+    @Query("SELECT * FROM trips WHERE isActive = 1 ORDER BY routeId, direction, departureMinutes ASC")
+    fun getAllActiveTrips(): Flow<List<TripEntity>>
+
     @Query("SELECT * FROM trips WHERE tripId = :tripId LIMIT 1")
     fun getTripById(tripId: String): Flow<TripEntity?>
 
@@ -112,6 +115,9 @@ interface TransitDao {
 
     @Query("SELECT * FROM stop_times ORDER BY tripId, stopOrder ASC")
     suspend fun getAllStopTimesSync(): List<StopTimeEntity>
+
+    @Query("SELECT * FROM stop_times ORDER BY tripId, stopOrder ASC")
+    fun getAllStopTimes(): Flow<List<StopTimeEntity>>
 
     @Query("SELECT COUNT(*) FROM trips")
     fun getTripCountFlow(): Flow<Int>

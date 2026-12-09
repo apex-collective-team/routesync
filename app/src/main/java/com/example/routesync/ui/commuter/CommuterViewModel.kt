@@ -365,9 +365,10 @@ class CommuterViewModel(
             }
             val stopCatalogFlow = combine(
                 transitRepository.getAllStopPoints(),
-                reachableToFlow
-            ) { allStops, reachableTo ->
-                allStops to reachableTo
+                reachableToFlow,
+                transitRepository.getRoutePaths()
+            ) { allStops, reachableTo, routePaths ->
+                Triple(allStops, reachableTo, routePaths)
             }
 
             combine(
@@ -379,6 +380,7 @@ class CommuterViewModel(
             ) { stops, tripInputs, isFav, timetableItems, stopCatalog ->
                 val allStops = stopCatalog.first
                 val reachableToStops = stopCatalog.second
+                val routePaths = stopCatalog.third
                 val activeAlerts = _activeAlerts.value
                 val matchedBoardingStop = inputs.boardingStopId?.let { bId ->
                     stops.firstOrNull { it.stopId == bId }
@@ -449,6 +451,8 @@ class CommuterViewModel(
                             busDisplayName = trip.busDisplayName,
                             busNumber = trip.busNumber,
                             trackerHashId = trip.trackerHashId,
+                            routeId = trip.routeId,
+                            direction = trip.direction,
                             routeCode = trip.routeCode,
                             positionState = positionState,
                             routeStops = stopsForTrip,
@@ -466,6 +470,7 @@ class CommuterViewModel(
                     selectedRouteId = inputs.routeId,
                     selectedDirection = inputs.direction,
                     stops = stops,
+                    routePaths = routePaths,
                     allStops = allStops,
                     selectedFromStop = inputs.fromStop,
                     selectedToStop = inputs.toStop,

@@ -162,8 +162,8 @@ fun BusTripCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // --- Top Row: Route Tag + Bus Name (Left) & Status Pill (Right) ---
             Row(
@@ -174,7 +174,7 @@ fun BusTripCard(
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
                         color = colors.surfaceSubtle,
@@ -184,12 +184,12 @@ fun BusTripCard(
                         Text(
                             text = trip.routeCode,
                             style = TabularMonoCodeStyle.copy(fontWeight = FontWeight.SemiBold),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
                     Text(
                         text = trip.busDisplayName,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isDeparted) colors.inkSecondary else colors.inkPrimary,
                         maxLines = 1,
@@ -197,7 +197,7 @@ fun BusTripCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
                 Surface(
                     color = badgeBg,
@@ -205,7 +205,7 @@ fun BusTripCard(
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -217,7 +217,7 @@ fun BusTripCard(
                         Text(
                             text = pillText,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 fontFeatureSettings = TABULAR_NUMBERS
                             ),
@@ -249,7 +249,7 @@ fun BusTripCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -260,7 +260,7 @@ fun BusTripCard(
                         Text(
                             text = trip.windowFormatted,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 15.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFeatureSettings = TABULAR_NUMBERS
                             ),
@@ -271,9 +271,9 @@ fun BusTripCard(
                         Text(
                             text = stopContextLine,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                lineHeight = 16.sp
+                                lineHeight = 14.sp
                             ),
                             color = if (trip.status == BusStatus.EN_ROUTE) {
                                 colors.statusLive
@@ -289,7 +289,7 @@ fun BusTripCard(
                         val destShort = TimeFormatUtils.shortStopName(trip.destinationStopName)
                         val destTime = TimeFormatUtils.minutesTo12Hour(trip.destinationArrivalMinutes)
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Column(
                             horizontalAlignment = Alignment.End,
@@ -308,7 +308,7 @@ fun BusTripCard(
                                 Text(
                                     text = destShort,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 12.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = colors.inkSecondary,
@@ -319,7 +319,7 @@ fun BusTripCard(
                             Text(
                                 text = "~$destTime",
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 13.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = TABULAR_NUMBERS
                                 ),
@@ -360,11 +360,11 @@ fun BusTripCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
                         onClick = { onRemindClick(trip) },
@@ -375,7 +375,7 @@ fun BusTripCard(
                         } else {
                             null
                         },
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -395,10 +395,10 @@ fun BusTripCard(
                         onClick = { onTrackClick(trip) },
                         shape = RoundedCornerShape(10.dp),
                         color = trackBg,
-                        modifier = Modifier.height(44.dp)
+                        modifier = Modifier.height(40.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -410,7 +410,7 @@ fun BusTripCard(
                             )
                             Text(
                                 text = stringResource(if (isTracked) R.string.action_tracking else R.string.action_track),
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = trackTextFg,
                                 maxLines = 1

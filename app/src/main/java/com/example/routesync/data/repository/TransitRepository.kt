@@ -18,6 +18,7 @@ import com.example.routesync.data.remote.AdminSyncOutcome
 import com.example.routesync.data.remote.FirestoreSyncManager
 import com.example.routesync.domain.engine.TripCalculationInput
 import com.example.routesync.domain.model.ActiveDriverAlert
+import com.example.routesync.domain.model.RoutePath
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableRow
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +51,40 @@ class TransitRepository(
         return transitDao.getStopsForRoute(routeId, direction).map { list ->
             list.map { it.toStopPoint() }
         }
+    }
+
+    /** Returns one ordered stop shape for every active route and direction. */
+    fun getRoutePaths(): Flow<List<RoutePath>> = combine(
+        transitDao.getAllRoutes(),
+        transitDao.getAllActiveTrips(),
+        transitDao.getAllStopTimes(),
+        transitDao.getAllStops()
+    ) { routes, trips, stopTimes, stops ->
+        val routesById = routes.associateBy { it.routeId }
+        val stopsById = stops.associateBy { it.stopId }
+        val stopTimesByTrip = stopTimes.groupBy { it.tripId }
+
+        trips.groupBy { it.routeId to it.direction }
+            .mapNotNull { (key, routeTrips) ->
+                val representativeTrip = routeTrips.firstOrNull() ?: return@mapNotNull null
+                val pathStops = stopTimesByTrip[representativeTrip.tripId]
+                    .orEmpty()
+                    .sortedBy { it.stopOrder }
+                    .mapNotNull { stopTime ->
+                        stopsById[stopTime.stopId]?.toStopPoint()?.copy(
+                            stopOrder = stopTime.stopOrder,
+                            arrivalMinutes = stopTime.arrivalMinutes
+                        )
+                    }
+                if (pathStops.size < 2) return@mapNotNull null
+
+                RoutePath(
+                    routeId = key.first,
+                    direction = key.second,
+                    routeCode = routesById[key.first]?.routeCode.orEmpty(),
+                    stops = pathStops
+                )
+            }
     }
 
     private fun StopEntity.toStopPoint() = StopPoint(

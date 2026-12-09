@@ -71,6 +71,14 @@ data class RouteOverview(
     val isFavourite: Boolean = false
 )
 
+/** A direction-specific route shape used by the commuter map. */
+data class RoutePath(
+    val routeId: String,
+    val direction: String,
+    val routeCode: String,
+    val stops: List<StopPoint>
+)
+
 /**
  * Fully formatted UI model for an individual bus trip on a route.
  */
@@ -150,6 +158,8 @@ data class TrackedBusUi(
     val busDisplayName: String,
     val busNumber: String,
     val trackerHashId: String,
+    val routeId: String,
+    val direction: String,
     val routeCode: String,
     val positionState: com.example.routesync.domain.engine.PositionState,
     val routeStops: List<StopPoint> = emptyList(),

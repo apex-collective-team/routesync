@@ -394,7 +394,10 @@ fun CommuterScreen(
                     // --- 1. Single-Screen Expandable OSMdroid Map ---
                     ExpandableTransitMap(
                         stops = uiState.stops,
+                        routePaths = uiState.routePaths,
                         selectedStopId = uiState.selectedBoardingStopId,
+                        selectedFromStop = uiState.selectedFromStop,
+                        selectedToStop = uiState.selectedToStop,
                         isExpanded = isMapExpanded,
                         onToggleExpand = { isMapExpanded = !isMapExpanded },
                         onStopClick = { stop -> viewModel.openStopTimetable(stop) },
@@ -465,8 +468,8 @@ fun CommuterScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         item(key = "stop_chips_bar") {
                             StopChipsBar(
