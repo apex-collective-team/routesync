@@ -589,16 +589,7 @@ fun CommuterScreen(
                                     trip = trip,
                                     isTracked = uiState.trackedTripId == trip.tripId,
                                     onTrackClick = {
-                                        val willTrack = uiState.trackedTripId != trip.tripId
                                         viewModel.toggleTrackedBus(trip.tripId)
-                                        coroutineScope.launch {
-                                            val message = if (willTrack) {
-                                                context.getString(R.string.tracking_toast)
-                                            } else {
-                                                context.getString(R.string.tracking_stopped_toast)
-                                            }
-                                            snackbarHostState.showSnackbar(message)
-                                        }
                                     },
                                     onRemindClick = {
                                         onRemindClick(trip)
@@ -655,10 +646,6 @@ fun CommuterScreen(
             onDismissRequest = { viewModel.closeStopTimetable() },
             onTrackTrip = { item ->
                 viewModel.trackTripFromTimetable(item)
-                coroutineScope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(context.getString(R.string.tracking_toast))
-                }
             },
             onToggleReminder = { item ->
                 runWithNotificationPermission {

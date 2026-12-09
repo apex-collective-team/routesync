@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -399,7 +399,7 @@ fun ExpandableTransitMap(
             }
         }
 
-        // --- Floating Tracking Status Pill with Signature Corridor Route Track ---
+        // --- Floating live-tracking card ---
         AnimatedVisibility(
             visible = trackedBus != null,
             enter = slideInVertically(
@@ -416,7 +416,7 @@ fun ExpandableTransitMap(
         ) {
             trackedBus?.let { bus ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = colors.surfaceCard,
                     border = BorderStroke(1.dp, colors.hairlineBorder),
                     modifier = Modifier.fillMaxWidth()
@@ -424,8 +424,8 @@ fun ExpandableTransitMap(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -437,28 +437,40 @@ fun ExpandableTransitMap(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .background(colors.statusLive, CircleShape)
+                                    )
                                     Text(
                                         text = bus.busDisplayName,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.inkPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Surface(
-                                        color = colors.surfaceSubtle,
-                                        shape = RoundedCornerShape(4.dp)
+                                        color = colors.primaryActionContainer,
+                                        shape = RoundedCornerShape(6.dp)
                                     ) {
                                         Text(
-                                            text = bus.trackerHashId,
+                                            text = bus.routeCode,
                                             style = TabularMonoCodeStyle,
-                                            color = colors.inkSecondary,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            color = colors.primaryActionInk,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                                         )
                                     }
                                 }
+                                Text(
+                                    text = "${stringResource(R.string.action_tracking)} • ${bus.trackerHashId}",
+                                    style = TabularMonoCodeStyle,
+                                    color = colors.inkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                                 val boardingShort = bus.boardingStopName
                                     ?.takeIf { it.isNotBlank() }
                                     ?.let { TimeFormatUtils.shortStopName(it) }
@@ -500,27 +512,42 @@ fun ExpandableTransitMap(
                                         stringResource(R.string.tracking_trip_completed, destination)
                                     }
                                 }
-                                Text(
-                                    text = segmentText,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFeatureSettings = TABULAR_NUMBERS
-                                    ),
-                                    color = colors.inkSecondary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Surface(
+                                    color = colors.surfaceSubtle,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp)
+                                ) {
+                                    Text(
+                                        text = segmentText,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFeatureSettings = TABULAR_NUMBERS,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = colors.inkSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            IconButton(
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
                                 onClick = onStopTracking,
-                                modifier = Modifier.size(44.dp)
+                                color = colors.surfaceSubtle,
+                                contentColor = colors.inkSecondary,
+                                border = BorderStroke(1.dp, colors.hairlineBorder),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.size(40.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.action_stop_tracking),
-                                    tint = colors.inkSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.action_stop_tracking),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
 
