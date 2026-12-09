@@ -420,6 +420,7 @@ fun CommuterScreen(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 RouteControlBar(
                                     routes = uiState.routes,
+                                    savedFavourites = uiState.savedFavourites,
                                     selectedRouteId = uiState.selectedRouteId,
                                     selectedDirection = uiState.selectedDirection,
                                     selectedFromStop = uiState.selectedFromStop,
@@ -431,6 +432,9 @@ fun CommuterScreen(
                                             viewModel.setDraftFromStop(uiState.selectedFromStop?.stopId)
                                         }
                                         activeStopSelectorMode = StopSelectorMode.TO
+                                    },
+                                    onSelectFavourite = { routeId, direction ->
+                                        viewModel.selectFavourite(routeId, direction)
                                     },
                                     onSwapDirection = { viewModel.swapDirection() },
                                     onToggleFavourite = { viewModel.toggleFavourite() }

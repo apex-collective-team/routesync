@@ -2,12 +2,15 @@ package com.example.routesync.ui.commuter.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,17 +19,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,16 +52,21 @@ import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
+import com.example.routesync.ui.commuter.SavedFavouriteUi
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 /**
  * Two-column From / To location selector with center swap icon and favourite toggle.
  * Clicking From opens the From Stop selector; clicking To opens the To Stop selector.
+ * Holding down the favourite heart icon opens a menu of saved favourite routes.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RouteControlBar(
     routes: List<RouteOverview>,
+    savedFavourites: List<SavedFavouriteUi>,
     selectedRouteId: String,
     selectedDirection: String,
     selectedFromStop: StopPoint?,
@@ -55,11 +74,14 @@ fun RouteControlBar(
     isFavourite: Boolean,
     onOpenFromSelector: () -> Unit,
     onOpenToSelector: () -> Unit,
+    onSelectFavourite: (String, String) -> Unit,
     onSwapDirection: () -> Unit,
     onToggleFavourite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RouteSyncTheme.colors
+    val haptic = LocalHapticFeedback.current
+    var showFavMenu by remember { mutableStateOf(false) }
 
     val favHeartTint by animateColorAsState(
         targetValue = if (isFavourite) colors.statusAlert else colors.inkSecondary,
@@ -199,21 +221,123 @@ fun RouteControlBar(
             }
         }
 
-        // Favourite Toggle
-        Surface(
-            onClick = onToggleFavourite,
-            shape = RoundedCornerShape(12.dp),
-            color = colors.surfaceCard,
-            border = BorderStroke(1.dp, colors.hairlineBorder),
-            modifier = Modifier.size(48.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = if (isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = "Toggle Favourite",
-                    tint = favHeartTint,
-                    modifier = Modifier.size(19.dp)
+        // Favourite Toggle (tap to toggle, hold to open saved favourite routes menu)
+        Box {
+            val favShape = RoundedCornerShape(12.dp)
+            Surface(
+                shape = favShape,
+                color = colors.surfaceCard,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(favShape)
+                    .combinedClickable(
+                        onClick = onToggleFavourite,
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showFavMenu = true
+                        }
+                    )
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Toggle Favourite (Hold for saved routes)",
+                        tint = favHeartTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+
+            DropdownMenu(
+                expanded = showFavMenu,
+                onDismissRequest = { showFavMenu = false },
+                containerColor = colors.surfaceCard
+            ) {
+                Text(
+                    text = "Favourite Routes",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp
+                    ),
+                    color = colors.inkMuted,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
+                HorizontalDivider(thickness = 1.dp, color = colors.hairlineBorder)
+                if (savedFavourites.isEmpty()) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "No favourite routes yet",
+                                fontSize = 13.sp,
+                                color = colors.inkMuted
+                            )
+                        },
+                        onClick = { showFavMenu = false },
+                        enabled = false
+                    )
+                } else {
+                    val hasCustomStopFilter = selectedFromStop != null && selectedToStop != null
+                    savedFavourites.forEach { fav ->
+                        val isCurrentActive = if (fav.routeId.startsWith("stop_pair:")) {
+                            hasCustomStopFilter &&
+                                fav.routeId == "stop_pair:${selectedFromStop?.stopId}->${selectedToStop?.stopId}"
+                        } else {
+                            !hasCustomStopFilter &&
+                                fav.routeId == selectedRouteId &&
+                                fav.direction == selectedDirection
+                        }
+                        DropdownMenuItem(
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = colors.statusOrigin,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            trailingIcon = if (isCurrentActive) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Active",
+                                        tint = colors.primaryActionContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            text = {
+                                Column {
+                                    Text(
+                                        text = fav.label,
+                                        style = TabularMonoCodeStyle.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = colors.inkPrimary
+                                    )
+                                    Text(
+                                        text = fav.routeName,
+                                        fontSize = 11.sp,
+                                        color = colors.inkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            },
+                            onClick = {
+                                showFavMenu = false
+                                onSelectFavourite(fav.routeId, fav.direction)
+                            }
+                        )
+                    }
+                }
             }
         }
     }

@@ -117,17 +117,28 @@ class CommuterViewModel(
         }
 
         val favUis = favourites.mapNotNull { fav ->
-            val matchedRoute = overviews.firstOrNull { it.routeId == fav.routeId } ?: return@mapNotNull null
-            val isToCampus = fav.direction == TripEntity.DIRECTION_TO_CAMPUS
-            val dirLabel = if (isToCampus) "To Campus" else "From Campus"
-            SavedFavouriteUi(
-                favId = fav.favId,
-                routeId = fav.routeId,
-                routeCode = matchedRoute.routeCode,
-                routeName = matchedRoute.name,
-                direction = fav.direction,
-                label = "${matchedRoute.routeCode} • $dirLabel"
-            )
+            if (fav.routeId.startsWith(STOP_PAIR_FAV_PREFIX)) {
+                SavedFavouriteUi(
+                    favId = fav.favId,
+                    routeId = fav.routeId,
+                    routeCode = "STOPS",
+                    routeName = "Bus Stop Route",
+                    direction = fav.direction,
+                    label = fav.direction
+                )
+            } else {
+                val matchedRoute = overviews.firstOrNull { it.routeId == fav.routeId } ?: return@mapNotNull null
+                val isToCampus = fav.direction == TripEntity.DIRECTION_TO_CAMPUS
+                val dirLabel = if (isToCampus) "To Campus" else "From Campus"
+                SavedFavouriteUi(
+                    favId = fav.favId,
+                    routeId = fav.routeId,
+                    routeCode = matchedRoute.routeCode,
+                    routeName = matchedRoute.name,
+                    direction = fav.direction,
+                    label = "${matchedRoute.routeCode} • $dirLabel"
+                )
+            }
         }
 
         RoutesAndFavourites(routes = overviews, savedFavourites = favUis)
@@ -329,6 +340,16 @@ class CommuterViewModel(
             val activeFromStopId = inputs.fromStop?.stopId
             val activeToStopId = inputs.toStop?.stopId
             val isStopPairMode = activeFromStopId != null && activeToStopId != null
+            val hasAnyCustomStop = activeFromStopId != null || activeToStopId != null
+
+            val isFavFlow = when {
+                isStopPairMode -> transitRepository.isFavourite(
+                    stopPairFavRouteId(activeFromStopId!!, activeToStopId!!),
+                    stopPairFavDirection(inputs.fromStop!!, inputs.toStop!!)
+                )
+                hasAnyCustomStop -> kotlinx.coroutines.flow.flowOf(false)
+                else -> transitRepository.isFavourite(inputs.routeId, inputs.direction)
+            }
 
             val tripInputsFlow = if (isStopPairMode) {
                 transitRepository.getTripCalculationInputsBetweenStops(activeFromStopId!!, activeToStopId!!)
@@ -352,7 +373,7 @@ class CommuterViewModel(
             combine(
                 transitRepository.getStopsForRoute(inputs.routeId, inputs.direction),
                 tripInputsFlow,
-                transitRepository.isFavourite(inputs.routeId, inputs.direction),
+                isFavFlow,
                 timetableFlow,
                 stopCatalogFlow
             ) { stops, tripInputs, isFav, timetableItems, stopCatalog ->
@@ -482,6 +503,18 @@ class CommuterViewModel(
     }
 
     fun selectFavourite(routeId: String, direction: String) {
+        if (routeId.startsWith(STOP_PAIR_FAV_PREFIX)) {
+            val parts = routeId.removePrefix(STOP_PAIR_FAV_PREFIX).split("->")
+            val fromId = parts.getOrNull(0)
+            val toId = parts.getOrNull(1)
+            val allStops = uiState.value.allStops
+            val fromStop = allStops.firstOrNull { it.stopId == fromId }
+            val toStop = allStops.firstOrNull { it.stopId == toId }
+            if (fromStop != null && toStop != null) {
+                selectFromToStops(fromStop, toStop)
+            }
+            return
+        }
         _selectedRouteId.value = routeId
         _selectedDirection.value = direction
         _selectedFromStop.value = null
@@ -604,10 +637,24 @@ class CommuterViewModel(
     }
 
     fun toggleFavourite() {
+        val fromStop = uiState.value.selectedFromStop
+        val toStop = uiState.value.selectedToStop
+        val currentFav = uiState.value.isFavourite
+
+        if (fromStop != null && toStop != null) {
+            val favRouteId = stopPairFavRouteId(fromStop.stopId, toStop.stopId)
+            val favDir = stopPairFavDirection(fromStop, toStop)
+            viewModelScope.launch {
+                transitRepository.setFavourite(favRouteId, favDir, !currentFav)
+            }
+            return
+        }
+
+        if (fromStop != null || toStop != null) return
+
         val routeId = uiState.value.selectedRouteId
         val direction = uiState.value.selectedDirection
         if (routeId.isEmpty()) return
-        val currentFav = uiState.value.isFavourite
         viewModelScope.launch {
             transitRepository.setFavourite(routeId, direction, !currentFav)
         }
@@ -654,6 +701,14 @@ class CommuterViewModel(
     }
 
     companion object {
+        private const val STOP_PAIR_FAV_PREFIX = "stop_pair:"
+
+        private fun stopPairFavRouteId(fromStopId: String, toStopId: String): String =
+            "$STOP_PAIR_FAV_PREFIX$fromStopId->$toStopId"
+
+        private fun stopPairFavDirection(fromStop: StopPoint, toStop: StopPoint): String =
+            "${TimeFormatUtils.shortStopName(fromStop.name)} → ${TimeFormatUtils.shortStopName(toStop.name)}"
+
         fun factory(
             transitRepository: TransitRepository,
             reminderScheduler: ReminderScheduler
