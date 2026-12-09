@@ -2,6 +2,7 @@ package com.example.routesync.ui.commuter.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -42,39 +45,40 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.routesync.core.util.TimeFormatUtils
+import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
+import com.example.routesync.ui.commuter.SavedFavouriteUi
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 /**
- * Bottom sheet for choosing From and To bus stops in a two-column layout:
- * Left column = Available From stops, Right column = Reachable To stops.
+ * Dedicated bottom sheet for selecting a transit route with a two-column layout:
+ * Left column = Route selector, Right column = Bus stops of that route.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouteSelectorBottomSheet(
     routes: List<RouteOverview>,
+    savedFavourites: List<SavedFavouriteUi>,
     selectedRouteId: String,
-    allStops: List<StopPoint>,
-    draftFromStopId: String?,
-    reachableToStops: List<StopPoint>,
-    selectedFromStop: StopPoint?,
-    selectedToStop: StopPoint?,
-    onSelectDraftFromStop: (String) -> Unit,
-    onConfirmStopPair: (StopPoint, StopPoint) -> Unit,
+    selectedDirection: String,
+    stops: List<StopPoint>,
     onSelectRoute: (String) -> Unit,
-    onClearStopPair: () -> Unit,
+    onSelectFavourite: (String, String) -> Unit,
+    onStopClick: (StopPoint) -> Unit,
     onDismissRequest: () -> Unit
 ) {
     val colors = RouteSyncTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val effectiveFromStopId = draftFromStopId ?: selectedFromStop?.stopId ?: allStops.firstOrNull()?.stopId
-    val effectiveFromStop = allStops.firstOrNull { it.stopId == effectiveFromStopId }
-    val filteredToStops = reachableToStops.filter { it.stopId != effectiveFromStopId }
-    val isStopPairActive = selectedFromStop != null && selectedToStop != null
+    val activeRoute = routes.firstOrNull { it.routeId == selectedRouteId }
+    val isToCampus = selectedDirection == TripEntity.DIRECTION_TO_CAMPUS
+    val directionLabel = if (isToCampus) {
+        activeRoute?.outboundLabel.orEmpty()
+    } else {
+        activeRoute?.inboundLabel.orEmpty()
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -98,36 +102,20 @@ fun RouteSelectorBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Select From & To Stops",
+                        text = "Select Route",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.inkPrimary
                     )
-                    val subtitle = if (effectiveFromStop != null) {
-                        "From ${TimeFormatUtils.shortStopName(effectiveFromStop.name)} • Choose destination"
-                    } else {
-                        "Pick a boarding stop and destination stop"
-                    }
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = colors.inkSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (isStopPairActive) {
-                    TextButton(onClick = {
-                        onClearStopPair()
-                        onDismissRequest()
-                    }) {
+                    if (activeRoute != null) {
                         Text(
-                            text = "Reset",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.transitAccent
+                            text = "${activeRoute.routeCode} • $directionLabel",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            color = colors.inkSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -143,8 +131,8 @@ fun RouteSelectorBottomSheet(
                 }
             }
 
-            // --- Optional Route Quick-Filter Strip ---
-            if (routes.isNotEmpty()) {
+            // --- Optional Saved Favourites Quick-Pick Row ---
+            if (savedFavourites.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -153,29 +141,38 @@ fun RouteSelectorBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    routes.forEach { route ->
-                        val isRouteActive = !isStopPairActive && route.routeId == selectedRouteId
-                        val shortOrigin = route.outboundLabel.substringBefore(" →").trim()
+                    savedFavourites.forEach { fav ->
+                        val isActiveFav = fav.routeId == selectedRouteId && fav.direction == selectedDirection
                         Surface(
                             onClick = {
-                                onSelectRoute(route.routeId)
-                                onDismissRequest()
+                                onSelectFavourite(fav.routeId, fav.direction)
                             },
                             shape = RoundedCornerShape(8.dp),
-                            color = if (isRouteActive) colors.primaryActionContainer else colors.surfaceSubtle,
-                            border = if (isRouteActive && colors.isDark) {
+                            color = if (isActiveFav) colors.activeSurface else colors.surfaceSubtle,
+                            border = if (isActiveFav && colors.isDark) {
                                 BorderStroke(1.dp, colors.hairlineHighlight)
                             } else {
                                 null
                             }
                         ) {
-                            Text(
-                                text = "${route.routeCode} • $shortOrigin",
-                                style = TabularMonoCodeStyle.copy(fontSize = 12.sp),
-                                color = if (isRouteActive) colors.primaryActionInk else colors.inkSecondary,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = if (isActiveFav) colors.activeSurfaceInk else colors.inkSecondary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = fav.label,
+                                    style = TabularMonoCodeStyle,
+                                    color = if (isActiveFav) colors.activeSurfaceInk else colors.inkSecondary,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
@@ -185,20 +182,20 @@ fun RouteSelectorBottomSheet(
 
             HorizontalDivider(thickness = 1.dp, color = colors.hairlineBorder)
 
-            // --- Two-Column Row: Available FROM Stops | Reachable TO Stops ---
+            // --- Two-Column Row: Route Selector | Bus Stops of That Route ---
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 260.dp, max = 380.dp)
             ) {
-                // Left Column: FROM Stops
+                // Left Column: Route Selector
                 Column(
                     modifier = Modifier
-                        .weight(0.5f)
+                        .weight(0.42f)
                         .fillMaxHeight()
                 ) {
                     Text(
-                        text = "FROM STOP",
+                        text = "ROUTES",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -208,39 +205,61 @@ fun RouteSelectorBottomSheet(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     )
                     LazyColumn(
-                        contentPadding = PaddingValues(start = 12.dp, end = 8.dp, bottom = 12.dp),
+                        contentPadding = PaddingValues(start = 12.dp, end = 10.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(allStops, key = { it.stopId }) { stop ->
-                            val isSelected = stop.stopId == effectiveFromStopId
+                        items(routes, key = { it.routeId }) { route ->
+                            val isSelected = route.routeId == selectedRouteId
                             val itemBg by animateColorAsState(
                                 targetValue = if (isSelected) colors.primaryActionContainer else colors.surfaceSubtle,
                                 animationSpec = RouteSyncMotion.feedbackTween(),
-                                label = "sheet_from_stop_bg"
+                                label = "sheet_route_bg"
                             )
                             val itemFg by animateColorAsState(
                                 targetValue = if (isSelected) colors.primaryActionInk else colors.inkPrimary,
                                 animationSpec = RouteSyncMotion.feedbackTween(),
-                                label = "sheet_from_stop_fg"
+                                label = "sheet_route_fg"
                             )
+                            val subFg by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    colors.primaryActionInk.copy(alpha = 0.8f)
+                                } else {
+                                    colors.inkSecondary
+                                },
+                                animationSpec = RouteSyncMotion.feedbackTween(),
+                                label = "sheet_route_sub_fg"
+                            )
+                            val shortOrigin = route.outboundLabel.substringBefore(" →").trim()
 
                             Surface(
-                                onClick = { onSelectDraftFromStop(stop.stopId) },
+                                onClick = { onSelectRoute(route.routeId) },
                                 shape = RoundedCornerShape(10.dp),
                                 color = itemBg,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = TimeFormatUtils.shortStopName(stop.name),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                                    ),
-                                    color = itemFg,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
-                                )
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = route.routeCode,
+                                        style = TabularMonoCodeStyle.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp
+                                        ),
+                                        color = itemFg
+                                    )
+                                    Text(
+                                        text = shortOrigin,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = subFg,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -252,14 +271,14 @@ fun RouteSelectorBottomSheet(
                     modifier = Modifier.fillMaxHeight()
                 )
 
-                // Right Column: TO Stops (Reachable from selected FROM stop)
+                // Right Column: Bus Stops of Selected Route
                 Column(
                     modifier = Modifier
-                        .weight(0.5f)
+                        .weight(0.58f)
                         .fillMaxHeight()
                 ) {
                     Text(
-                        text = "TO STOP (${filteredToStops.size})",
+                        text = "BUS STOPS (${stops.size})",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -268,7 +287,7 @@ fun RouteSelectorBottomSheet(
                         color = colors.inkMuted,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     )
-                    if (filteredToStops.isEmpty()) {
+                    if (stops.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -276,46 +295,65 @@ fun RouteSelectorBottomSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No downstream stops",
+                                text = "No stops found",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.inkMuted
                             )
                         }
                     } else {
                         LazyColumn(
-                            contentPadding = PaddingValues(start = 8.dp, end = 12.dp, bottom = 12.dp),
+                            contentPadding = PaddingValues(start = 10.dp, end = 14.dp, bottom = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            items(filteredToStops, key = { it.stopId }) { toStop ->
-                                val isCurrentTo = selectedToStop?.stopId == toStop.stopId &&
-                                    selectedFromStop?.stopId == effectiveFromStopId
+                            itemsIndexed(stops, key = { _, stop -> stop.stopId }) { index, stop ->
                                 Surface(
-                                    onClick = {
-                                        if (effectiveFromStop != null) {
-                                            onConfirmStopPair(effectiveFromStop, toStop)
-                                            onDismissRequest()
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isCurrentTo) colors.activeSurface else colors.surfaceSubtle.copy(alpha = 0.65f),
-                                    border = if (isCurrentTo && colors.isDark) {
-                                        BorderStroke(1.dp, colors.hairlineHighlight)
-                                    } else {
-                                        null
-                                    },
+                                    onClick = { onStopClick(stop) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = colors.surfaceSubtle.copy(alpha = 0.5f),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(
-                                        text = TimeFormatUtils.shortStopName(toStop.name),
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 13.sp,
-                                            fontWeight = if (isCurrentTo) FontWeight.SemiBold else FontWeight.Medium
-                                        ),
-                                        color = if (isCurrentTo) colors.activeSurfaceInk else colors.inkPrimary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .background(
+                                                    color = colors.surfaceSubtle,
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "${index + 1}",
+                                                style = TabularMonoCodeStyle.copy(fontSize = 11.sp),
+                                                color = colors.inkSecondary
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stop.name,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Medium
+                                                ),
+                                                color = colors.inkPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (stop.landmark.isNotBlank()) {
+                                                Text(
+                                                    text = stop.landmark,
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                                    color = colors.inkMuted,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -340,7 +378,7 @@ fun RouteSelectorBottomSheet(
                     .height(44.dp)
             ) {
                 Text(
-                    text = "Close",
+                    text = "Done",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )

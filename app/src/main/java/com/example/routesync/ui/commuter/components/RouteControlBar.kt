@@ -43,7 +43,7 @@ import com.example.routesync.ui.theme.RouteSyncTheme
 
 /**
  * Two-column From / To location selector with center swap icon and favourite toggle.
- * Clicking either From or To opens the route selector bottom sheet.
+ * Clicking From opens the From Stop selector; clicking To opens the To Stop selector.
  */
 @Composable
 fun RouteControlBar(
@@ -53,7 +53,8 @@ fun RouteControlBar(
     selectedFromStop: StopPoint?,
     selectedToStop: StopPoint?,
     isFavourite: Boolean,
-    onOpenRouteSelector: () -> Unit,
+    onOpenFromSelector: () -> Unit,
+    onOpenToSelector: () -> Unit,
     onSwapDirection: () -> Unit,
     onToggleFavourite: () -> Unit,
     modifier: Modifier = Modifier
@@ -81,16 +82,15 @@ fun RouteControlBar(
     val defaultFromLocation = routeParts.getOrNull(0)?.trim()?.ifBlank { directionPrefix } ?: directionPrefix
     val defaultToLocation = routeParts.getOrNull(1)?.trim()?.ifBlank { directionPrefix } ?: directionPrefix
 
-    val isStopPairActive = selectedFromStop != null && selectedToStop != null
-    val fromLocation = if (isStopPairActive) {
-        TimeFormatUtils.shortStopName(selectedFromStop!!.name)
-    } else {
-        defaultFromLocation
+    val fromLocation = when {
+        selectedFromStop != null -> TimeFormatUtils.shortStopName(selectedFromStop.name)
+        selectedToStop != null -> "Select stop"
+        else -> defaultFromLocation
     }
-    val toLocation = if (isStopPairActive) {
-        TimeFormatUtils.shortStopName(selectedToStop!!.name)
-    } else {
-        defaultToLocation
+    val toLocation = when {
+        selectedToStop != null -> TimeFormatUtils.shortStopName(selectedToStop.name)
+        selectedFromStop != null -> "Select stop"
+        else -> defaultToLocation
     }
 
     Row(
@@ -115,7 +115,7 @@ fun RouteControlBar(
             ) {
                 // Left Column: FROM
                 Surface(
-                    onClick = onOpenRouteSelector,
+                    onClick = onOpenFromSelector,
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceCard,
                     modifier = Modifier.weight(1f)
@@ -125,7 +125,7 @@ fun RouteControlBar(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = if (!isStopPairActive && activeRoute != null) "FROM • ${activeRoute.routeCode}" else "FROM",
+                            text = "FROM",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
@@ -165,7 +165,7 @@ fun RouteControlBar(
 
                 // Right Column: TO
                 Surface(
-                    onClick = onOpenRouteSelector,
+                    onClick = onOpenToSelector,
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceCard,
                     modifier = Modifier.weight(1f)

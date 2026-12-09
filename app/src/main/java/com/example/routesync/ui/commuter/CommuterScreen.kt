@@ -86,8 +86,9 @@ import com.example.routesync.ui.commuter.components.BusTripCard
 import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
-import com.example.routesync.ui.commuter.components.RouteSelectorBottomSheet
 import com.example.routesync.ui.commuter.components.StopChipsBar
+import com.example.routesync.ui.commuter.components.StopSelectorBottomSheet
+import com.example.routesync.ui.commuter.components.StopSelectorMode
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
 import com.example.routesync.ui.theme.BrandHeaderFontFamily
 import com.example.routesync.ui.theme.BrandHeaderTitleColor
@@ -118,7 +119,7 @@ fun CommuterScreen(
     val permissionRationale = stringResource(R.string.permission_notification_rationale)
 
     val listState = rememberLazyListState()
-    var showRouteSelectorSheet by rememberSaveable { mutableStateOf(false) }
+    var activeStopSelectorMode by rememberSaveable { mutableStateOf<StopSelectorMode?>(null) }
 
     // Battery-Safe Tracking Loop:
     // Runs simulated movement coroutine (SIMULATION_TICK_MS = 2000ms) ONLY while trackedTripId != null and Lifecycle is STARTED
@@ -424,13 +425,12 @@ fun CommuterScreen(
                                     selectedFromStop = uiState.selectedFromStop,
                                     selectedToStop = uiState.selectedToStop,
                                     isFavourite = uiState.isFavourite,
-                                    onOpenRouteSelector = {
-                                        if (uiState.draftFromStopId == null) {
-                                            val defaultFromId = uiState.selectedFromStop?.stopId
-                                                ?: uiState.allStops.firstOrNull()?.stopId
-                                            viewModel.setDraftFromStop(defaultFromId)
+                                    onOpenFromSelector = { activeStopSelectorMode = StopSelectorMode.FROM },
+                                    onOpenToSelector = {
+                                        if (uiState.selectedFromStop != null) {
+                                            viewModel.setDraftFromStop(uiState.selectedFromStop?.stopId)
                                         }
-                                        showRouteSelectorSheet = true
+                                        activeStopSelectorMode = StopSelectorMode.TO
                                     },
                                     onSwapDirection = { viewModel.swapDirection() },
                                     onToggleFavourite = { viewModel.toggleFavourite() }
@@ -609,23 +609,33 @@ fun CommuterScreen(
         }
     }
 
-    // --- 5. From / To Stop Selector Bottom Sheet ---
-    if (showRouteSelectorSheet) {
-        RouteSelectorBottomSheet(
-            routes = uiState.routes,
-            selectedRouteId = uiState.selectedRouteId,
-            allStops = uiState.allStops,
-            draftFromStopId = uiState.draftFromStopId,
-            reachableToStops = uiState.reachableToStops,
-            selectedFromStop = uiState.selectedFromStop,
-            selectedToStop = uiState.selectedToStop,
-            onSelectDraftFromStop = { stopId -> viewModel.setDraftFromStop(stopId) },
-            onConfirmStopPair = { fromStop, toStop ->
-                viewModel.selectFromToStops(fromStop, toStop)
+    // --- 5. Separate From / To Stop Selector Bottom Sheet ---
+    activeStopSelectorMode?.let { mode ->
+        val stopsForMode = when (mode) {
+            StopSelectorMode.FROM -> uiState.allStops
+            StopSelectorMode.TO -> if (uiState.selectedFromStop != null) {
+                uiState.reachableToStops.filter { it.stopId != uiState.selectedFromStop?.stopId }
+            } else {
+                uiState.allStops
+            }
+        }
+        val selectedIdForMode = when (mode) {
+            StopSelectorMode.FROM -> uiState.selectedFromStop?.stopId
+            StopSelectorMode.TO -> uiState.selectedToStop?.stopId
+        }
+        StopSelectorBottomSheet(
+            mode = mode,
+            stops = stopsForMode,
+            selectedStopId = selectedIdForMode,
+            hasActiveFilter = uiState.selectedFromStop != null || uiState.selectedToStop != null,
+            onSelectStop = { stop ->
+                when (mode) {
+                    StopSelectorMode.FROM -> viewModel.selectFromStop(stop)
+                    StopSelectorMode.TO -> viewModel.selectToStop(stop)
+                }
             },
-            onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
-            onClearStopPair = { viewModel.clearFromToStops() },
-            onDismissRequest = { showRouteSelectorSheet = false }
+            onResetFilter = { viewModel.clearFromToStops() },
+            onDismissRequest = { activeStopSelectorMode = null }
         )
     }
 
