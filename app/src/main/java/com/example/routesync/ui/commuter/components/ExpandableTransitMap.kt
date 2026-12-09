@@ -61,7 +61,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.routesync.R
-import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.OsmdroidConfigHelper
 import com.example.routesync.core.util.TimeFormatUtils
@@ -210,7 +209,7 @@ fun ExpandableTransitMap(
                         view.overlays.add(0, Polyline(view).apply {
                             id = "route_path_${path.routeId}_${path.direction}"
                             setPoints(points)
-                            outlinePaint.color = routePathColor(path.routeId, path.direction)
+                            outlinePaint.color = routePathColor(path.routeId)
                             outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
                             outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                             outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
@@ -227,7 +226,7 @@ fun ExpandableTransitMap(
                 // route and direction the selected bus can actually travel.
                 val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
                 displayedRoutePaths.forEach { path ->
-                        val pinColor = routePathColor(path.routeId, path.direction)
+                        val pinColor = routePathColor(path.routeId)
                         path.stops
                             .filter { it.latitude != 0.0 || it.longitude != 0.0 }
                             .forEach { stop ->
@@ -329,30 +328,6 @@ fun ExpandableTransitMap(
             },
             modifier = Modifier.fillMaxSize()
         )
-
-        // Corridor badge at top-left (high-contrast surface + hairline border, 8.dp corners)
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(12.dp),
-            shape = RoundedCornerShape(8.dp),
-            color = colors.surfaceCard,
-            border = BorderStroke(1.dp, colors.hairlineBorder)
-        ) {
-            Text(
-                text = if (stops.isNotEmpty()) {
-                    "${AppBranding.CORRIDOR_TITLE} • ${stops.size} stops"
-                } else {
-                    AppBranding.CORRIDOR_TITLE
-                },
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFeatureSettings = TABULAR_NUMBERS
-                ),
-                fontWeight = FontWeight.Medium,
-                color = colors.inkPrimary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
 
         // Map action buttons at top-right (44.dp touch targets, 8.dp corners, 8.dp spacing)
         Row(
@@ -564,8 +539,16 @@ fun ExpandableTransitMap(
     }
 }
 
-private fun routePathColor(routeId: String, direction: String): Int {
-    val hue = ((routeId + direction).hashCode().toUInt().toLong() % 360L).toFloat()
+private fun routePathColor(routeId: String): Int {
+    // Route IDs are sequential (route_01, route_02, …), so a hue hash puts
+    // neighbouring routes too close together. Use a high-contrast palette instead.
+    val routeHues = floatArrayOf(220f, 20f, 145f, 280f, 48f, 350f)
+    val routeNumber = Regex("\\d+").findAll(routeId).lastOrNull()
+        ?.value
+        ?.toIntOrNull()
+    val paletteIndex = routeNumber?.minus(1)?.let { Math.floorMod(it, routeHues.size) }
+        ?: Math.floorMod(routeId.hashCode(), routeHues.size)
+    val hue = routeHues[paletteIndex]
     return Color.HSVToColor(210, floatArrayOf(hue, 0.72f, 0.82f))
 }
 
