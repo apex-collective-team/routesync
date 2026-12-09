@@ -86,6 +86,7 @@ import com.example.routesync.ui.commuter.components.BusTripCard
 import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
+import com.example.routesync.ui.commuter.components.RouteSelectorBottomSheet
 import com.example.routesync.ui.commuter.components.StopChipsBar
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
 import com.example.routesync.ui.theme.BrandHeaderFontFamily
@@ -117,6 +118,7 @@ fun CommuterScreen(
     val permissionRationale = stringResource(R.string.permission_notification_rationale)
 
     val listState = rememberLazyListState()
+    var showRouteSelectorSheet by rememberSaveable { mutableStateOf(false) }
 
     // Battery-Safe Tracking Loop:
     // Runs simulated movement coroutine (SIMULATION_TICK_MS = 2000ms) ONLY while trackedTripId != null and Lifecycle is STARTED
@@ -417,12 +419,19 @@ fun CommuterScreen(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 RouteControlBar(
                                     routes = uiState.routes,
-                                    savedFavourites = uiState.savedFavourites,
                                     selectedRouteId = uiState.selectedRouteId,
                                     selectedDirection = uiState.selectedDirection,
+                                    selectedFromStop = uiState.selectedFromStop,
+                                    selectedToStop = uiState.selectedToStop,
                                     isFavourite = uiState.isFavourite,
-                                    onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
-                                    onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
+                                    onOpenRouteSelector = {
+                                        if (uiState.draftFromStopId == null) {
+                                            val defaultFromId = uiState.selectedFromStop?.stopId
+                                                ?: uiState.allStops.firstOrNull()?.stopId
+                                            viewModel.setDraftFromStop(defaultFromId)
+                                        }
+                                        showRouteSelectorSheet = true
+                                    },
                                     onSwapDirection = { viewModel.swapDirection() },
                                     onToggleFavourite = { viewModel.toggleFavourite() }
                                 )
@@ -600,7 +609,27 @@ fun CommuterScreen(
         }
     }
 
-    // --- 5. Tap-a-Stop Bus Stand Timetable Bottom Sheet ---
+    // --- 5. From / To Stop Selector Bottom Sheet ---
+    if (showRouteSelectorSheet) {
+        RouteSelectorBottomSheet(
+            routes = uiState.routes,
+            selectedRouteId = uiState.selectedRouteId,
+            allStops = uiState.allStops,
+            draftFromStopId = uiState.draftFromStopId,
+            reachableToStops = uiState.reachableToStops,
+            selectedFromStop = uiState.selectedFromStop,
+            selectedToStop = uiState.selectedToStop,
+            onSelectDraftFromStop = { stopId -> viewModel.setDraftFromStop(stopId) },
+            onConfirmStopPair = { fromStop, toStop ->
+                viewModel.selectFromToStops(fromStop, toStop)
+            },
+            onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
+            onClearStopPair = { viewModel.clearFromToStops() },
+            onDismissRequest = { showRouteSelectorSheet = false }
+        )
+    }
+
+    // --- 6. Tap-a-Stop Bus Stand Timetable Bottom Sheet ---
     uiState.timetableStop?.let { stop ->
         StopTimetableBottomSheet(
             stop = stop,
