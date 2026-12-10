@@ -30,8 +30,10 @@ val HairlineHighlightDark = InkPrimaryDark.copy(alpha = 0.14f)
 // Brand Accent (Transit Cobalt for Light Mode, Map Polyline, & Semantic Status Dots)
 val TransitAccentLight = Color(0xFF1D4ED8)
 val TransitAccentDark = Color(0xFF60A5FA)
+val BrandHeaderTitleColor = Color(0xFF60A5FA)
 val TransitAccentContainerLight = Color(0xFFE8EFFD)
 val TransitAccentContainerDark = SurfaceSubtleDark
+val PrimaryActionLight = Color(0xFF2B2A28)
 
 // Semantic Status Colors (Toned to sit naturally inside the coastal/asphalt ramp)
 val StatusLiveLight = Color(0xFF15803D)
@@ -88,7 +90,7 @@ val LightSemanticColors = RouteSyncSemanticColors(
     inkMuted = InkMutedLight,
     transitAccent = TransitAccentLight,
     transitAccentContainer = TransitAccentContainerLight,
-    primaryActionContainer = TransitAccentLight,
+    primaryActionContainer = PrimaryActionLight,
     primaryActionInk = Color.White,
     activeSurface = TransitAccentContainerLight,
     activeSurfaceInk = TransitAccentLight,

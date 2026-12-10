@@ -3,6 +3,9 @@ package com.example.routesync.ui.commuter.components
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.view.MotionEvent
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -33,7 +37,6 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,11 +61,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.routesync.R
-import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.OsmdroidConfigHelper
 import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.domain.engine.PositionState
+import com.example.routesync.domain.model.RoutePath
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.TrackedBusUi
 import com.example.routesync.ui.theme.RouteSyncMotion
@@ -80,7 +83,10 @@ import org.osmdroid.views.overlay.Polyline
 @Composable
 fun ExpandableTransitMap(
     stops: List<StopPoint>,
+    routePaths: List<RoutePath>,
     selectedStopId: String?,
+    selectedFromStop: StopPoint?,
+    selectedToStop: StopPoint?,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onStopClick: (StopPoint) -> Unit,
@@ -102,6 +108,22 @@ fun ExpandableTransitMap(
     }
 
     var lastTrackedTripId by remember { mutableStateOf<String?>(null) }
+
+    val selectedFromStopId = selectedFromStop?.stopId
+    val selectedToStopId = selectedToStop?.stopId
+    val hasStopPair = selectedFromStopId != null && selectedToStopId != null
+    val selectedRoutePaths = if (hasStopPair) {
+        routePaths.filter { path ->
+            val fromIndex = path.stops.indexOfFirst { it.stopId == selectedFromStopId }
+            val toIndex = path.stops.indexOfFirst { it.stopId == selectedToStopId }
+            fromIndex >= 0 && toIndex > fromIndex
+        }
+    } else {
+        routePaths
+    }
+    val displayedRoutePaths = trackedBus?.let { bus ->
+        routePaths.filter { it.routeId == bus.routeId && it.direction == bus.direction }
+    } ?: selectedRoutePaths
 
     val colors = RouteSyncTheme.colors
     val routeLineColor = colors.transitAccent.toArgb()
@@ -156,8 +178,10 @@ fun ExpandableTransitMap(
         }
     }
 
-    val stopsKey = remember(stops) {
-        stops.joinToString(separator = ",") { it.stopId }
+    val routePathsKey = remember(displayedRoutePaths) {
+        displayedRoutePaths.joinToString(separator = ",") { path ->
+            "${path.routeId}:${path.direction}:${path.stops.joinToString("-") { it.stopId }}"
+        }
     }
 
     var lastFramedKey by remember { mutableStateOf<String?>(null) }
@@ -173,31 +197,60 @@ fun ExpandableTransitMap(
                 mapView
             },
             update = { view ->
+                val existingRoutePaths = view.overlays.filterIsInstance<Polyline>()
+                    .filter { it.id?.startsWith("route_path_") == true }
+                view.overlays.removeAll(existingRoutePaths)
+
+                displayedRoutePaths.forEach { path ->
+                    val points = path.stops
+                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                        .map { GeoPoint(it.latitude, it.longitude) }
+                    if (points.size >= 2) {
+                        view.overlays.add(0, Polyline(view).apply {
+                            id = "route_path_${path.routeId}_${path.direction}"
+                            setPoints(points)
+                            outlinePaint.color = routePathColor(path.routeId)
+                            outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
+                            outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
+                            outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                        })
+                    }
+                }
+
                 // Clear existing stop markers
                 val existingStopMarkers = view.overlays.filterIsInstance<Marker>()
                     .filter { it.id?.startsWith("stop_pin_") == true }
                 view.overlays.removeAll(existingStopMarkers)
 
-                // Add pins for current stops (skipping invalid 0.0, 0.0 coordinates)
+                // Show every route's pins by default. Tracking narrows them to the
+                // route and direction the selected bus can actually travel.
                 val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                validStops.forEach { stop ->
-                    val isSelected = stop.stopId == selectedStopId
-                    val marker = Marker(view).apply {
-                        id = "stop_pin_${stop.stopId}"
-                        relatedObject = stop
-                        position = GeoPoint(stop.latitude, stop.longitude)
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        title = stop.name
-                        snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
-                        icon = if (isSelected) selectedPinDrawable else pinDrawable
-                        infoWindow = null
-                        setOnMarkerClickListener { _, _ ->
-                            onStopClick(stop)
-                            true
+                displayedRoutePaths.forEach { path ->
+                        val pinColor = routePathColor(path.routeId)
+                        path.stops
+                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                            .forEach { stop ->
+                                val isSelected = stop.stopId == selectedStopId
+                                val marker = Marker(view).apply {
+                                    id = "stop_pin_${path.routeId}_${path.direction}_${stop.stopId}"
+                                    relatedObject = stop
+                                    position = GeoPoint(stop.latitude, stop.longitude)
+                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                    title = stop.name
+                                    snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
+                                    icon = tintedPinDrawable(
+                                        if (isSelected) selectedPinDrawable else pinDrawable,
+                                        pinColor
+                                    )
+                                    infoWindow = null
+                                    setOnMarkerClickListener { _, _ ->
+                                        onStopClick(stop)
+                                        true
+                                    }
+                                }
+                                view.overlays.add(marker)
+                            }
                         }
-                    }
-                    view.overlays.add(marker)
-                }
 
                 // --- Simulated Live Tracking Overlays (Polyline + Moving Bus Marker) ---
                 if (trackedBus != null) {
@@ -263,40 +316,18 @@ fun ExpandableTransitMap(
                     }
                 }
 
-                // If route stops changed, auto-frame camera to enclose route
-                if (stopsKey != lastFramedKey && validStops.isNotEmpty()) {
-                    lastFramedKey = stopsKey
-                    frameStops(view, validStops, animate = true)
+                // Frame all routes initially, then only the matching paths after a stop pair is chosen.
+                val pathStops = displayedRoutePaths.flatMap { it.stops }
+                    .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                if (routePathsKey != lastFramedKey && pathStops.isNotEmpty()) {
+                    lastFramedKey = routePathsKey
+                    frameStops(view, pathStops, animate = true)
                 }
 
                 view.invalidate()
             },
             modifier = Modifier.fillMaxSize()
         )
-
-        // Corridor badge at top-left (high-contrast surface + hairline border, 8.dp corners)
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(12.dp),
-            shape = RoundedCornerShape(8.dp),
-            color = colors.surfaceCard,
-            border = BorderStroke(1.dp, colors.hairlineBorder)
-        ) {
-            Text(
-                text = if (stops.isNotEmpty()) {
-                    "${AppBranding.CORRIDOR_TITLE} • ${stops.size} stops"
-                } else {
-                    AppBranding.CORRIDOR_TITLE
-                },
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFeatureSettings = TABULAR_NUMBERS
-                ),
-                fontWeight = FontWeight.Medium,
-                color = colors.inkPrimary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
 
         // Map action buttons at top-right (44.dp touch targets, 8.dp corners, 8.dp spacing)
         Row(
@@ -343,7 +374,7 @@ fun ExpandableTransitMap(
             }
         }
 
-        // --- Floating Tracking Status Pill with Signature Corridor Route Track ---
+        // --- Floating live-tracking card ---
         AnimatedVisibility(
             visible = trackedBus != null,
             enter = slideInVertically(
@@ -360,7 +391,7 @@ fun ExpandableTransitMap(
         ) {
             trackedBus?.let { bus ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = colors.surfaceCard,
                     border = BorderStroke(1.dp, colors.hairlineBorder),
                     modifier = Modifier.fillMaxWidth()
@@ -368,8 +399,8 @@ fun ExpandableTransitMap(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -381,28 +412,40 @@ fun ExpandableTransitMap(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .background(colors.statusLive, CircleShape)
+                                    )
                                     Text(
                                         text = bus.busDisplayName,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.inkPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Surface(
-                                        color = colors.surfaceSubtle,
-                                        shape = RoundedCornerShape(4.dp)
+                                        color = colors.primaryActionContainer,
+                                        shape = RoundedCornerShape(6.dp)
                                     ) {
                                         Text(
-                                            text = bus.trackerHashId,
+                                            text = bus.routeCode,
                                             style = TabularMonoCodeStyle,
-                                            color = colors.inkSecondary,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            color = colors.primaryActionInk,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                                         )
                                     }
                                 }
+                                Text(
+                                    text = "${stringResource(R.string.action_tracking)} • ${bus.trackerHashId}",
+                                    style = TabularMonoCodeStyle,
+                                    color = colors.inkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                                 val boardingShort = bus.boardingStopName
                                     ?.takeIf { it.isNotBlank() }
                                     ?.let { TimeFormatUtils.shortStopName(it) }
@@ -444,27 +487,42 @@ fun ExpandableTransitMap(
                                         stringResource(R.string.tracking_trip_completed, destination)
                                     }
                                 }
-                                Text(
-                                    text = segmentText,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFeatureSettings = TABULAR_NUMBERS
-                                    ),
-                                    color = colors.inkSecondary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Surface(
+                                    color = colors.surfaceSubtle,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp)
+                                ) {
+                                    Text(
+                                        text = segmentText,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFeatureSettings = TABULAR_NUMBERS,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = colors.inkSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            IconButton(
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
                                 onClick = onStopTracking,
-                                modifier = Modifier.size(44.dp)
+                                color = colors.surfaceSubtle,
+                                contentColor = colors.inkSecondary,
+                                border = BorderStroke(1.dp, colors.hairlineBorder),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.size(40.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.action_stop_tracking),
-                                    tint = colors.inkSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.action_stop_tracking),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -479,6 +537,25 @@ fun ExpandableTransitMap(
             }
         }
     }
+}
+
+private fun routePathColor(routeId: String): Int {
+    // Route IDs are sequential (route_01, route_02, …), so a hue hash puts
+    // neighbouring routes too close together. Use a high-contrast palette instead.
+    val routeHues = floatArrayOf(220f, 20f, 145f, 280f, 48f, 350f)
+    val routeNumber = Regex("\\d+").findAll(routeId).lastOrNull()
+        ?.value
+        ?.toIntOrNull()
+    val paletteIndex = routeNumber?.minus(1)?.let { Math.floorMod(it, routeHues.size) }
+        ?: Math.floorMod(routeId.hashCode(), routeHues.size)
+    val hue = routeHues[paletteIndex]
+    return Color.HSVToColor(210, floatArrayOf(hue, 0.72f, 0.82f))
+}
+
+private fun tintedPinDrawable(source: Drawable, color: Int): Drawable {
+    return source.constantState?.newDrawable()?.mutate()?.apply {
+        colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+    } ?: source
 }
 
 private fun frameStops(mapView: MapView, stops: List<StopPoint>, animate: Boolean = true) {

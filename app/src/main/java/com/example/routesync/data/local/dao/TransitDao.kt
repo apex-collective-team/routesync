@@ -104,6 +104,9 @@ interface TransitDao {
     @Query("SELECT * FROM trips WHERE routeId = :routeId AND direction = :direction AND isActive = 1 ORDER BY departureMinutes ASC")
     fun getTripsForRoute(routeId: String, direction: String): Flow<List<TripEntity>>
 
+    @Query("SELECT * FROM trips WHERE isActive = 1 ORDER BY routeId, direction, departureMinutes ASC")
+    fun getAllActiveTrips(): Flow<List<TripEntity>>
+
     @Query("SELECT * FROM trips WHERE tripId = :tripId LIMIT 1")
     fun getTripById(tripId: String): Flow<TripEntity?>
 
@@ -112,6 +115,9 @@ interface TransitDao {
 
     @Query("SELECT * FROM stop_times ORDER BY tripId, stopOrder ASC")
     suspend fun getAllStopTimesSync(): List<StopTimeEntity>
+
+    @Query("SELECT * FROM stop_times ORDER BY tripId, stopOrder ASC")
+    fun getAllStopTimes(): Flow<List<StopTimeEntity>>
 
     @Query("SELECT COUNT(*) FROM trips")
     fun getTripCountFlow(): Flow<Int>
@@ -139,6 +145,41 @@ interface TransitDao {
     """)
     fun getTripsWithBusAndRoute(routeId: String, direction: String): Flow<List<TripWithBusAndRoute>>
 
+    @Query("""
+        SELECT 
+            t.tripId,
+            t.busId,
+            b.busNumber,
+            b.displayName AS busDisplayName,
+            b.trackerHashId,
+            t.routeId,
+            r.name AS routeName,
+            r.routeCode,
+            t.direction,
+            t.departureMinutes
+        FROM trips t
+        INNER JOIN buses b ON t.busId = b.busId
+        INNER JOIN routes r ON t.routeId = r.routeId
+        INNER JOIN stop_times stFrom ON t.tripId = stFrom.tripId AND stFrom.stopId = :fromStopId
+        INNER JOIN stop_times stTo ON t.tripId = stTo.tripId AND stTo.stopId = :toStopId
+        WHERE t.isActive = 1 AND r.isActive = 1 AND b.isActive = 1
+          AND stFrom.stopOrder < stTo.stopOrder
+        ORDER BY stFrom.arrivalMinutes ASC
+    """)
+    fun getTripsBetweenStops(fromStopId: String, toStopId: String): Flow<List<TripWithBusAndRoute>>
+
+    @Query("""
+        SELECT DISTINCT s.* FROM stops s
+        INNER JOIN stop_times stTo ON s.stopId = stTo.stopId
+        INNER JOIN stop_times stFrom ON stTo.tripId = stFrom.tripId
+        INNER JOIN trips t ON stTo.tripId = t.tripId
+        WHERE stFrom.stopId = :fromStopId
+          AND stTo.stopOrder > stFrom.stopOrder
+          AND t.isActive = 1
+        ORDER BY s.name ASC
+    """)
+    fun getReachableDestinationStops(fromStopId: String): Flow<List<StopEntity>>
+
     // --- StopTime Queries ---
     @Query("SELECT * FROM stop_times WHERE tripId = :tripId ORDER BY stopOrder ASC")
     fun getStopTimesForTrip(tripId: String): Flow<List<StopTimeEntity>>
@@ -163,6 +204,18 @@ interface TransitDao {
         ORDER BY st.tripId, st.stopOrder ASC
     """)
     fun getStopTimesForRoute(routeId: String, direction: String): Flow<List<StopTimeEntity>>
+
+    @Query("""
+        SELECT st.* FROM stop_times st
+        WHERE st.tripId IN (
+            SELECT t.tripId FROM trips t
+            INNER JOIN stop_times stFrom ON t.tripId = stFrom.tripId AND stFrom.stopId = :fromStopId
+            INNER JOIN stop_times stTo ON t.tripId = stTo.tripId AND stTo.stopId = :toStopId
+            WHERE t.isActive = 1 AND stFrom.stopOrder < stTo.stopOrder
+        )
+        ORDER BY st.tripId, st.stopOrder ASC
+    """)
+    fun getStopTimesForTripsBetweenStops(fromStopId: String, toStopId: String): Flow<List<StopTimeEntity>>
 
     // --- Tap-a-Stop Bus Stand Timetable JOIN Query ---
     @Query("""

@@ -80,22 +80,10 @@ fun rememberTrackedBusTrackState(bus: TrackedBusUi): CorridorTrackVisualState {
             activeColor = colors.inkMuted
         )
         is PositionState.EnRoute -> {
-            val stops = bus.routeStops
+            val stops = bus.routeStops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
             val progress = if (stops.size >= 2) {
-                val firstMin = stops.first().arrivalMinutes
-                val lastMin = stops.last().arrivalMinutes
-                val totalSpan = (lastMin - firstMin).coerceAtLeast(1)
-                val segIdx = (0 until stops.size - 1).firstOrNull { idx ->
-                    stops[idx].name == state.prevStopName && stops[idx + 1].name == state.nextStopName
-                }
-                if (segIdx != null) {
-                    val segStart = stops[segIdx].arrivalMinutes - firstMin
-                    val segSpan = (stops[segIdx + 1].arrivalMinutes - stops[segIdx].arrivalMinutes).coerceAtLeast(1)
-                    ((segStart + segSpan * (state.progressPercent / 100f)) / totalSpan.toFloat())
-                        .coerceIn(0.05f, 0.95f)
-                } else {
-                    (state.progressPercent / 100f).coerceIn(0.05f, 0.95f)
-                }
+                routeProgressAtPosition(stops, state.latitude, state.longitude)
+                    .coerceIn(0.05f, 0.95f)
             } else {
                 0.5f
             }
@@ -108,7 +96,55 @@ fun rememberTrackedBusTrackState(bus: TrackedBusUi): CorridorTrackVisualState {
 }
 
 /**
- * RouteSync signature visual: a thin 2.dp horizontal corridor route-track indicator
+ * Finds the nearest route segment and projects the live bus coordinate onto it.
+ * This remains correct when different stops share the same display name.
+ */
+private fun routeProgressAtPosition(
+    stops: List<com.example.routesync.domain.model.StopPoint>,
+    latitude: Double,
+    longitude: Double
+): Float {
+    val firstArrival = stops.first().arrivalMinutes
+    val totalDuration = stops.last().arrivalMinutes - firstArrival
+    var nearestSegment = 0
+    var nearestFraction = 0f
+    var bestDistanceSquared = Double.MAX_VALUE
+
+    for (index in 0 until stops.lastIndex) {
+        val start = stops[index]
+        val end = stops[index + 1]
+        val deltaLat = end.latitude - start.latitude
+        val deltaLng = end.longitude - start.longitude
+        val segmentLengthSquared = deltaLat * deltaLat + deltaLng * deltaLng
+        val fraction = if (segmentLengthSquared > 0.0) {
+            (((latitude - start.latitude) * deltaLat + (longitude - start.longitude) * deltaLng) /
+                segmentLengthSquared).coerceIn(0.0, 1.0)
+        } else {
+            0.0
+        }
+        val projectedLat = start.latitude + deltaLat * fraction
+        val projectedLng = start.longitude + deltaLng * fraction
+        val distanceSquared = (latitude - projectedLat) * (latitude - projectedLat) +
+            (longitude - projectedLng) * (longitude - projectedLng)
+
+        if (distanceSquared < bestDistanceSquared) {
+            bestDistanceSquared = distanceSquared
+            nearestSegment = index
+            nearestFraction = fraction.toFloat()
+        }
+    }
+
+    return if (totalDuration > 0) {
+        val segmentStart = stops[nearestSegment].arrivalMinutes - firstArrival
+        val segmentDuration = stops[nearestSegment + 1].arrivalMinutes - stops[nearestSegment].arrivalMinutes
+        ((segmentStart + segmentDuration * nearestFraction) / totalDuration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        (nearestSegment + nearestFraction) / stops.lastIndex.toFloat()
+    }
+}
+
+/**
+ * RouteSync signature visual: a clear horizontal corridor route-track indicator
  * displaying origin stop dot, live bus position beacon, and destination stop dot.
  */
 @Composable
@@ -126,14 +162,14 @@ fun CorridorRouteTrack(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(12.dp)
+            .height(20.dp)
     ) {
-        val strokePx = 2.dp.toPx()
-        val insetPx = 4.dp.toPx()
-        val endRadiusPx = 2.dp.toPx()
-        val markerHaloPx = 5.dp.toPx()
-        val markerRadiusPx = 4.dp.toPx()
-        val centerCorePx = 1.5.dp.toPx()
+        val strokePx = 4.dp.toPx()
+        val insetPx = 7.dp.toPx()
+        val endRadiusPx = 3.dp.toPx()
+        val markerHaloPx = 8.dp.toPx()
+        val markerRadiusPx = 5.dp.toPx()
+        val centerCorePx = 2.dp.toPx()
 
         val startX = insetPx
         val endX = (size.width - insetPx).coerceAtLeast(startX)

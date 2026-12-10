@@ -2,12 +2,15 @@ package com.example.routesync.ui.commuter.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,54 +19,69 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.routesync.R
+import com.example.routesync.core.util.TimeFormatUtils
 import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.ui.commuter.SavedFavouriteUi
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
-import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
 
 /**
- * Merged Route Selector + Saved Favourites Shortcut + Direction Swap strip.
+ * Two-column From / To location selector with center swap icon and favourite toggle.
+ * Clicking From opens the From Stop selector; clicking To opens the To Stop selector.
+ * Holding down the favourite heart icon opens a menu of saved favourite routes.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RouteControlBar(
     routes: List<RouteOverview>,
     savedFavourites: List<SavedFavouriteUi>,
     selectedRouteId: String,
     selectedDirection: String,
+    selectedFromStop: StopPoint?,
+    selectedToStop: StopPoint?,
     isFavourite: Boolean,
-    onSelectRoute: (String) -> Unit,
+    onOpenFromSelector: () -> Unit,
+    onOpenToSelector: () -> Unit,
     onSelectFavourite: (String, String) -> Unit,
     onSwapDirection: () -> Unit,
     onToggleFavourite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RouteSyncTheme.colors
+    val haptic = LocalHapticFeedback.current
+    var showFavMenu by remember { mutableStateOf(false) }
 
     val favHeartTint by animateColorAsState(
         targetValue = if (isFavourite) colors.statusAlert else colors.inkSecondary,
@@ -71,188 +89,253 @@ fun RouteControlBar(
         label = "fav_heart_tint"
     )
 
-    Column(
+    val activeRoute = routes.firstOrNull { it.routeId == selectedRouteId }
+    val isToCampus = selectedDirection == TripEntity.DIRECTION_TO_CAMPUS
+    val directionPrefix = stringResource(
+        if (isToCampus) R.string.direction_to_campus else R.string.direction_from_campus
+    )
+    val directionRouteText = if (isToCampus) {
+        activeRoute?.outboundLabel ?: directionPrefix
+    } else {
+        activeRoute?.inboundLabel ?: directionPrefix
+    }
+
+    val routeParts = directionRouteText.split("→")
+    val defaultFromLocation = routeParts.getOrNull(0)?.trim()?.ifBlank { directionPrefix } ?: directionPrefix
+    val defaultToLocation = routeParts.getOrNull(1)?.trim()?.ifBlank { directionPrefix } ?: directionPrefix
+
+    val fromLocation = when {
+        selectedFromStop != null -> TimeFormatUtils.shortStopName(selectedFromStop.name)
+        selectedToStop != null -> "Select stop"
+        else -> defaultFromLocation
+    }
+    val toLocation = when {
+        selectedToStop != null -> TimeFormatUtils.shortStopName(selectedToStop.name)
+        selectedFromStop != null -> "Select stop"
+        else -> defaultToLocation
+    }
+
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // --- Row 1 (44.dp): Merged Saved Favourites Shortcuts + R1–R4 Route Pills ---
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            savedFavourites.forEach { fav ->
-                val isCurrentActive = fav.routeId == selectedRouteId && fav.direction == selectedDirection
-                val favBg by animateColorAsState(
-                    targetValue = if (isCurrentActive) colors.activeSurface else colors.surfaceSubtle,
-                    animationSpec = RouteSyncMotion.feedbackTween(),
-                    label = "fav_chip_bg"
-                )
-                val favFg by animateColorAsState(
-                    targetValue = if (isCurrentActive) colors.activeSurfaceInk else colors.inkSecondary,
-                    animationSpec = RouteSyncMotion.feedbackTween(),
-                    label = "fav_chip_fg"
-                )
-                Surface(
-                    onClick = { onSelectFavourite(fav.routeId, fav.direction) },
-                    shape = RoundedCornerShape(8.dp),
-                    color = favBg,
-                    border = if (isCurrentActive && colors.isDark) {
-                        BorderStroke(1.dp, colors.hairlineHighlight)
-                    } else {
-                        null
-                    },
-                    modifier = Modifier.height(44.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Star,
-                            contentDescription = null,
-                            tint = favFg,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = fav.routeCode,
-                            style = TabularMonoCodeStyle,
-                            color = favFg
-                        )
-                    }
-                }
-            }
-
-            routes.forEach { route ->
-                val isSelected = route.routeId == selectedRouteId
-                val shortOrigin = route.outboundLabel.substringBefore(" →").trim()
-                val chipBg by animateColorAsState(
-                    targetValue = if (isSelected) colors.primaryActionContainer else colors.surfaceSubtle,
-                    animationSpec = RouteSyncMotion.feedbackTween(),
-                    label = "route_chip_bg"
-                )
-                val chipFg by animateColorAsState(
-                    targetValue = if (isSelected) colors.primaryActionInk else colors.inkPrimary,
-                    animationSpec = RouteSyncMotion.feedbackTween(),
-                    label = "route_chip_fg"
-                )
-                val routeLabel = buildAnnotatedString {
-                    withStyle(
-                        SpanStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontFeatureSettings = TABULAR_NUMBERS
-                        )
-                    ) {
-                        append(route.routeCode)
-                    }
-                    append(" • $shortOrigin")
-                }
-                Surface(
-                    onClick = { onSelectRoute(route.routeId) },
-                    shape = RoundedCornerShape(8.dp),
-                    color = chipBg,
-                    modifier = Modifier.height(44.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = routeLabel,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                fontFeatureSettings = TABULAR_NUMBERS
-                            ),
-                            color = chipFg,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
-        val activeRoute = routes.firstOrNull { it.routeId == selectedRouteId }
-        val isToCampus = selectedDirection == TripEntity.DIRECTION_TO_CAMPUS
-        val directionPrefix = stringResource(
-            if (isToCampus) R.string.direction_to_campus else R.string.direction_from_campus
-        )
-        val directionRouteText = if (isToCampus) {
-            activeRoute?.outboundLabel ?: directionPrefix
-        } else {
-            activeRoute?.inboundLabel ?: directionPrefix
-        }
-
-        // --- Row 2 (52.dp): Merged Direction Swap Bar (12.dp outer, 4.dp pad, 8.dp inner buttons) ---
+        // --- Two-Column From | Swap | To Selector Card ---
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.weight(1f),
             color = colors.surfaceCard,
+            border = BorderStroke(1.dp, colors.hairlineBorder),
             shape = RoundedCornerShape(12.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left Column: FROM
+                Surface(
+                    onClick = onOpenFromSelector,
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.surfaceCard,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "FROM",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 0.4.sp
+                            ),
+                            color = colors.inkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = fromLocation,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                // Center: Swap Icon
+                Surface(
+                    onClick = onSwapDirection,
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.surfaceSubtle,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.SwapHoriz,
+                            contentDescription = stringResource(R.string.swap_direction),
+                            tint = colors.inkSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                // Right Column: TO
+                Surface(
+                    onClick = onOpenToSelector,
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.surfaceCard,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "TO",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 0.4.sp
+                            ),
+                            color = colors.inkMuted,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = toLocation,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        // Favourite Toggle (tap to toggle, hold to open saved favourite routes menu)
+        Box {
+            val favShape = RoundedCornerShape(12.dp)
+            Surface(
+                shape = favShape,
+                color = colors.surfaceCard,
+                border = BorderStroke(1.dp, colors.hairlineBorder),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(favShape)
+                    .combinedClickable(
+                        onClick = onToggleFavourite,
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showFavMenu = true
+                        }
+                    )
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Toggle Favourite (Hold for saved routes)",
+                        tint = favHeartTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+
+            DropdownMenu(
+                expanded = showFavMenu,
+                onDismissRequest = { showFavMenu = false },
+                containerColor = colors.surfaceCard
             ) {
                 Text(
-                    text = "$directionPrefix: $directionRouteText",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.inkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 8.dp)
+                    text = "Favourite Routes",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp
+                    ),
+                    color = colors.inkMuted,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Surface(
-                        onClick = onSwapDirection,
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.surfaceSubtle,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.SwapVert,
-                                contentDescription = stringResource(R.string.swap_direction),
-                                tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
+                HorizontalDivider(thickness = 1.dp, color = colors.hairlineBorder)
+                if (savedFavourites.isEmpty()) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "No favourite routes yet",
+                                fontSize = 13.sp,
+                                color = colors.inkMuted
                             )
+                        },
+                        onClick = { showFavMenu = false },
+                        enabled = false
+                    )
+                } else {
+                    val hasCustomStopFilter = selectedFromStop != null && selectedToStop != null
+                    savedFavourites.forEach { fav ->
+                        val isCurrentActive = if (fav.routeId.startsWith("stop_pair:")) {
+                            hasCustomStopFilter &&
+                                fav.routeId == "stop_pair:${selectedFromStop?.stopId}->${selectedToStop?.stopId}"
+                        } else {
+                            !hasCustomStopFilter &&
+                                fav.routeId == selectedRouteId &&
+                                fav.direction == selectedDirection
                         }
-                    }
-
-                    Surface(
-                        onClick = onToggleFavourite,
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.surfaceSubtle,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = "Toggle Favourite",
-                                tint = favHeartTint,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        DropdownMenuItem(
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = colors.statusOrigin,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            trailingIcon = if (isCurrentActive) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Active",
+                                        tint = colors.primaryActionContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            text = {
+                                Column {
+                                    Text(
+                                        text = fav.label,
+                                        style = TabularMonoCodeStyle.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = colors.inkPrimary
+                                    )
+                                    Text(
+                                        text = fav.routeName,
+                                        fontSize = 11.sp,
+                                        color = colors.inkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            },
+                            onClick = {
+                                showFavMenu = false
+                                onSelectFavourite(fav.routeId, fav.direction)
+                            }
+                        )
                     }
                 }
             }

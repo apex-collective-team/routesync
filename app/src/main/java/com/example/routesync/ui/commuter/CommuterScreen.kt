@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Refresh
@@ -67,9 +65,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -77,7 +77,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.routesync.R
-import com.example.routesync.core.config.AppBranding
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.NetworkMonitor
 import com.example.routesync.domain.alarm.ReminderToggleResult
@@ -88,7 +87,11 @@ import com.example.routesync.ui.commuter.components.DriverAlertBanner
 import com.example.routesync.ui.commuter.components.ExpandableTransitMap
 import com.example.routesync.ui.commuter.components.RouteControlBar
 import com.example.routesync.ui.commuter.components.StopChipsBar
+import com.example.routesync.ui.commuter.components.StopSelectorBottomSheet
+import com.example.routesync.ui.commuter.components.StopSelectorMode
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
+import com.example.routesync.ui.theme.BrandHeaderFontFamily
+import com.example.routesync.ui.theme.BrandHeaderTitleColor
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
@@ -116,6 +119,7 @@ fun CommuterScreen(
     val permissionRationale = stringResource(R.string.permission_notification_rationale)
 
     val listState = rememberLazyListState()
+    var activeStopSelectorMode by rememberSaveable { mutableStateOf<StopSelectorMode?>(null) }
 
     // Battery-Safe Tracking Loop:
     // Runs simulated movement coroutine (SIMULATION_TICK_MS = 2000ms) ONLY while trackedTripId != null and Lifecycle is STARTED
@@ -260,73 +264,60 @@ fun CommuterScreen(
         topBar = {
             Column {
                 CenterAlignedTopAppBar(
+                    expandedHeight = 52.dp,
                     navigationIcon = {
-                        if (isOffline) {
-                            Surface(
-                                color = colors.surfaceSubtle,
-                                contentColor = colors.inkSecondary,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.padding(start = 12.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = onStaffPortalClick,
+                                modifier = Modifier.size(44.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                Icon(
+                                    imageVector = Icons.Rounded.Group,
+                                    contentDescription = stringResource(R.string.staff_portal),
+                                    tint = colors.inkSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            if (isOffline) {
+                                Surface(
+                                    color = colors.surfaceSubtle,
+                                    contentColor = colors.inkSecondary,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.padding(start = 4.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CloudOff,
-                                        contentDescription = stringResource(R.string.offline_mode_pill),
-                                        tint = colors.inkSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.offline_mode_pill),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CloudOff,
+                                            contentDescription = stringResource(R.string.offline_mode_pill),
+                                            tint = colors.inkSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.offline_mode_pill),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                 }
                             }
                         }
                     },
                     title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Surface(
-                                color = colors.activeSurface,
-                                shape = RoundedCornerShape(8.dp),
-                                border = if (colors.isDark) {
-                                    BorderStroke(1.dp, colors.hairlineHighlight)
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DirectionsBus,
-                                        contentDescription = stringResource(R.string.app_name),
-                                        tint = colors.activeSurfaceInk,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.inkPrimary
-                                )
-                                Text(
-                                    text = AppBranding.CORRIDOR_TITLE,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.inkMuted
-                                )
-                            }
-                        }
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = BrandHeaderFontFamily,
+                                fontStyle = FontStyle.Italic,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 30.sp,
+                                lineHeight = 26.sp
+                            ),
+                            color = BrandHeaderTitleColor
+                        )
                     },
                     actions = {
                         IconButton(
@@ -357,17 +348,6 @@ fun CommuterScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = stringResource(R.string.action_sync_schedule),
-                                tint = colors.inkSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = onStaffPortalClick,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Group,
-                                contentDescription = stringResource(R.string.staff_portal),
                                 tint = colors.inkSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -414,7 +394,10 @@ fun CommuterScreen(
                     // --- 1. Single-Screen Expandable OSMdroid Map ---
                     ExpandableTransitMap(
                         stops = uiState.stops,
+                        routePaths = uiState.routePaths,
                         selectedStopId = uiState.selectedBoardingStopId,
+                        selectedFromStop = uiState.selectedFromStop,
+                        selectedToStop = uiState.selectedToStop,
                         isExpanded = isMapExpanded,
                         onToggleExpand = { isMapExpanded = !isMapExpanded },
                         onStopClick = { stop -> viewModel.openStopTimetable(stop) },
@@ -443,9 +426,19 @@ fun CommuterScreen(
                                     savedFavourites = uiState.savedFavourites,
                                     selectedRouteId = uiState.selectedRouteId,
                                     selectedDirection = uiState.selectedDirection,
+                                    selectedFromStop = uiState.selectedFromStop,
+                                    selectedToStop = uiState.selectedToStop,
                                     isFavourite = uiState.isFavourite,
-                                    onSelectRoute = { routeId -> viewModel.selectRoute(routeId) },
-                                    onSelectFavourite = { routeId, direction -> viewModel.selectFavourite(routeId, direction) },
+                                    onOpenFromSelector = { activeStopSelectorMode = StopSelectorMode.FROM },
+                                    onOpenToSelector = {
+                                        if (uiState.selectedFromStop != null) {
+                                            viewModel.setDraftFromStop(uiState.selectedFromStop?.stopId)
+                                        }
+                                        activeStopSelectorMode = StopSelectorMode.TO
+                                    },
+                                    onSelectFavourite = { routeId, direction ->
+                                        viewModel.selectFavourite(routeId, direction)
+                                    },
                                     onSwapDirection = { viewModel.swapDirection() },
                                     onToggleFavourite = { viewModel.toggleFavourite() }
                                 )
@@ -475,8 +468,8 @@ fun CommuterScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         item(key = "stop_chips_bar") {
                             StopChipsBar(
@@ -596,16 +589,7 @@ fun CommuterScreen(
                                     trip = trip,
                                     isTracked = uiState.trackedTripId == trip.tripId,
                                     onTrackClick = {
-                                        val willTrack = uiState.trackedTripId != trip.tripId
                                         viewModel.toggleTrackedBus(trip.tripId)
-                                        coroutineScope.launch {
-                                            val message = if (willTrack) {
-                                                context.getString(R.string.tracking_toast)
-                                            } else {
-                                                context.getString(R.string.tracking_stopped_toast)
-                                            }
-                                            snackbarHostState.showSnackbar(message)
-                                        }
                                     },
                                     onRemindClick = {
                                         onRemindClick(trip)
@@ -623,7 +607,37 @@ fun CommuterScreen(
         }
     }
 
-    // --- 5. Tap-a-Stop Bus Stand Timetable Bottom Sheet ---
+    // --- 5. Separate From / To Stop Selector Bottom Sheet ---
+    activeStopSelectorMode?.let { mode ->
+        val stopsForMode = when (mode) {
+            StopSelectorMode.FROM -> uiState.allStops
+            StopSelectorMode.TO -> if (uiState.selectedFromStop != null) {
+                uiState.reachableToStops.filter { it.stopId != uiState.selectedFromStop?.stopId }
+            } else {
+                uiState.allStops
+            }
+        }
+        val selectedIdForMode = when (mode) {
+            StopSelectorMode.FROM -> uiState.selectedFromStop?.stopId
+            StopSelectorMode.TO -> uiState.selectedToStop?.stopId
+        }
+        StopSelectorBottomSheet(
+            mode = mode,
+            stops = stopsForMode,
+            selectedStopId = selectedIdForMode,
+            hasActiveFilter = uiState.selectedFromStop != null || uiState.selectedToStop != null,
+            onSelectStop = { stop ->
+                when (mode) {
+                    StopSelectorMode.FROM -> viewModel.selectFromStop(stop)
+                    StopSelectorMode.TO -> viewModel.selectToStop(stop)
+                }
+            },
+            onResetFilter = { viewModel.clearFromToStops() },
+            onDismissRequest = { activeStopSelectorMode = null }
+        )
+    }
+
+    // --- 6. Tap-a-Stop Bus Stand Timetable Bottom Sheet ---
     uiState.timetableStop?.let { stop ->
         StopTimetableBottomSheet(
             stop = stop,
@@ -632,10 +646,6 @@ fun CommuterScreen(
             onDismissRequest = { viewModel.closeStopTimetable() },
             onTrackTrip = { item ->
                 viewModel.trackTripFromTimetable(item)
-                coroutineScope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(context.getString(R.string.tracking_toast))
-                }
             },
             onToggleReminder = { item ->
                 runWithNotificationPermission {

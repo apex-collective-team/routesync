@@ -18,6 +18,7 @@ import com.example.routesync.data.remote.AdminSyncOutcome
 import com.example.routesync.data.remote.FirestoreSyncManager
 import com.example.routesync.domain.engine.TripCalculationInput
 import com.example.routesync.domain.model.ActiveDriverAlert
+import com.example.routesync.domain.model.RoutePath
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableRow
 import kotlinx.coroutines.flow.Flow
@@ -40,19 +41,59 @@ class TransitRepository(
     // --- Stops ---
     fun getAllStops(): Flow<List<StopEntity>> = transitDao.getAllStops()
 
+    fun getAllStopPoints(): Flow<List<StopPoint>> =
+        transitDao.getAllStops().map { list -> list.map { it.toStopPoint() } }
+
+    fun getReachableDestinationStops(fromStopId: String): Flow<List<StopPoint>> =
+        transitDao.getReachableDestinationStops(fromStopId).map { list -> list.map { it.toStopPoint() } }
+
     fun getStopsForRoute(routeId: String, direction: String): Flow<List<StopPoint>> {
         return transitDao.getStopsForRoute(routeId, direction).map { list ->
-            list.map { stop ->
-                StopPoint(
-                    stopId = stop.stopId,
-                    name = stop.name,
-                    latitude = stop.latitude,
-                    longitude = stop.longitude,
-                    landmark = stop.landmark
-                )
-            }
+            list.map { it.toStopPoint() }
         }
     }
+
+    /** Returns one ordered stop shape for every active route and direction. */
+    fun getRoutePaths(): Flow<List<RoutePath>> = combine(
+        transitDao.getAllRoutes(),
+        transitDao.getAllActiveTrips(),
+        transitDao.getAllStopTimes(),
+        transitDao.getAllStops()
+    ) { routes, trips, stopTimes, stops ->
+        val routesById = routes.associateBy { it.routeId }
+        val stopsById = stops.associateBy { it.stopId }
+        val stopTimesByTrip = stopTimes.groupBy { it.tripId }
+
+        trips.groupBy { it.routeId to it.direction }
+            .mapNotNull { (key, routeTrips) ->
+                val representativeTrip = routeTrips.firstOrNull() ?: return@mapNotNull null
+                val pathStops = stopTimesByTrip[representativeTrip.tripId]
+                    .orEmpty()
+                    .sortedBy { it.stopOrder }
+                    .mapNotNull { stopTime ->
+                        stopsById[stopTime.stopId]?.toStopPoint()?.copy(
+                            stopOrder = stopTime.stopOrder,
+                            arrivalMinutes = stopTime.arrivalMinutes
+                        )
+                    }
+                if (pathStops.size < 2) return@mapNotNull null
+
+                RoutePath(
+                    routeId = key.first,
+                    direction = key.second,
+                    routeCode = routesById[key.first]?.routeCode.orEmpty(),
+                    stops = pathStops
+                )
+            }
+    }
+
+    private fun StopEntity.toStopPoint() = StopPoint(
+        stopId = stopId,
+        name = name,
+        latitude = latitude,
+        longitude = longitude,
+        landmark = landmark
+    )
 
     // --- Buses ---
     fun getAllBuses(): Flow<List<BusEntity>> = transitDao.getAllBuses()
@@ -74,56 +115,80 @@ class TransitRepository(
             transitDao.getAllStops(),
             userPrefsDao.getAllReminders()
         ) { tripsWithBus, allStopTimes, allStops, reminders ->
-            val stopTimesByTrip = allStopTimes.groupBy { it.tripId }
-            val stopsById = allStops.associateBy { it.stopId }
-            val activeReminders = reminders.filter { it.isEnabled }
-            val reminderKeys = activeReminders.map { it.tripId to it.stopId }.toSet()
+            mapTripsToCalculationInputs(tripsWithBus, allStopTimes, allStops, reminders, targetStopId)
+        }
+    }
 
-            tripsWithBus.map { trip ->
-                val tripStops = stopTimesByTrip[trip.tripId].orEmpty().sortedBy { it.stopOrder }
-                val targetStop = if (targetStopId != null) {
-                    tripStops.firstOrNull { it.stopId == targetStopId }
-                } else {
-                    tripStops.firstOrNull()
-                }
-                val resolvedTargetStopId = targetStop?.stopId
-                val targetMinutes = targetStop?.arrivalMinutes ?: trip.departureMinutes
-                val isReminded = if (targetStopId != null && resolvedTargetStopId != null) {
-                    (trip.tripId to resolvedTargetStopId) in reminderKeys
-                } else {
-                    val originStopId = tripStops.firstOrNull()?.stopId ?: "origin"
-                    (trip.tripId to originStopId) in reminderKeys ||
-                        activeReminders.any { it.tripId == trip.tripId }
-                }
+    fun getTripCalculationInputsBetweenStops(
+        fromStopId: String,
+        toStopId: String
+    ): Flow<List<TripCalculationInput>> {
+        return combine(
+            transitDao.getTripsBetweenStops(fromStopId, toStopId),
+            transitDao.getStopTimesForTripsBetweenStops(fromStopId, toStopId),
+            transitDao.getAllStops(),
+            userPrefsDao.getAllReminders()
+        ) { tripsWithBus, allStopTimes, allStops, reminders ->
+            mapTripsToCalculationInputs(tripsWithBus, allStopTimes, allStops, reminders, fromStopId)
+        }
+    }
 
-                TripCalculationInput(
-                    tripId = trip.tripId,
-                    busId = trip.busId,
-                    busNumber = trip.busNumber,
-                    busDisplayName = trip.busDisplayName,
-                    routeId = trip.routeId,
-                    routeName = trip.routeName,
-                    routeCode = trip.routeCode,
-                    direction = trip.direction,
-                    departureMinutes = trip.departureMinutes,
-                    targetStopArrivalMinutes = targetMinutes,
-                    targetStopId = resolvedTargetStopId,
-                    trackerHashId = trip.trackerHashId,
-                    stopTimes = tripStops.map { st ->
-                        val stopEntity = stopsById[st.stopId]
-                        StopPoint(
-                            stopId = st.stopId,
-                            name = stopEntity?.name.orEmpty(),
-                            latitude = stopEntity?.latitude ?: 0.0,
-                            longitude = stopEntity?.longitude ?: 0.0,
-                            landmark = stopEntity?.landmark.orEmpty(),
-                            stopOrder = st.stopOrder,
-                            arrivalMinutes = st.arrivalMinutes
-                        )
-                    },
-                    isReminded = isReminded
-                )
+    private fun mapTripsToCalculationInputs(
+        tripsWithBus: List<TripWithBusAndRoute>,
+        allStopTimes: List<StopTimeEntity>,
+        allStops: List<StopEntity>,
+        reminders: List<ReminderEntity>,
+        targetStopId: String?
+    ): List<TripCalculationInput> {
+        val stopTimesByTrip = allStopTimes.groupBy { it.tripId }
+        val stopsById = allStops.associateBy { it.stopId }
+        val activeReminders = reminders.filter { it.isEnabled }
+        val reminderKeys = activeReminders.map { it.tripId to it.stopId }.toSet()
+
+        return tripsWithBus.map { trip ->
+            val tripStops = stopTimesByTrip[trip.tripId].orEmpty().sortedBy { it.stopOrder }
+            val targetStop = if (targetStopId != null) {
+                tripStops.firstOrNull { it.stopId == targetStopId }
+            } else {
+                tripStops.firstOrNull()
             }
+            val resolvedTargetStopId = targetStop?.stopId
+            val targetMinutes = targetStop?.arrivalMinutes ?: trip.departureMinutes
+            val isReminded = if (targetStopId != null && resolvedTargetStopId != null) {
+                (trip.tripId to resolvedTargetStopId) in reminderKeys
+            } else {
+                val originStopId = tripStops.firstOrNull()?.stopId ?: "origin"
+                (trip.tripId to originStopId) in reminderKeys ||
+                    activeReminders.any { it.tripId == trip.tripId }
+            }
+
+            TripCalculationInput(
+                tripId = trip.tripId,
+                busId = trip.busId,
+                busNumber = trip.busNumber,
+                busDisplayName = trip.busDisplayName,
+                routeId = trip.routeId,
+                routeName = trip.routeName,
+                routeCode = trip.routeCode,
+                direction = trip.direction,
+                departureMinutes = trip.departureMinutes,
+                targetStopArrivalMinutes = targetMinutes,
+                targetStopId = resolvedTargetStopId,
+                trackerHashId = trip.trackerHashId,
+                stopTimes = tripStops.map { st ->
+                    val stopEntity = stopsById[st.stopId]
+                    StopPoint(
+                        stopId = st.stopId,
+                        name = stopEntity?.name.orEmpty(),
+                        latitude = stopEntity?.latitude ?: 0.0,
+                        longitude = stopEntity?.longitude ?: 0.0,
+                        landmark = stopEntity?.landmark.orEmpty(),
+                        stopOrder = st.stopOrder,
+                        arrivalMinutes = st.arrivalMinutes
+                    )
+                },
+                isReminded = isReminded
+            )
         }
     }
 
