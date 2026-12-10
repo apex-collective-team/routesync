@@ -2,6 +2,16 @@
 
 RouteSync is an offline-first Android transit companion for commuters on the Vamanjoor corridor and connected city routes. It is built with Kotlin and Jetpack Compose.
 
+## App preview
+
+| Live route overview | Bus tracking |
+| --- | --- |
+| ![Route overview with multiple transit corridors](docs/images/image2.jpeg) | ![Live bus tracking on the RouteSync map](docs/images/image1.jpeg) |
+
+| Driver operations | Fleet administration |
+| --- | --- |
+| ![Driver portal for publishing service alerts](docs/images/image8.jpeg) | ![Super admin fleet management portal](docs/images/image3.jpeg) |
+
 ## Highlights
 
 - Browse locally stored routes, stops, buses, trips, and stop timetables without a network connection.
@@ -31,6 +41,14 @@ When Firebase is configured and a network is available, the app can check for ne
 - **Driver:** publish or clear operational alerts, such as a delay, breakdown, roadblock, or full bus.
 - **Bus admin:** edit trip timings and publish a schedule update.
 - **Super admin:** manage fleet records, staff accounts, corridor data, and initial cloud synchronization.
+
+## Screens
+
+<p align="center">
+  <img src="docs/images/image6.jpeg" alt="Expanded RouteSync tracking map" width="30%" />
+  <img src="docs/images/image7.jpeg" alt="Driver portal with available alert actions" width="30%" />
+  <img src="docs/images/image5.jpeg" alt="Super admin corridor synchronization screen" width="30%" />
+</p>
 
 ## Tech stack
 
