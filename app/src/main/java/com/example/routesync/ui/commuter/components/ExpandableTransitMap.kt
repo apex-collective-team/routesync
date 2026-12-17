@@ -202,9 +202,13 @@ fun ExpandableTransitMap(
                 view.overlays.removeAll(existingRoutePaths)
 
                 displayedRoutePaths.forEach { path ->
-                    val points = path.stops
-                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                        .map { GeoPoint(it.latitude, it.longitude) }
+                    val points = if (path.shapePoints.size >= 2) {
+                        path.shapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                    } else {
+                        path.stops
+                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                            .map { GeoPoint(it.latitude, it.longitude) }
+                    }
                     if (points.size >= 2) {
                         view.overlays.add(0, Polyline(view).apply {
                             id = "route_path_${path.routeId}_${path.direction}"
@@ -213,6 +217,8 @@ fun ExpandableTransitMap(
                             outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
                             outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                             outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                            infoWindow = null
+                            setOnClickListener { _, _, _ -> false }
                         })
                     }
                 }
@@ -264,14 +270,20 @@ fun ExpandableTransitMap(
                             outlinePaint.strokeWidth = 10f
                             outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                             outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                            infoWindow = null
+                            setOnClickListener { _, _, _ -> false }
                         }
                         view.overlays.add(0, polyline)
                     } else {
                         polyline.outlinePaint.color = routeLineColor
                     }
-                    val routePoints = trackedBus.routeStops
-                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                        .map { GeoPoint(it.latitude, it.longitude) }
+                    val routePoints = if (trackedBus.routeShapePoints.size >= 2) {
+                        trackedBus.routeShapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                    } else {
+                        trackedBus.routeStops
+                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                            .map { GeoPoint(it.latitude, it.longitude) }
+                    }
                     polyline.setPoints(routePoints)
 
                     val posLat = trackedBus.positionState.latitude

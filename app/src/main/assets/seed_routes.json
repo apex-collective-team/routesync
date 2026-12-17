@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "routes": [
     {
       "routeId": "route_01",
@@ -42,113 +42,113 @@
     {
       "stopId": "stop_statebank",
       "name": "Statebank (Hampankatta)",
-      "latitude": 12.8636,
-      "longitude": 74.8378,
+      "latitude": 12.863594,
+      "longitude": 74.837654,
       "landmark": "Near Mangalore Central Railway Station"
     },
     {
       "stopId": "stop_jyothi",
       "name": "Jyothi Circle (Ambedkar Circle)",
-      "latitude": 12.8715,
-      "longitude": 74.8457,
+      "latitude": 12.871523,
+      "longitude": 74.845699,
       "landmark": "Ambedkar Circle / KMC Hospital"
     },
     {
       "stopId": "stop_nanthoor",
       "name": "Nanthoor Junction",
-      "latitude": 12.8798,
-      "longitude": 74.8695,
+      "latitude": 12.879777,
+      "longitude": 74.869534,
       "landmark": "Nanthoor Circle / Kadri Park Cross"
     },
     {
       "stopId": "stop_kulshekar",
       "name": "Kulshekar Chowki",
-      "latitude": 12.8905,
-      "longitude": 74.8872,
+      "latitude": 12.890363,
+      "longitude": 74.887099,
       "landmark": "Kaikanje Cross / Kulshekar Church"
     },
     {
       "stopId": "stop_vamanjoor",
       "name": "Vamanjoor Junction",
-      "latitude": 12.9175,
-      "longitude": 74.901,
+      "latitude": 12.91682,
+      "longitude": 74.90166,
       "landmark": "Pilikula Nisargadhama Cross"
     },
     {
       "stopId": "stop_sjec",
       "name": "SJEC Gate",
-      "latitude": 12.9112,
-      "longitude": 74.8973,
+      "latitude": 12.911216,
+      "longitude": 74.897272,
       "landmark": "St Joseph Engineering College Main Gate"
     },
     {
       "stopId": "stop_kankanady",
       "name": "Kankanady Circle",
-      "latitude": 12.8655,
-      "longitude": 74.857,
+      "latitude": 12.865458,
+      "longitude": 74.85673,
       "landmark": "Father Muller Hospital Gate"
     },
     {
       "stopId": "stop_pumpwell",
       "name": "Pumpwell Circle (Mahaveer)",
-      "latitude": 12.8612,
-      "longitude": 74.8665,
+      "latitude": 12.861265,
+      "longitude": 74.866493,
       "landmark": "Mahaveer Circle Bus Bay"
     },
     {
       "stopId": "stop_bikarnakatte",
       "name": "Bikarnakatte",
-      "latitude": 12.8835,
-      "longitude": 74.876,
+      "latitude": 12.883934,
+      "longitude": 74.875862,
       "landmark": "Infant Jesus Shrine"
     },
     {
       "stopId": "stop_moodbidri",
       "name": "Moodbidri Bus Stand",
-      "latitude": 13.0695,
-      "longitude": 74.996,
+      "latitude": 13.069368,
+      "longitude": 74.996106,
       "landmark": "Alva's Vidyavardhaka Sangha"
     },
     {
       "stopId": "stop_ganjimutt",
       "name": "Ganjimutt Junction",
-      "latitude": 12.983,
-      "longitude": 74.954,
+      "latitude": 12.9825,
+      "longitude": 74.954879,
       "landmark": "Ganjimutt Industrial Cross"
     },
     {
       "stopId": "stop_kaikamba",
       "name": "Kaikamba Junction",
-      "latitude": 12.955,
-      "longitude": 74.935,
+      "latitude": 12.954944,
+      "longitude": 74.933855,
       "landmark": "Gurupura Kaikamba Circle"
     },
     {
       "stopId": "stop_gurupura",
       "name": "Gurupura Town",
-      "latitude": 12.932,
-      "longitude": 74.918,
+      "latitude": 12.931972,
+      "longitude": 74.918245,
       "landmark": "Phalguni River Bridge Cross"
     },
     {
       "stopId": "stop_kavoor",
       "name": "Kavoor Junction",
-      "latitude": 12.923,
-      "longitude": 74.8625,
+      "latitude": 12.92312,
+      "longitude": 74.862649,
       "landmark": "Mahalingeshwara Temple Road"
     },
     {
       "stopId": "stop_bondel",
       "name": "Bondel Circle",
-      "latitude": 12.9145,
-      "longitude": 74.872,
+      "latitude": 12.914108,
+      "longitude": 74.872308,
       "landmark": "Bondel Church Cross"
     },
     {
       "stopId": "stop_padavinangady",
       "name": "Padavinangady Cross",
-      "latitude": 12.9025,
-      "longitude": 74.8785,
+      "latitude": 12.902641,
+      "longitude": 74.878473,
       "landmark": "Bajpe Airport Road Cross"
     }
   ],

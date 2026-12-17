@@ -18,6 +18,7 @@ import com.example.routesync.data.remote.AdminSyncOutcome
 import com.example.routesync.data.remote.FirestoreSyncManager
 import com.example.routesync.domain.engine.TripCalculationInput
 import com.example.routesync.domain.model.ActiveDriverAlert
+import com.example.routesync.domain.model.RouteCoordinate
 import com.example.routesync.domain.model.RoutePath
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableRow
@@ -63,6 +64,7 @@ class TransitRepository(
         val routesById = routes.associateBy { it.routeId }
         val stopsById = stops.associateBy { it.stopId }
         val stopTimesByTrip = stopTimes.groupBy { it.tripId }
+        val segmentShapes = seedDataLoader.loadRouteSegmentShapes()
 
         trips.groupBy { it.routeId to it.direction }
             .mapNotNull { (key, routeTrips) ->
@@ -82,9 +84,38 @@ class TransitRepository(
                     routeId = key.first,
                     direction = key.second,
                     routeCode = routesById[key.first]?.routeCode.orEmpty(),
-                    stops = pathStops
+                    stops = pathStops,
+                    shapePoints = buildRouteShapePoints(pathStops, segmentShapes)
                 )
             }
+    }
+
+    fun getRouteSegmentShapes(): Map<String, List<RouteCoordinate>> =
+        seedDataLoader.loadRouteSegmentShapes()
+
+    fun buildRouteShapePoints(
+        stops: List<StopPoint>,
+        segmentShapes: Map<String, List<RouteCoordinate>> = seedDataLoader.loadRouteSegmentShapes()
+    ): List<RouteCoordinate> {
+        val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+        if (validStops.size < 2) return emptyList()
+        val combined = ArrayList<RouteCoordinate>()
+        for (i in 0 until validStops.size - 1) {
+            val from = validStops[i]
+            val to = validStops[i + 1]
+            val seg = segmentShapes["${from.stopId}->${to.stopId}"]
+                ?: listOf(
+                    RouteCoordinate(from.latitude, from.longitude),
+                    RouteCoordinate(to.latitude, to.longitude)
+                )
+            if (combined.isEmpty()) {
+                combined.addAll(seg)
+            } else {
+                // Skip first point if it matches the previous segment's end
+                combined.addAll(seg.drop(1))
+            }
+        }
+        return combined
     }
 
     private fun StopEntity.toStopPoint() = StopPoint(

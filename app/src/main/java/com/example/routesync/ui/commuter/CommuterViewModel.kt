@@ -283,7 +283,11 @@ class CommuterViewModel(
                             TimeFormatUtils.formatCountdown(row.arrivalMinutes, inputs.nowSeconds)
                         }
 
-                        val posState = BusPositionInterpolator.interpolate(orderedStopPoints, inputs.nowSeconds)
+                        val posState = BusPositionInterpolator.interpolate(
+                            stops = orderedStopPoints,
+                            currentTimeSeconds = inputs.nowSeconds,
+                            segmentShapes = transitRepository.getRouteSegmentShapes()
+                        )
                         val livePositionText = when (posState) {
                             is PositionState.AtOrigin ->
                                 "At Origin • Departs ${TimeFormatUtils.minutesTo12Hour(originDepartureMinutes)}"
@@ -423,7 +427,12 @@ class CommuterViewModel(
                     val stopsForTrip = enrichedTripStops.ifEmpty {
                         stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
                     }
-                    val pos = BusPositionInterpolator.interpolate(stopsForTrip, inputs.nowSeconds)
+                    val segmentShapes = transitRepository.getRouteSegmentShapes()
+                    val pos = BusPositionInterpolator.interpolate(
+                        stops = stopsForTrip,
+                        currentTimeSeconds = inputs.nowSeconds,
+                        segmentShapes = segmentShapes
+                    )
                     val anchoredStop = effectiveBoardingStopId?.let { bId ->
                         stopsForTrip.firstOrNull { it.stopId == bId }
                     }
@@ -456,6 +465,7 @@ class CommuterViewModel(
                             routeCode = trip.routeCode,
                             positionState = positionState,
                             routeStops = stopsForTrip,
+                            routeShapePoints = transitRepository.buildRouteShapePoints(stopsForTrip, segmentShapes),
                             boardingStopName = anchoredStop?.name,
                             etaToBoardingStopMinutes = etaToBoardingMin,
                             passedBoardingStopMinutes = passedBoardingMin

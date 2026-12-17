@@ -36,7 +36,7 @@ object TransitConfig {
     const val MAP_EXPANDED_HEIGHT_FRACTION: Float = 0.88f
 
     /** Baseline version for seed catalog in assets/seed_routes.json. */
-    const val LOCAL_SEED_VERSION: Long = 4L
+    const val LOCAL_SEED_VERSION: Long = 5L
 
     /** Default reminder lead time in minutes before scheduled arrival (10 minutes). */
     const val DEFAULT_REMINDER_LEAD_MINUTES: Int = 10

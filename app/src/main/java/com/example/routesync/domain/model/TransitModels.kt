@@ -71,12 +71,19 @@ data class RouteOverview(
     val isFavourite: Boolean = false
 )
 
+/** A latitude/longitude coordinate pair along a road-snapped route segment. */
+data class RouteCoordinate(
+    val latitude: Double,
+    val longitude: Double
+)
+
 /** A direction-specific route shape used by the commuter map. */
 data class RoutePath(
     val routeId: String,
     val direction: String,
     val routeCode: String,
-    val stops: List<StopPoint>
+    val stops: List<StopPoint>,
+    val shapePoints: List<RouteCoordinate> = emptyList()
 )
 
 /**
@@ -163,6 +170,7 @@ data class TrackedBusUi(
     val routeCode: String,
     val positionState: com.example.routesync.domain.engine.PositionState,
     val routeStops: List<StopPoint> = emptyList(),
+    val routeShapePoints: List<RouteCoordinate> = emptyList(),
     val boardingStopName: String? = null,
     val etaToBoardingStopMinutes: Int? = null,
     val passedBoardingStopMinutes: Int? = null
