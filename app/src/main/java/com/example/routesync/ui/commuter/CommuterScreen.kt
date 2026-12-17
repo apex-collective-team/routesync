@@ -117,6 +117,11 @@ fun CommuterScreen(
     }.collectAsStateWithLifecycle(initialValue = false)
 
     val permissionRationale = stringResource(R.string.permission_notification_rationale)
+    val actionSettingsLabel = stringResource(R.string.action_settings)
+    val exactAlarmRationale = stringResource(R.string.permission_exact_alarm_rationale)
+    val actionAllowExactLabel = stringResource(R.string.action_allow_exact)
+    val scheduleSyncUpdatedMsg = stringResource(R.string.schedule_sync_updated)
+    val scheduleSyncUpToDateMsg = stringResource(R.string.schedule_sync_up_to_date)
 
     val listState = rememberLazyListState()
     var activeStopSelectorMode by rememberSaveable { mutableStateOf<StopSelectorMode?>(null) }
@@ -158,7 +163,7 @@ fun CommuterScreen(
             snackbarHostState.currentSnackbarData?.dismiss()
             val actionResult = snackbarHostState.showSnackbar(
                 message = permissionRationale,
-                actionLabel = context.getString(R.string.action_settings),
+                actionLabel = actionSettingsLabel,
                 duration = SnackbarDuration.Long
             )
             if (actionResult == SnackbarResult.ActionPerformed) {
@@ -179,8 +184,8 @@ fun CommuterScreen(
                 is ReminderToggleResult.Scheduled -> {
                     if (!result.usedExactAlarm && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val actionResult = snackbarHostState.showSnackbar(
-                            message = "${result.message}. ${context.getString(R.string.permission_exact_alarm_rationale)}",
-                            actionLabel = context.getString(R.string.action_allow_exact),
+                            message = "${result.message}. $exactAlarmRationale",
+                            actionLabel = actionAllowExactLabel,
                             duration = SnackbarDuration.Long
                         )
                         if (actionResult == SnackbarResult.ActionPerformed) {
@@ -336,9 +341,9 @@ fun CommuterScreen(
                                 coroutineScope.launch {
                                     val updated = viewModel.syncScheduleNow()
                                     val msg = if (updated) {
-                                        context.getString(R.string.schedule_sync_updated)
+                                        scheduleSyncUpdatedMsg
                                     } else {
-                                        context.getString(R.string.schedule_sync_up_to_date)
+                                        scheduleSyncUpToDateMsg
                                     }
                                     snackbarHostState.showSnackbar(msg)
                                 }
@@ -422,7 +427,6 @@ fun CommuterScreen(
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 RouteControlBar(
-                                    routes = uiState.routes,
                                     savedFavourites = uiState.savedFavourites,
                                     selectedRouteId = uiState.selectedRouteId,
                                     selectedDirection = uiState.selectedDirection,

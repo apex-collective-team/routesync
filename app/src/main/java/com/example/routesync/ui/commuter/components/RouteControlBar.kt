@@ -49,8 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.routesync.R
 import com.example.routesync.core.util.TimeFormatUtils
-import com.example.routesync.data.local.entity.TripEntity
-import com.example.routesync.domain.model.RouteOverview
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.ui.commuter.SavedFavouriteUi
 import com.example.routesync.ui.theme.RouteSyncMotion
@@ -65,7 +63,6 @@ import com.example.routesync.ui.theme.TabularMonoCodeStyle
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RouteControlBar(
-    routes: List<RouteOverview>,
     savedFavourites: List<SavedFavouriteUi>,
     selectedRouteId: String,
     selectedDirection: String,
@@ -89,31 +86,10 @@ fun RouteControlBar(
         label = "fav_heart_tint"
     )
 
-    val activeRoute = routes.firstOrNull { it.routeId == selectedRouteId }
-    val isToCampus = selectedDirection == TripEntity.DIRECTION_TO_CAMPUS
-    val directionPrefix = stringResource(
-        if (isToCampus) R.string.direction_to_campus else R.string.direction_from_campus
-    )
-    val directionRouteText = if (isToCampus) {
-        activeRoute?.outboundLabel ?: directionPrefix
-    } else {
-        activeRoute?.inboundLabel ?: directionPrefix
-    }
+    val selectBusStop = stringResource(R.string.select_bus_stop)
 
-    val routeParts = directionRouteText.split("→")
-    val defaultFromLocation = routeParts.getOrNull(0)?.trim()?.ifBlank { directionPrefix } ?: directionPrefix
-    val defaultToLocation = routeParts.getOrNull(1)?.trim()?.ifBlank { directionPrefix } ?: directionPrefix
-
-    val fromLocation = when {
-        selectedFromStop != null -> TimeFormatUtils.shortStopName(selectedFromStop.name)
-        selectedToStop != null -> "Select stop"
-        else -> defaultFromLocation
-    }
-    val toLocation = when {
-        selectedToStop != null -> TimeFormatUtils.shortStopName(selectedToStop.name)
-        selectedFromStop != null -> "Select stop"
-        else -> defaultToLocation
-    }
+    val fromLocation = selectedFromStop?.let { TimeFormatUtils.shortStopName(it.name) } ?: selectBusStop
+    val toLocation = selectedToStop?.let { TimeFormatUtils.shortStopName(it.name) } ?: selectBusStop
 
     Row(
         modifier = modifier

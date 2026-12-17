@@ -15,6 +15,7 @@
     <string name="direction_to_campus">To Campus</string>
     <string name="direction_from_campus">From Campus</string>
     <string name="swap_direction">Swap Direction</string>
+    <string name="select_bus_stop">Select bus stop</string>
     <string name="timetable_bottom_sheet_title">Bus Stand Timetable</string>
     <string name="all_departed_banner">Last bus departed today — Next bus tomorrow at %1$s</string>
     <string name="no_buses_found">No buses scheduled for this route &amp; direction.</string>

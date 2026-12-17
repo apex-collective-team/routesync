@@ -410,7 +410,7 @@ class CommuterViewModel(
                 }
 
                 val trackedBusUi = trackedTrip?.let { trip ->
-                    val stopsById = stops.associateBy { it.stopId }
+                    val stopsById = allStops.associateBy { it.stopId }
                     val enrichedTripStops = trip.stopTimes.map { st ->
                         val matched = stopsById[st.stopId]
                         if (matched != null && (st.name.isBlank() || (st.latitude == 0.0 && st.longitude == 0.0))) {
@@ -676,13 +676,17 @@ class CommuterViewModel(
     }
 
     suspend fun toggleReminder(trip: BusTripUi, stopName: String): ReminderToggleResult {
-        val currentStops = uiState.value.stops
-        val stopId = _selectedBoardingStopId.value
+        val state = uiState.value
+        val currentStops = state.stops
+        val stopId = state.selectedBoardingStopId
+            ?: state.selectedFromStop?.stopId
             ?: trip.stopTimes.firstOrNull()?.stopId
             ?: currentStops.firstOrNull()?.stopId
             ?: "origin"
         val resolvedStopName = currentStops.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
+            ?: state.allStops.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
             ?: trip.stopTimes.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
+            ?: trip.targetStopName.takeIf { it.isNotBlank() }
             ?: stopName
         return reminderScheduler.toggleReminder(trip, stopId, resolvedStopName)
     }
