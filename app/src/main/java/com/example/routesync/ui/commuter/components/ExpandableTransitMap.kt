@@ -145,6 +145,14 @@ fun ExpandableTransitMap(
             setTileSource(TileSourceFactory.MAPNIK)
             setUseDataConnection(true)
             setMultiTouchControls(true)
+            isVerticalMapRepetitionEnabled = false
+            isHorizontalMapRepetitionEnabled = false
+            minZoomLevel = TransitConfig.MIN_MAP_ZOOM
+            setScrollableAreaLimitLatitude(
+                MapView.getTileSystem().maxLatitude,
+                MapView.getTileSystem().minLatitude,
+                0
+            )
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(TransitConfig.DEFAULT_MAP_ZOOM)
             controller.setCenter(GeoPoint(TransitConfig.DEFAULT_MAP_LAT, TransitConfig.DEFAULT_MAP_LNG))

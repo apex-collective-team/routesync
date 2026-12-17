@@ -29,6 +29,9 @@ object TransitConfig {
     /** Default initial map zoom level. */
     const val DEFAULT_MAP_ZOOM: Double = 13.5
 
+    /** Minimum allowed map zoom level to prevent zooming out past the world bounds. */
+    const val MIN_MAP_ZOOM: Double = 4.0
+
     /** Collapsed height fraction of the OSMdroid map in commuter view. */
     const val MAP_COLLAPSED_HEIGHT_FRACTION: Float = 0.40f
 
