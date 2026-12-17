@@ -224,6 +224,7 @@ fun ExpandableTransitMap(
 
                 // Show every route's pins by default. Tracking narrows them to the
                 // route and direction the selected bus can actually travel.
+                val isInitialOverview = !hasStopPair && trackedBus == null
                 val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
                 displayedRoutePaths.forEach { path ->
                         val pinColor = routePathColor(path.routeId)
@@ -242,6 +243,7 @@ fun ExpandableTransitMap(
                                         if (isSelected) selectedPinDrawable else pinDrawable,
                                         pinColor
                                     )
+                                    alpha = if (isInitialOverview && !isSelected) 0.65f else 1.0f
                                     infoWindow = null
                                     setOnMarkerClickListener { _, _ ->
                                         onStopClick(stop)
