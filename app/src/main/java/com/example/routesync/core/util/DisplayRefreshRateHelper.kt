@@ -35,6 +35,9 @@ object DisplayRefreshRateHelper {
                 params.preferredDisplayModeId = bestMode.modeId
                 activity.window.attributes = params
             }
+
+            // preferredDisplayModeId is available to this project's SDK and requests the
+            // highest native cadence without relying on newer View frame-rate APIs.
         }.onFailure { e ->
             Log.w("RouteSync", "Unable to set preferred high refresh rate display mode", e)
         }
