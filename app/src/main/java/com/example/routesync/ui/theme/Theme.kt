@@ -2,6 +2,7 @@ package com.example.routesync.ui.theme
 
 import android.app.Activity
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.tween
@@ -13,18 +14,29 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.Modifier
 
 /**
  * Deterministic, single-curve motion tokens for crisp state feedback (zero springs/loops).
  */
 object RouteSyncMotion {
-    const val FEEDBACK_DURATION_MS = 150
-    const val TRANSITION_DURATION_MS = 180
-    const val LAYOUT_DURATION_MS = 200
+    // Keep feedback ahead of a 120 Hz user's perception threshold while still giving
+    // selection changes enough travel to read clearly.
+    const val FEEDBACK_DURATION_MS = 110
+    const val TRANSITION_DURATION_MS = 150
+    const val LAYOUT_DURATION_MS = 180
     val StandardEasing = FastOutSlowInEasing
 
     fun <T> feedbackTween(): TweenSpec<T> = tween(
@@ -41,6 +53,28 @@ object RouteSyncMotion {
         durationMillis = LAYOUT_DURATION_MS,
         easing = StandardEasing
     )
+}
+
+/** Lightweight, visible touch feedback that does not require a state change to play. */
+@Composable
+fun Modifier.pressScale(pressedScale: Float = 0.92f): Modifier {
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "press_scale"
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            isPressed = true
+            waitForUpOrCancellation()
+            isPressed = false
+        }
+    }
 }
 
 @Composable

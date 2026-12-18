@@ -5,6 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.routesync.core.config.TransitConfig
 import com.example.routesync.core.util.TimeFormatUtils
+import com.example.routesync.data.local.dao.TripWithBusAndRoute
+import com.example.routesync.data.local.entity.ReminderEntity
+import com.example.routesync.data.local.entity.StopEntity
+import com.example.routesync.data.local.entity.StopTimeEntity
 import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.data.repository.TransitRepository
 import com.example.routesync.domain.alarm.ReminderScheduler
@@ -12,12 +16,15 @@ import com.example.routesync.domain.alarm.ReminderToggleResult
 import com.example.routesync.domain.engine.ArrivalWindowCalculator
 import com.example.routesync.domain.engine.BusPositionInterpolator
 import com.example.routesync.domain.engine.PositionState
+import com.example.routesync.domain.engine.TripCalculationInput
 import com.example.routesync.domain.model.ActiveDriverAlert
 import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.domain.model.RouteOverview
+import com.example.routesync.domain.model.RoutePath
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.domain.model.StopTimetableItem
+import com.example.routesync.domain.model.StopTimetableRow
 import com.example.routesync.domain.model.TrackedBusUi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -28,7 +35,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -180,21 +188,24 @@ class CommuterViewModel(
         )
     }
 
+    private val globalCatalogFlow: Flow<Pair<List<StopPoint>, List<RoutePath>>> = combine(
+        transitRepository.getAllStopPoints(),
+        transitRepository.getRoutePaths()
+    ) { allStops, routePaths ->
+        allStops to routePaths
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<CommuterUiState> = combine(
+    private val routeCatalogFlow: Flow<RouteCatalogSnapshot> = combine(
         routesFlow,
-        routeSelectionFlow,
-        _trackedTripId,
-        _timetableStop,
-        _clockSeconds
-    ) { routesAndFavs, selection, trackedId, timetableStop, nowSeconds ->
+        routeSelectionFlow
+    ) { routesAndFavs, selection ->
         val activeRouteId = if (selection.routeId.isNotEmpty()) {
             selection.routeId
         } else {
             routesAndFavs.routes.firstOrNull()?.routeId.orEmpty()
         }
-
-        MergedStateInputs(
+        RouteQueryKey(
             routes = routesAndFavs.routes,
             savedFavourites = routesAndFavs.savedFavourites,
             routeId = activeRouteId,
@@ -203,308 +214,333 @@ class CommuterViewModel(
             boardingStopName = selection.boardingStopName,
             fromStop = selection.fromStop,
             toStop = selection.toStop,
-            draftFromStopId = selection.draftFromStopId,
-            trackedId = trackedId,
-            timetableStop = timetableStop,
-            nowSeconds = nowSeconds
+            draftFromStopId = selection.draftFromStopId
         )
-    }.flatMapLatest { inputs ->
-        if (inputs.routes.isEmpty() || inputs.routeId.isEmpty()) {
-            flow {
-                emit(
-                    CommuterUiState(
-                        isLoading = false,
-                        routes = inputs.routes,
-                        savedFavourites = inputs.savedFavourites
-                    )
-                )
-            }
+    }.flatMapLatest { key ->
+        if (key.routes.isEmpty() || key.routeId.isEmpty()) {
+            flowOf(RouteCatalogSnapshot(key = key, isEmptyCatalog = true))
         } else {
-            val timetableFlow: Flow<List<StopTimetableItem>> = if (inputs.timetableStop != null) {
-                val tappedStop = inputs.timetableStop
-                combine(
-                    transitRepository.getTimetableForStop(tappedStop.stopId),
-                    transitRepository.getStopTimesForTripsAtStop(tappedStop.stopId),
-                    transitRepository.getAllStops(),
-                    transitRepository.getAllReminders(),
-                    _activeAlerts
-                ) { rows, tripStopTimes, allStops, reminders, alerts ->
-                    val stopsById = allStops.associateBy { it.stopId }
-                    val stopTimesByTrip = tripStopTimes.groupBy { it.tripId }
-                    val activeReminderKeys = reminders
-                        .filter { it.isEnabled }
-                        .map { it.tripId to it.stopId }
-                        .toSet()
-                    val nowMs = System.currentTimeMillis()
-                    val standShortName = TimeFormatUtils.shortStopName(tappedStop.name)
-
-                    rows.map { row ->
-                        val orderedStopPoints = stopTimesByTrip[row.tripId]
-                            .orEmpty()
-                            .sortedBy { it.stopOrder }
-                            .map { st ->
-                                val stopEntity = stopsById[st.stopId]
-                                StopPoint(
-                                    stopId = st.stopId,
-                                    name = stopEntity?.name.orEmpty(),
-                                    latitude = stopEntity?.latitude ?: 0.0,
-                                    longitude = stopEntity?.longitude ?: 0.0,
-                                    landmark = stopEntity?.landmark.orEmpty(),
-                                    stopOrder = st.stopOrder,
-                                    arrivalMinutes = st.arrivalMinutes
-                                )
-                            }
-
-                        val originStop = orderedStopPoints.firstOrNull()
-                        val destStop = orderedStopPoints.lastOrNull()
-                        val originName = originStop?.name.orEmpty()
-                        val destName = destStop?.name.orEmpty()
-                        val originDepartureMinutes = originStop?.arrivalMinutes ?: row.arrivalMinutes
-                        val originDepartureSec = originDepartureMinutes * 60
-                        val destArrivalMinutes = destStop?.arrivalMinutes ?: row.arrivalMinutes
-                        val downstreamStops = orderedStopPoints.filter { it.stopOrder > row.stopOrder }
-
-                        val scheduledSec = row.arrivalMinutes * 60
-                        val windowEnd = scheduledSec + TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS
-                        val alert = alerts[row.busId]?.takeIf { !it.isExpired(nowMs) }
-
-                        val status = when {
-                            alert != null -> BusStatus.DELAYED
-                            inputs.nowSeconds > windowEnd -> BusStatus.DEPARTED
-                            inputs.nowSeconds >= scheduledSec - TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS -> BusStatus.NEXT_WINDOW
-                            inputs.nowSeconds >= originDepartureSec -> BusStatus.EN_ROUTE
-                            else -> BusStatus.UPCOMING
-                        }
-
-                        val countdownText = if (inputs.nowSeconds < originDepartureSec) {
-                            val minsUntil = TimeFormatUtils.remainingMinutes(scheduledSec, inputs.nowSeconds)
-                            "In ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
-                        } else {
-                            TimeFormatUtils.formatCountdown(row.arrivalMinutes, inputs.nowSeconds)
-                        }
-
-                        val posState = BusPositionInterpolator.interpolate(
-                            stops = orderedStopPoints,
-                            currentTimeSeconds = inputs.nowSeconds,
-                            segmentShapes = transitRepository.getRouteSegmentShapes()
-                        )
-                        val livePositionText = when (posState) {
-                            is PositionState.AtOrigin ->
-                                "At Origin • Departs ${TimeFormatUtils.minutesTo12Hour(originDepartureMinutes)}"
-                            is PositionState.EnRoute ->
-                                "En Route • near ${TimeFormatUtils.shortStopName(posState.prevStopName)}"
-                            is PositionState.Completed ->
-                                "Completed at ${TimeFormatUtils.shortStopName(posState.destStopName)}"
-                            null -> ""
-                        }
-
-                        val routeEndpointLabel = if (originName.isNotBlank() && destName.isNotBlank()) {
-                            "${TimeFormatUtils.shortStopName(originName)} → ${TimeFormatUtils.shortStopName(destName)}"
-                        } else {
-                            row.routeName
-                        }
-
-                        val formattedWindow = TimeFormatUtils.formatArrivalWindow(row.arrivalMinutes)
-                        val standArrivalLabel = "$formattedWindow at $standShortName"
-
-                        StopTimetableItem(
-                            tripId = row.tripId,
-                            routeId = row.routeId,
-                            routeName = row.routeName,
-                            routeCode = row.routeCode,
-                            busId = row.busId,
-                            busNumber = row.busNumber,
-                            busDisplayName = row.busDisplayName,
-                            direction = row.direction,
-                            arrivalMinutes = row.arrivalMinutes,
-                            formattedArrivalTime = formattedWindow,
-                            status = status,
-                            countdownText = countdownText,
-                            stopOrder = row.stopOrder,
-                            stopId = row.stopId,
-                            stopName = row.stopName,
-                            originStopName = originName,
-                            destinationStopName = destName,
-                            routeEndpointLabel = routeEndpointLabel,
-                            standArrivalLabel = standArrivalLabel,
-                            livePositionText = livePositionText,
-                            downstreamStops = downstreamStops,
-                            destinationArrivalMinutes = destArrivalMinutes,
-                            isReminded = (row.tripId to tappedStop.stopId) in activeReminderKeys
-                        )
-                    }.sortedWith(
-                        compareBy<StopTimetableItem> { it.status == BusStatus.DEPARTED }
-                            .thenBy { it.arrivalMinutes }
-                    )
-                }
-            } else {
-                flow { emit(emptyList()) }
-            }
-
-            val activeFromStopId = inputs.fromStop?.stopId
-            val activeToStopId = inputs.toStop?.stopId
+            val activeFromStopId = key.fromStop?.stopId
+            val activeToStopId = key.toStop?.stopId
             val isStopPairMode = activeFromStopId != null && activeToStopId != null
             val hasAnyCustomStop = activeFromStopId != null || activeToStopId != null
 
             val isFavFlow = when {
                 isStopPairMode -> transitRepository.isFavourite(
-                    stopPairFavRouteId(activeFromStopId!!, activeToStopId!!),
-                    stopPairFavDirection(inputs.fromStop!!, inputs.toStop!!)
+                    stopPairFavRouteId(activeFromStopId, activeToStopId),
+                    stopPairFavDirection(key.fromStop, key.toStop)
                 )
-                hasAnyCustomStop -> kotlinx.coroutines.flow.flowOf(false)
-                else -> transitRepository.isFavourite(inputs.routeId, inputs.direction)
+                hasAnyCustomStop -> flowOf(false)
+                else -> transitRepository.isFavourite(key.routeId, key.direction)
             }
 
             val tripInputsFlow = if (isStopPairMode) {
-                transitRepository.getTripCalculationInputsBetweenStops(activeFromStopId!!, activeToStopId!!)
+                transitRepository.getTripCalculationInputsBetweenStops(activeFromStopId, activeToStopId)
             } else {
-                transitRepository.getTripCalculationInputs(inputs.routeId, inputs.direction, inputs.boardingStopId)
+                transitRepository.getTripCalculationInputs(key.routeId, key.direction, key.boardingStopId)
             }
 
-            val draftFromId = inputs.draftFromStopId ?: activeFromStopId
+            val draftFromId = key.draftFromStopId ?: activeFromStopId
             val reachableToFlow = if (draftFromId != null) {
                 transitRepository.getReachableDestinationStops(draftFromId)
             } else {
                 transitRepository.getAllStopPoints()
             }
-            val stopCatalogFlow = combine(
-                transitRepository.getAllStopPoints(),
-                reachableToFlow,
-                transitRepository.getRoutePaths()
-            ) { allStops, reachableTo, routePaths ->
-                Triple(allStops, reachableTo, routePaths)
-            }
 
             combine(
-                transitRepository.getStopsForRoute(inputs.routeId, inputs.direction),
+                transitRepository.getStopsForRoute(key.routeId, key.direction),
                 tripInputsFlow,
                 isFavFlow,
-                timetableFlow,
-                stopCatalogFlow
-            ) { stops, tripInputs, isFav, timetableItems, stopCatalog ->
-                val allStops = stopCatalog.first
-                val reachableToStops = stopCatalog.second
-                val routePaths = stopCatalog.third
-                val activeAlerts = _activeAlerts.value
-                val matchedBoardingStop = inputs.boardingStopId?.let { bId ->
-                    stops.firstOrNull { it.stopId == bId }
-                }
-                if (inputs.boardingStopId != null && stops.isNotEmpty() && matchedBoardingStop == null) {
-                    _selectedBoardingStopId.value = null
-                    _selectedBoardingStopName.value = null
-                }
-                val effectiveBoardingStopId = if (isStopPairMode) activeFromStopId else matchedBoardingStop?.stopId
-                val effectiveBoardingStopName = if (isStopPairMode) inputs.fromStop?.name else matchedBoardingStop?.name
-
-                val nowMs = System.currentTimeMillis()
-                val unexpiredAlerts = activeAlerts.filterValues { !it.isExpired(nowMs) }
-
-                val calcResult = ArrivalWindowCalculator.calculate(
-                    trips = tripInputs,
-                    nowSeconds = inputs.nowSeconds,
-                    activeAlerts = unexpiredAlerts
-                )
-
-                val trackedTrip = inputs.trackedId?.let { trackedId ->
-                    calcResult.trips.firstOrNull { it.tripId == trackedId }
-                }
-
-                val trackedBusUi = trackedTrip?.let { trip ->
-                    val stopsById = allStops.associateBy { it.stopId }
-                    val enrichedTripStops = trip.stopTimes.map { st ->
-                        val matched = stopsById[st.stopId]
-                        if (matched != null && (st.name.isBlank() || (st.latitude == 0.0 && st.longitude == 0.0))) {
-                            st.copy(
-                                name = matched.name,
-                                latitude = matched.latitude,
-                                longitude = matched.longitude,
-                                landmark = matched.landmark
-                            )
-                        } else {
-                            st
-                        }
-                    }.filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                    val stopsForTrip = enrichedTripStops.ifEmpty {
-                        stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                    }
-                    val segmentShapes = transitRepository.getRouteSegmentShapes()
-                    val pos = BusPositionInterpolator.interpolate(
-                        stops = stopsForTrip,
-                        currentTimeSeconds = inputs.nowSeconds,
-                        segmentShapes = segmentShapes
-                    )
-                    val anchoredStop = effectiveBoardingStopId?.let { bId ->
-                        stopsForTrip.firstOrNull { it.stopId == bId }
-                    }
-                    val etaToBoardingMin: Int?
-                    val passedBoardingMin: Int?
-                    if (anchoredStop != null) {
-                        val bSec = anchoredStop.arrivalMinutes * 60
-                        val bWindowEnd = bSec + TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS
-                        if (inputs.nowSeconds <= bWindowEnd) {
-                            etaToBoardingMin = TimeFormatUtils.remainingMinutes(bSec, inputs.nowSeconds)
-                            passedBoardingMin = null
-                        } else {
-                            etaToBoardingMin = null
-                            passedBoardingMin = ((inputs.nowSeconds - bSec + 30) / 60).coerceAtLeast(1)
-                        }
-                    } else {
-                        etaToBoardingMin = null
-                        passedBoardingMin = null
-                    }
-
-                    pos?.let { positionState ->
-                        TrackedBusUi(
-                            tripId = trip.tripId,
-                            busId = trip.busId,
-                            busDisplayName = trip.busDisplayName,
-                            busNumber = trip.busNumber,
-                            trackerHashId = trip.trackerHashId,
-                            routeId = trip.routeId,
-                            direction = trip.direction,
-                            routeCode = trip.routeCode,
-                            positionState = positionState,
-                            routeStops = stopsForTrip,
-                            routeShapePoints = transitRepository.buildRouteShapePoints(stopsForTrip, segmentShapes),
-                            boardingStopName = anchoredStop?.name,
-                            etaToBoardingStopMinutes = etaToBoardingMin,
-                            passedBoardingStopMinutes = passedBoardingMin
-                        )
-                    }
-                }
-
-                CommuterUiState(
-                    isLoading = false,
-                    routes = inputs.routes,
-                    savedFavourites = inputs.savedFavourites,
-                    selectedRouteId = inputs.routeId,
-                    selectedDirection = inputs.direction,
+                reachableToFlow
+            ) { stops, tripInputs, isFav, reachableToStops ->
+                RouteCatalogSnapshot(
+                    key = key,
+                    isEmptyCatalog = false,
                     stops = stops,
-                    routePaths = routePaths,
-                    allStops = allStops,
-                    selectedFromStop = inputs.fromStop,
-                    selectedToStop = inputs.toStop,
-                    draftFromStopId = draftFromId,
-                    reachableToStops = reachableToStops,
-                    selectedBoardingStopId = effectiveBoardingStopId,
-                    selectedBoardingStopName = effectiveBoardingStopName,
-                    trips = calcResult.trips,
-                    nextBusSummary = calcResult.nextBusSummary,
+                    tripInputs = tripInputs,
                     isFavourite = isFav,
-                    trackedTripId = inputs.trackedId,
-                    trackedBus = trackedBusUi,
-                    activeAlerts = unexpiredAlerts,
-                    timetableStop = inputs.timetableStop,
-                    timetableRows = timetableItems,
-                    isTimetableLoading = false
+                    reachableToStops = reachableToStops,
+                    draftFromStopId = draftFromId
                 )
             }
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val timetableRawFlow: Flow<TimetableRawSnapshot?> = _timetableStop.flatMapLatest { tappedStop ->
+        if (tappedStop == null) {
+            flowOf(null)
+        } else {
+            combine(
+                transitRepository.getTimetableForStop(tappedStop.stopId),
+                transitRepository.getStopTimesForTripsAtStop(tappedStop.stopId),
+                transitRepository.getAllStops(),
+                transitRepository.getAllReminders()
+            ) { rows, tripStopTimes, allStops, reminders ->
+                TimetableRawSnapshot(
+                    tappedStop = tappedStop,
+                    rows = rows,
+                    tripStopTimes = tripStopTimes,
+                    allStops = allStops,
+                    reminders = reminders
+                )
+            }
+        }
+    }
+
+    val uiState: StateFlow<CommuterUiState> = combine(
+        routeCatalogFlow,
+        globalCatalogFlow,
+        timetableRawFlow,
+        combine(_trackedTripId, _activeAlerts, _clockSeconds, ::Triple)
+    ) { catalog, globalCatalog, timetableRaw, liveState ->
+        val key = catalog.key
+        if (catalog.isEmptyCatalog) {
+            return@combine CommuterUiState(
+                isLoading = false,
+                routes = key.routes,
+                savedFavourites = key.savedFavourites
+            )
+        }
+
+        val (trackedId, activeAlerts, nowSeconds) = liveState
+        val (allStops, routePaths) = globalCatalog
+        val nowMs = System.currentTimeMillis()
+        val unexpiredAlerts = activeAlerts.filterValues { !it.isExpired(nowMs) }
+
+        val activeFromStopId = key.fromStop?.stopId
+        val activeToStopId = key.toStop?.stopId
+        val isStopPairMode = activeFromStopId != null && activeToStopId != null
+
+        val matchedBoardingStop = key.boardingStopId?.let { bId ->
+            catalog.stops.firstOrNull { it.stopId == bId }
+        }
+        val effectiveBoardingStopId = if (isStopPairMode) activeFromStopId else matchedBoardingStop?.stopId
+        val effectiveBoardingStopName = if (isStopPairMode) key.fromStop.name else matchedBoardingStop?.name
+
+        val calcResult = ArrivalWindowCalculator.calculate(
+            trips = catalog.tripInputs,
+            nowSeconds = nowSeconds,
+            activeAlerts = unexpiredAlerts
+        )
+
+        val trackedTrip = trackedId?.let { id ->
+            calcResult.trips.firstOrNull { it.tripId == id }
+        }
+
+        val trackedBusUi = trackedTrip?.let { trip ->
+            val stopsById = allStops.associateBy { it.stopId }
+            val enrichedTripStops = trip.stopTimes.map { st ->
+                val matched = stopsById[st.stopId]
+                if (matched != null && (st.name.isBlank() || (st.latitude == 0.0 && st.longitude == 0.0))) {
+                    st.copy(
+                        name = matched.name,
+                        latitude = matched.latitude,
+                        longitude = matched.longitude,
+                        landmark = matched.landmark
+                    )
+                } else {
+                    st
+                }
+            }.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+            val stopsForTrip = enrichedTripStops.ifEmpty {
+                catalog.stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+            }
+            val segmentShapes = transitRepository.getRouteSegmentShapes()
+            val pos = BusPositionInterpolator.interpolate(
+                stops = stopsForTrip,
+                currentTimeSeconds = nowSeconds,
+                segmentShapes = segmentShapes
+            )
+            val anchoredStop = effectiveBoardingStopId?.let { bId ->
+                stopsForTrip.firstOrNull { it.stopId == bId }
+            }
+            val etaToBoardingMin: Int?
+            val passedBoardingMin: Int?
+            if (anchoredStop != null) {
+                val bSec = anchoredStop.arrivalMinutes * 60
+                val bWindowEnd = bSec + TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS
+                if (nowSeconds <= bWindowEnd) {
+                    etaToBoardingMin = TimeFormatUtils.remainingMinutes(bSec, nowSeconds)
+                    passedBoardingMin = null
+                } else {
+                    etaToBoardingMin = null
+                    passedBoardingMin = ((nowSeconds - bSec + 30) / 60).coerceAtLeast(1)
+                }
+            } else {
+                etaToBoardingMin = null
+                passedBoardingMin = null
+            }
+
+            pos?.let { positionState ->
+                TrackedBusUi(
+                    tripId = trip.tripId,
+                    busId = trip.busId,
+                    busDisplayName = trip.busDisplayName,
+                    busNumber = trip.busNumber,
+                    trackerHashId = trip.trackerHashId,
+                    routeId = trip.routeId,
+                    direction = trip.direction,
+                    routeCode = trip.routeCode,
+                    positionState = positionState,
+                    routeStops = stopsForTrip,
+                    routeShapePoints = transitRepository.buildRouteShapePoints(stopsForTrip, segmentShapes),
+                    boardingStopName = anchoredStop?.name,
+                    etaToBoardingStopMinutes = etaToBoardingMin,
+                    passedBoardingStopMinutes = passedBoardingMin
+                )
+            }
+        }
+
+        val timetableItems = timetableRaw?.let { raw ->
+            buildTimetableItems(raw, unexpiredAlerts, nowSeconds, nowMs)
+        }.orEmpty()
+
+        CommuterUiState(
+            isLoading = false,
+            routes = key.routes,
+            savedFavourites = key.savedFavourites,
+            selectedRouteId = key.routeId,
+            selectedDirection = key.direction,
+            stops = catalog.stops,
+            routePaths = routePaths,
+            allStops = allStops,
+            selectedFromStop = key.fromStop,
+            selectedToStop = key.toStop,
+            draftFromStopId = catalog.draftFromStopId,
+            reachableToStops = catalog.reachableToStops,
+            selectedBoardingStopId = effectiveBoardingStopId,
+            selectedBoardingStopName = effectiveBoardingStopName,
+            trips = calcResult.trips,
+            nextBusSummary = calcResult.nextBusSummary,
+            isFavourite = catalog.isFavourite,
+            trackedTripId = trackedId,
+            trackedBus = trackedBusUi,
+            activeAlerts = unexpiredAlerts,
+            timetableStop = timetableRaw?.tappedStop,
+            timetableRows = timetableItems,
+            isTimetableLoading = false
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = CommuterUiState(isLoading = true)
     )
+
+    private fun buildTimetableItems(
+        raw: TimetableRawSnapshot,
+        alerts: Map<String, ActiveDriverAlert>,
+        nowSeconds: Int,
+        nowMs: Long
+    ): List<StopTimetableItem> {
+        val stopsById = raw.allStops.associateBy { it.stopId }
+        val stopTimesByTrip = raw.tripStopTimes.groupBy { it.tripId }
+        val activeReminderKeys = raw.reminders
+            .filter { it.isEnabled }
+            .map { it.tripId to it.stopId }
+            .toSet()
+        val standShortName = TimeFormatUtils.shortStopName(raw.tappedStop.name)
+        val segmentShapes = transitRepository.getRouteSegmentShapes()
+
+        return raw.rows.map { row ->
+            val orderedStopPoints = stopTimesByTrip[row.tripId]
+                .orEmpty()
+                .sortedBy { it.stopOrder }
+                .map { st ->
+                    val stopEntity = stopsById[st.stopId]
+                    StopPoint(
+                        stopId = st.stopId,
+                        name = stopEntity?.name.orEmpty(),
+                        latitude = stopEntity?.latitude ?: 0.0,
+                        longitude = stopEntity?.longitude ?: 0.0,
+                        landmark = stopEntity?.landmark.orEmpty(),
+                        stopOrder = st.stopOrder,
+                        arrivalMinutes = st.arrivalMinutes
+                    )
+                }
+
+            val originStop = orderedStopPoints.firstOrNull()
+            val destStop = orderedStopPoints.lastOrNull()
+            val originName = originStop?.name.orEmpty()
+            val destName = destStop?.name.orEmpty()
+            val originDepartureMinutes = originStop?.arrivalMinutes ?: row.arrivalMinutes
+            val originDepartureSec = originDepartureMinutes * 60
+            val destArrivalMinutes = destStop?.arrivalMinutes ?: row.arrivalMinutes
+            val downstreamStops = orderedStopPoints.filter { it.stopOrder > row.stopOrder }
+
+            val scheduledSec = row.arrivalMinutes * 60
+            val windowEnd = scheduledSec + TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS
+            val alert = alerts[row.busId]?.takeIf { !it.isExpired(nowMs) }
+
+            val status = when {
+                alert != null -> BusStatus.DELAYED
+                nowSeconds > windowEnd -> BusStatus.DEPARTED
+                nowSeconds >= scheduledSec - TransitConfig.ARRIVAL_WINDOW_HALF_SECONDS -> BusStatus.NEXT_WINDOW
+                nowSeconds >= originDepartureSec -> BusStatus.EN_ROUTE
+                else -> BusStatus.UPCOMING
+            }
+
+            val countdownText = if (nowSeconds < originDepartureSec) {
+                val minsUntil = TimeFormatUtils.remainingMinutes(scheduledSec, nowSeconds)
+                "In ${TimeFormatUtils.formatDurationCompact(minsUntil)}"
+            } else {
+                TimeFormatUtils.formatCountdown(row.arrivalMinutes, nowSeconds)
+            }
+
+            val posState = BusPositionInterpolator.interpolate(
+                stops = orderedStopPoints,
+                currentTimeSeconds = nowSeconds,
+                segmentShapes = segmentShapes
+            )
+            val livePositionText = when (posState) {
+                is PositionState.AtOrigin ->
+                    "At Origin • Departs ${TimeFormatUtils.minutesTo12Hour(originDepartureMinutes)}"
+                is PositionState.EnRoute ->
+                    "En Route • near ${TimeFormatUtils.shortStopName(posState.prevStopName)}"
+                is PositionState.Completed ->
+                    "Completed at ${TimeFormatUtils.shortStopName(posState.destStopName)}"
+                null -> ""
+            }
+
+            val routeEndpointLabel = if (originName.isNotBlank() && destName.isNotBlank()) {
+                "${TimeFormatUtils.shortStopName(originName)} → ${TimeFormatUtils.shortStopName(destName)}"
+            } else {
+                row.routeName
+            }
+
+            val formattedWindow = TimeFormatUtils.formatArrivalWindow(row.arrivalMinutes)
+            val standArrivalLabel = "$formattedWindow at $standShortName"
+
+            StopTimetableItem(
+                tripId = row.tripId,
+                routeId = row.routeId,
+                routeName = row.routeName,
+                routeCode = row.routeCode,
+                busId = row.busId,
+                busNumber = row.busNumber,
+                busDisplayName = row.busDisplayName,
+                direction = row.direction,
+                arrivalMinutes = row.arrivalMinutes,
+                formattedArrivalTime = formattedWindow,
+                status = status,
+                countdownText = countdownText,
+                stopOrder = row.stopOrder,
+                stopId = row.stopId,
+                stopName = row.stopName,
+                originStopName = originName,
+                destinationStopName = destName,
+                routeEndpointLabel = routeEndpointLabel,
+                standArrivalLabel = standArrivalLabel,
+                livePositionText = livePositionText,
+                downstreamStops = downstreamStops,
+                destinationArrivalMinutes = destArrivalMinutes,
+                isReminded = (row.tripId to raw.tappedStop.stopId) in activeReminderKeys
+            )
+        }.sortedWith(
+            compareBy<StopTimetableItem> { it.status == BusStatus.DEPARTED }
+                .thenBy { it.arrivalMinutes }
+        )
+    }
 
     fun selectRoute(routeId: String) {
         _selectedRouteId.value = routeId
@@ -574,7 +610,6 @@ class CommuterViewModel(
         if (_selectedToStop.value?.stopId == stop.stopId) {
             _selectedToStop.value = null
         }
-        _trackedTripId.value = null
     }
 
     fun selectToStop(stop: StopPoint) {
@@ -582,21 +617,18 @@ class CommuterViewModel(
         if (_selectedFromStop.value?.stopId == stop.stopId) {
             _selectedFromStop.value = null
         }
-        _trackedTripId.value = null
     }
 
     fun selectFromToStops(fromStop: StopPoint, toStop: StopPoint) {
         _selectedFromStop.value = fromStop
         _selectedToStop.value = toStop
         _draftFromStopId.value = fromStop.stopId
-        _trackedTripId.value = null
     }
 
     fun clearFromToStops() {
         _selectedFromStop.value = null
         _selectedToStop.value = null
         _draftFromStopId.value = null
-        _trackedTripId.value = null
     }
 
     fun selectBoardingStop(stopId: String?, stopName: String? = null) {
@@ -740,7 +772,7 @@ class CommuterViewModel(
     }
 }
 
-private data class MergedStateInputs(
+private data class RouteQueryKey(
     val routes: List<RouteOverview>,
     val savedFavourites: List<SavedFavouriteUi>,
     val routeId: String,
@@ -749,8 +781,23 @@ private data class MergedStateInputs(
     val boardingStopName: String?,
     val fromStop: StopPoint?,
     val toStop: StopPoint?,
-    val draftFromStopId: String?,
-    val trackedId: String?,
-    val timetableStop: StopPoint?,
-    val nowSeconds: Int
+    val draftFromStopId: String?
+)
+
+private data class RouteCatalogSnapshot(
+    val key: RouteQueryKey,
+    val isEmptyCatalog: Boolean,
+    val stops: List<StopPoint> = emptyList(),
+    val tripInputs: List<TripCalculationInput> = emptyList(),
+    val isFavourite: Boolean = false,
+    val reachableToStops: List<StopPoint> = emptyList(),
+    val draftFromStopId: String? = null
+)
+
+private data class TimetableRawSnapshot(
+    val tappedStop: StopPoint,
+    val rows: List<StopTimetableRow>,
+    val tripStopTimes: List<StopTimeEntity>,
+    val allStops: List<StopEntity>,
+    val reminders: List<ReminderEntity>
 )

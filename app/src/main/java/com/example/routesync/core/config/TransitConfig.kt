@@ -36,7 +36,7 @@ object TransitConfig {
     const val MAP_COLLAPSED_HEIGHT_FRACTION: Float = 0.40f
 
     /** Expanded height fraction of the OSMdroid map in commuter view. */
-    const val MAP_EXPANDED_HEIGHT_FRACTION: Float = 0.88f
+    const val MAP_EXPANDED_HEIGHT_FRACTION: Float = 1.0f
 
     /** Baseline version for seed catalog in assets/seed_routes.json. */
     const val LOCAL_SEED_VERSION: Long = 5L

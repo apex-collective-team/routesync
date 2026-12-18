@@ -13,6 +13,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +92,7 @@ import com.example.routesync.ui.commuter.components.StopChipsBar
 import com.example.routesync.ui.commuter.components.StopSelectorBottomSheet
 import com.example.routesync.ui.commuter.components.StopSelectorMode
 import com.example.routesync.ui.commuter.components.StopTimetableBottomSheet
+import com.example.routesync.ui.commuter.components.TrackedBusCard
 import com.example.routesync.ui.theme.BrandHeaderFontFamily
 import com.example.routesync.ui.theme.BrandHeaderTitleColor
 import com.example.routesync.ui.theme.RouteSyncMotion
@@ -252,8 +255,14 @@ fun CommuterScreen(
         }
     }
 
-    // Auto-scroll to first active/upcoming trip when earlier trips have already departed
-    LaunchedEffect(uiState.selectedRouteId, uiState.selectedDirection, uiState.trips) {
+    // Auto-scroll to first active/upcoming trip when route/direction/stop-pair changes
+    LaunchedEffect(
+        uiState.selectedRouteId,
+        uiState.selectedDirection,
+        uiState.selectedFromStop?.stopId,
+        uiState.selectedToStop?.stopId,
+        uiState.trips.isEmpty()
+    ) {
         val nextActiveIndex = uiState.trips.indexOfFirst {
             it.status == BusStatus.EN_ROUTE || it.status == BusStatus.NEXT_WINDOW
         }
@@ -397,6 +406,7 @@ fun CommuterScreen(
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     // --- 1. Single-Screen Expandable OSMdroid Map ---
+                    val isMapFullscreenSettled = isMapExpanded && animatedHeightFraction >= 0.995f
                     ExpandableTransitMap(
                         stops = uiState.stops,
                         routePaths = uiState.routePaths,
@@ -408,9 +418,15 @@ fun CommuterScreen(
                         onStopClick = { stop -> viewModel.openStopTimetable(stop) },
                         trackedBus = uiState.trackedBus,
                         onStopTracking = { viewModel.stopTracking() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(totalHeight * animatedHeightFraction)
+                        modifier = if (isMapFullscreenSettled) {
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        } else {
+                            Modifier
+                                .fillMaxWidth()
+                                .height(totalHeight * animatedHeightFraction)
+                        }
                     )
 
                     // --- 2. Pinned Route Controls ---
@@ -455,26 +471,27 @@ fun CommuterScreen(
                         }
                     }
 
-                    // --- 3. Scrollable Stop Chips, Alerts & Bus Trips List ---
-                    val routeBusIds = remember(uiState.trips) {
-                        uiState.trips.map { it.busId }.toSet()
-                    }
-                    val routeAlerts = remember(uiState.activeAlerts, routeBusIds, uiState.selectedRouteId) {
-                        val nowMs = System.currentTimeMillis()
-                        uiState.activeAlerts.values.filter { alert ->
-                            !alert.isExpired(nowMs) &&
-                                (alert.busId in routeBusIds || alert.routeId == uiState.selectedRouteId)
+                    // --- 3. Scrollable Stop Chips, Alerts & Bus Trips List (hidden when fullscreen) ---
+                    if (!isMapFullscreenSettled) {
+                        val routeBusIds = remember(uiState.trips) {
+                            uiState.trips.map { it.busId }.toSet()
                         }
-                    }
+                        val routeAlerts = remember(uiState.activeAlerts, routeBusIds, uiState.selectedRouteId) {
+                            val nowMs = System.currentTimeMillis()
+                            uiState.activeAlerts.values.filter { alert ->
+                                !alert.isExpired(nowMs) &&
+                                    (alert.busId in routeBusIds || alert.routeId == uiState.selectedRouteId)
+                            }
+                        }
 
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                         item(key = "stop_chips_bar") {
                             StopChipsBar(
                                 stops = uiState.stops,
@@ -529,8 +546,14 @@ fun CommuterScreen(
                         }
 
                         // --- Live Driver Emergency Alert Banner ---
-                        if (routeAlerts.isNotEmpty()) {
-                            item(key = "driver_alert_banner") {
+                        item(key = "driver_alert_banner") {
+                            AnimatedVisibility(
+                                visible = routeAlerts.isNotEmpty(),
+                                enter = fadeIn(RouteSyncMotion.transitionTween()) +
+                                    expandVertically(RouteSyncMotion.layoutTween()),
+                                exit = fadeOut(RouteSyncMotion.feedbackTween()) +
+                                    shrinkVertically(RouteSyncMotion.transitionTween())
+                            ) {
                                 DriverAlertBanner(alerts = routeAlerts)
                             }
                         }
@@ -587,7 +610,8 @@ fun CommuterScreen(
                         } else {
                             items(
                                 items = uiState.trips,
-                                key = { it.tripId }
+                                key = { it.tripId },
+                                contentType = { "trip_card" }
                             ) { trip ->
                                 BusTripCard(
                                     trip = trip,
@@ -604,6 +628,39 @@ fun CommuterScreen(
 
                         item(key = "bottom_spacer") {
                             Spacer(modifier = Modifier.height(24.dp))
+                        }
+                    }
+                    }
+
+                    // --- Docked Tracked Bus Card at bottom of screen when map is fullscreen ---
+                    AnimatedVisibility(
+                        visible = isMapExpanded && uiState.trackedBus != null,
+                        enter = slideInVertically(
+                            animationSpec = RouteSyncMotion.layoutTween(),
+                            initialOffsetY = { it }
+                        ) + fadeIn(RouteSyncMotion.transitionTween()),
+                        exit = slideOutVertically(
+                            animationSpec = RouteSyncMotion.transitionTween(),
+                            targetOffsetY = { it }
+                        ) + fadeOut(RouteSyncMotion.feedbackTween())
+                    ) {
+                        uiState.trackedBus?.let { bus ->
+                            Surface(
+                                color = colors.canvasBackground,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = colors.hairlineBorder
+                                    )
+                                    TrackedBusCard(
+                                        bus = bus,
+                                        onStopTracking = { viewModel.stopTracking() },
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -1,6 +1,7 @@
 package com.example.routesync.ui.commuter.components
 
 import android.content.Context
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -10,6 +11,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.ViewGroup
+import android.view.animation.LinearInterpolator
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -72,6 +74,7 @@ import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
+import com.example.routesync.ui.theme.pressScale
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -114,20 +117,29 @@ fun ExpandableTransitMap(
     val hasStopPair = selectedFromStopId != null && selectedToStopId != null
     // Kulshekar Chowki -> SJEC Gate is served by R1, R2 and R4 in the seed data,
     // but only R1 should be shown for this stop pair (see TransitDao queries).
-    val isKulshekarToSjec = selectedFromStopId == "stop_kulshekar" && selectedToStopId == "stop_sjec"
-    val selectedRoutePaths = if (hasStopPair) {
-        routePaths.filter { path ->
-            val fromIndex = path.stops.indexOfFirst { it.stopId == selectedFromStopId }
-            val toIndex = path.stops.indexOfFirst { it.stopId == selectedToStopId }
-            fromIndex >= 0 && toIndex > fromIndex &&
-                !(isKulshekarToSjec && path.routeId in setOf("route_02", "route_04"))
+    val displayedRoutePaths = remember(routePaths, selectedFromStopId, selectedToStopId, trackedBus?.routeId, trackedBus?.direction) {
+        val isKulshekarToSjec = selectedFromStopId == "stop_kulshekar" && selectedToStopId == "stop_sjec"
+        val selectedRoutePaths = if (hasStopPair) {
+            routePaths.filter { path ->
+                val fromIndex = path.stops.indexOfFirst { it.stopId == selectedFromStopId }
+                val toIndex = path.stops.indexOfFirst { it.stopId == selectedToStopId }
+                fromIndex >= 0 && toIndex > fromIndex &&
+                    !(isKulshekarToSjec && path.routeId in setOf("route_02", "route_04"))
+            }
+        } else {
+            routePaths
         }
-    } else {
-        routePaths
+        // Keep the user's From/To route context visible while a bus is tracked. The tracked
+        // route itself is drawn as a separate live overlay below, so it needn't replace the
+        // selected corridor and interrupt its animation when a stop pair is chosen.
+        if (hasStopPair) {
+            selectedRoutePaths
+        } else {
+            trackedBus?.let { bus ->
+                routePaths.filter { it.routeId == bus.routeId && it.direction == bus.direction }
+            } ?: selectedRoutePaths
+        }
     }
-    val displayedRoutePaths = trackedBus?.let { bus ->
-        routePaths.filter { it.routeId == bus.routeId && it.direction == bus.direction }
-    } ?: selectedRoutePaths
 
     val colors = RouteSyncTheme.colors
     val routeLineColor = colors.transitAccent.toArgb()
@@ -173,6 +185,7 @@ fun ExpandableTransitMap(
             }
         }
     }
+    val overlayState = remember { MapOverlayState() }
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -185,6 +198,7 @@ fun ExpandableTransitMap(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            overlayState.busPositionAnimator?.cancel()
             mapView.onPause()
             mapView.onDetach()
         }
@@ -200,7 +214,10 @@ fun ExpandableTransitMap(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+            .clip(
+                if (isExpanded) RoundedCornerShape(0.dp)
+                else RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+            )
             .background(colors.surfaceSubtle)
     ) {
         AndroidView(
@@ -209,155 +226,218 @@ fun ExpandableTransitMap(
                 mapView
             },
             update = { view ->
-                val existingRoutePaths = view.overlays.filterIsInstance<Polyline>()
-                    .filter { it.id?.startsWith("route_path_") == true }
-                view.overlays.removeAll(existingRoutePaths)
+                var needsInvalidate = false
+                val pathsChanged = overlayState.routePathsKey != routePathsKey ||
+                    overlayState.hasStopPair != hasStopPair
+                val pinsChanged = pathsChanged ||
+                    overlayState.selectedStopId != selectedStopId ||
+                    overlayState.isTracked != (trackedBus != null)
 
-                displayedRoutePaths.forEach { path ->
-                    val points = if (path.shapePoints.size >= 2) {
-                        path.shapePoints.map { GeoPoint(it.latitude, it.longitude) }
-                    } else {
+                if (pathsChanged) {
+                    val existingRoutePaths = view.overlays.filterIsInstance<Polyline>()
+                        .filter { it.id?.startsWith("route_path_") == true }
+                    view.overlays.removeAll(existingRoutePaths)
+
+                    displayedRoutePaths.forEach { path ->
+                        val points = if (path.shapePoints.size >= 2) {
+                            path.shapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                        } else {
+                            path.stops
+                                .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                                .map { GeoPoint(it.latitude, it.longitude) }
+                        }
+                        if (points.size >= 2) {
+                            view.overlays.add(0, Polyline(view).apply {
+                                id = "route_path_${path.routeId}_${path.direction}"
+                                setPoints(points)
+                                outlinePaint.color = routePathColor(path.routeId)
+                                outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
+                                outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
+                                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                                infoWindow = null
+                                setOnClickListener { _, _, _ -> false }
+                            })
+                        }
+                    }
+                    overlayState.routePathsKey = routePathsKey
+                    overlayState.hasStopPair = hasStopPair
+                    needsInvalidate = true
+                }
+
+                if (pinsChanged) {
+                    // Clear existing stop markers
+                    val existingStopMarkers = view.overlays.filterIsInstance<Marker>()
+                        .filter { it.id?.startsWith("stop_pin_") == true }
+                    view.overlays.removeAll(existingStopMarkers)
+
+                    // Show one marker per unique stop across displayed paths, keeping selected pins on top.
+                    val isInitialOverview = !hasStopPair && trackedBus == null
+                    val uniqueStopsById = linkedMapOf<String, Pair<StopPoint, Int>>()
+                    displayedRoutePaths.forEach { path ->
+                        val pinColor = routePathColor(path.routeId, alpha = 255)
                         path.stops
                             .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                            .map { GeoPoint(it.latitude, it.longitude) }
-                    }
-                    if (points.size >= 2) {
-                        view.overlays.add(0, Polyline(view).apply {
-                            id = "route_path_${path.routeId}_${path.direction}"
-                            setPoints(points)
-                            outlinePaint.color = routePathColor(path.routeId)
-                            outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
-                            outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-                            outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-                            infoWindow = null
-                            setOnClickListener { _, _, _ -> false }
-                        })
-                    }
-                }
-
-                // Clear existing stop markers
-                val existingStopMarkers = view.overlays.filterIsInstance<Marker>()
-                    .filter { it.id?.startsWith("stop_pin_") == true }
-                view.overlays.removeAll(existingStopMarkers)
-
-                // Show one marker per unique stop across displayed paths, keeping selected pins on top.
-                val isInitialOverview = !hasStopPair && trackedBus == null
-                val uniqueStopsById = linkedMapOf<String, Pair<StopPoint, Int>>()
-                displayedRoutePaths.forEach { path ->
-                    val pinColor = routePathColor(path.routeId, alpha = 255)
-                    path.stops
-                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                        .forEach { stop ->
-                            uniqueStopsById.putIfAbsent(stop.stopId, stop to pinColor)
-                        }
-                }
-                uniqueStopsById.values
-                    .sortedBy { (stop, _) -> stop.stopId == selectedStopId }
-                    .forEach { (stop, pinColor) ->
-                        val isSelected = stop.stopId == selectedStopId
-                        val marker = Marker(view).apply {
-                            id = "stop_pin_${stop.stopId}"
-                            relatedObject = stop
-                            position = GeoPoint(stop.latitude, stop.longitude)
-                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                            title = stop.name
-                            snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
-                            icon = tintedPinDrawable(
-                                if (isSelected) selectedPinDrawable else pinDrawable,
-                                pinColor
-                            )
-                            alpha = if (isInitialOverview && !isSelected) 0.85f else 1.0f
-                            infoWindow = null
-                            setOnMarkerClickListener { _, _ ->
-                                onStopClick(stop)
-                                true
+                            .forEach { stop ->
+                                uniqueStopsById.putIfAbsent(stop.stopId, stop to pinColor)
                             }
-                        }
-                        view.overlays.add(marker)
                     }
+                    uniqueStopsById.values
+                        .sortedBy { (stop, _) -> stop.stopId == selectedStopId }
+                        .forEach { (stop, pinColor) ->
+                            val isSelected = stop.stopId == selectedStopId
+                            val marker = Marker(view).apply {
+                                id = "stop_pin_${stop.stopId}"
+                                relatedObject = stop
+                                position = GeoPoint(stop.latitude, stop.longitude)
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                title = stop.name
+                                snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
+                                icon = tintedPinDrawable(
+                                    if (isSelected) selectedPinDrawable else pinDrawable,
+                                    pinColor
+                                )
+                                alpha = if (isInitialOverview && !isSelected) 0.85f else 1.0f
+                                infoWindow = null
+                                setOnMarkerClickListener { _, _ ->
+                                    onStopClick(stop)
+                                    true
+                                }
+                            }
+                            view.overlays.add(marker)
+                        }
+                    overlayState.selectedStopId = selectedStopId
+                    overlayState.isTracked = (trackedBus != null)
+                    needsInvalidate = true
+                }
 
                 // --- Simulated Live Tracking Overlays (Polyline + Moving Bus Marker) ---
                 if (trackedBus != null) {
-                    var polyline = view.overlays.filterIsInstance<Polyline>().firstOrNull { it.id == "tracked_route_polyline" }
-                    if (polyline == null) {
-                        polyline = Polyline(view).apply {
-                            id = "tracked_route_polyline"
-                            outlinePaint.color = routeLineColor
-                            outlinePaint.strokeWidth = 10f
-                            outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-                            outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-                            infoWindow = null
-                            setOnClickListener { _, _, _ -> false }
+                    val trackedTripChanged = overlayState.trackedTripId != trackedBus.tripId
+                    val colorChanged = overlayState.routeLineColor != routeLineColor
+                    if (trackedTripChanged || colorChanged) {
+                        var polyline = view.overlays.filterIsInstance<Polyline>().firstOrNull { it.id == "tracked_route_polyline" }
+                        if (polyline == null) {
+                            polyline = Polyline(view).apply {
+                                id = "tracked_route_polyline"
+                                outlinePaint.color = routeLineColor
+                                outlinePaint.strokeWidth = 10f
+                                outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
+                                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                                infoWindow = null
+                                setOnClickListener { _, _, _ -> false }
+                            }
+                            view.overlays.add(0, polyline)
+                        } else {
+                            polyline.outlinePaint.color = routeLineColor
                         }
-                        view.overlays.add(0, polyline)
-                    } else {
-                        polyline.outlinePaint.color = routeLineColor
+                        if (trackedTripChanged) {
+                            val routePoints = if (trackedBus.routeShapePoints.size >= 2) {
+                                trackedBus.routeShapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                            } else {
+                                trackedBus.routeStops
+                                    .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                                    .map { GeoPoint(it.latitude, it.longitude) }
+                            }
+                            polyline.setPoints(routePoints)
+                        }
+                        overlayState.routeLineColor = routeLineColor
+                        needsInvalidate = true
                     }
-                    val routePoints = if (trackedBus.routeShapePoints.size >= 2) {
-                        trackedBus.routeShapePoints.map { GeoPoint(it.latitude, it.longitude) }
-                    } else {
-                        trackedBus.routeStops
-                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                            .map { GeoPoint(it.latitude, it.longitude) }
-                    }
-                    polyline.setPoints(routePoints)
 
                     val posLat = trackedBus.positionState.latitude
                     val posLng = trackedBus.positionState.longitude
                     val hasValidPosition = posLat != 0.0 || posLng != 0.0
 
                     if (hasValidPosition) {
-                        var busMarker = view.overlays.filterIsInstance<Marker>().firstOrNull { it.id == "tracked_bus_marker" }
-                        if (busMarker == null) {
-                            busMarker = Marker(view).apply {
-                                id = "tracked_bus_marker"
-                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                                icon = busMarkerDrawable
-                                infoWindow = null
+                        val posChanged = trackedTripChanged ||
+                            overlayState.trackedLat != posLat ||
+                            overlayState.trackedLng != posLng
+                        if (posChanged) {
+                            var busMarker = overlayState.busMarker
+                                ?: view.overlays.filterIsInstance<Marker>()
+                                    .firstOrNull { it.id == "tracked_bus_marker" }
+                            if (busMarker == null) {
+                                busMarker = Marker(view).apply {
+                                    id = "tracked_bus_marker"
+                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                                    icon = busMarkerDrawable
+                                    infoWindow = null
+                                }
+                                view.overlays.add(busMarker)
+                                overlayState.busMarker = busMarker
                             }
-                            view.overlays.add(busMarker)
-                        }
-                        val targetGeoPoint = GeoPoint(posLat, posLng)
-                        busMarker.position = targetGeoPoint
-                        busMarker.title = trackedBus.busDisplayName
-                        busMarker.snippet = trackedBus.trackerHashId
+                            val targetGeoPoint = GeoPoint(posLat, posLng)
+                            if (trackedTripChanged || overlayState.trackedLat == null) {
+                                overlayState.busPositionAnimator?.cancel()
+                                overlayState.busPositionAnimator = null
+                                busMarker.position = targetGeoPoint
+                            } else {
+                                animateBusMarker(view, busMarker, targetGeoPoint, overlayState)
+                            }
+                            busMarker.title = trackedBus.busDisplayName
+                            busMarker.snippet = trackedBus.trackerHashId
 
-                        if (lastTrackedTripId != trackedBus.tripId) {
-                            lastTrackedTripId = trackedBus.tripId
-                            if (routePathsKey == lastFramedKey) {
-                                val trackedStops = trackedBus.routeStops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                                if (trackedStops.isNotEmpty()) {
-                                    frameStops(view, trackedStops, animate = true)
-                                } else {
-                                    view.controller.animateTo(targetGeoPoint)
+                            if (lastTrackedTripId != trackedBus.tripId) {
+                                lastTrackedTripId = trackedBus.tripId
+                                if (routePathsKey == lastFramedKey) {
+                                    val trackedStops = trackedBus.routeStops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                                    if (trackedStops.isNotEmpty()) {
+                                        frameStops(view, trackedStops, animate = true)
+                                    } else {
+                                        view.controller.animateTo(targetGeoPoint)
+                                    }
                                 }
                             }
+                            overlayState.trackedLat = posLat
+                            overlayState.trackedLng = posLng
+                            needsInvalidate = true
                         }
-                    } else {
+                    } else if (overlayState.trackedLat != null || overlayState.trackedLng != null) {
+                        overlayState.busPositionAnimator?.cancel()
+                        overlayState.busPositionAnimator = null
                         view.overlays.removeAll { it is Marker && it.id == "tracked_bus_marker" }
+                        overlayState.busMarker = null
+                        overlayState.trackedLat = null
+                        overlayState.trackedLng = null
+                        needsInvalidate = true
                     }
+                    overlayState.trackedTripId = trackedBus.tripId
                 } else {
                     if (lastTrackedTripId != null) {
                         lastTrackedTripId = null
                     }
-                    val overlaysToRemove = view.overlays.filter {
-                        (it is Polyline && it.id == "tracked_route_polyline") ||
-                            (it is Marker && it.id == "tracked_bus_marker")
-                    }
-                    if (overlaysToRemove.isNotEmpty()) {
-                        view.overlays.removeAll(overlaysToRemove)
+                    if (overlayState.trackedTripId != null) {
+                        val overlaysToRemove = view.overlays.filter {
+                            (it is Polyline && it.id == "tracked_route_polyline") ||
+                                (it is Marker && it.id == "tracked_bus_marker")
+                        }
+                        if (overlaysToRemove.isNotEmpty()) {
+                            view.overlays.removeAll(overlaysToRemove)
+                            needsInvalidate = true
+                        }
+                        overlayState.busPositionAnimator?.cancel()
+                        overlayState.busPositionAnimator = null
+                        overlayState.busMarker = null
+                        overlayState.trackedTripId = null
+                        overlayState.trackedLat = null
+                        overlayState.trackedLng = null
                     }
                 }
 
                 // Frame all routes initially, then only the matching paths after a stop pair is chosen.
-                val pathStops = displayedRoutePaths.flatMap { it.stops }
-                    .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                if (routePathsKey != lastFramedKey && pathStops.isNotEmpty()) {
-                    lastFramedKey = routePathsKey
-                    frameStops(view, pathStops, animate = true)
+                if (routePathsKey != lastFramedKey) {
+                    val pathStops = displayedRoutePaths.flatMap { it.stops }
+                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                    if (pathStops.isNotEmpty()) {
+                        lastFramedKey = routePathsKey
+                        frameStops(view, pathStops, animate = true)
+                        needsInvalidate = true
+                    }
                 }
 
-                view.invalidate()
+                if (needsInvalidate) {
+                    view.invalidate()
+                }
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -383,7 +463,9 @@ fun ExpandableTransitMap(
                 contentColor = colors.inkSecondary,
                 border = BorderStroke(1.dp, colors.hairlineBorder),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .pressScale()
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -400,7 +482,9 @@ fun ExpandableTransitMap(
                 contentColor = expandFg,
                 border = if (isExpanded) null else BorderStroke(1.dp, colors.hairlineBorder),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .pressScale()
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -414,9 +498,9 @@ fun ExpandableTransitMap(
             }
         }
 
-        // --- Floating live-tracking card ---
+        // --- Floating live-tracking card (shown over map only when collapsed; docked at screen bottom when fullscreen) ---
         AnimatedVisibility(
-            visible = trackedBus != null,
+            visible = trackedBus != null && !isExpanded,
             enter = slideInVertically(
                 animationSpec = RouteSyncMotion.layoutTween(),
                 initialOffsetY = { it }
@@ -430,165 +514,223 @@ fun ExpandableTransitMap(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             trackedBus?.let { bus ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.surfaceCard,
-                    border = BorderStroke(1.dp, colors.hairlineBorder),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .background(colors.statusLive, CircleShape)
-                                    )
-                                    Text(
-                                        text = bus.busDisplayName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.inkPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Surface(
-                                        color = colors.primaryActionContainer,
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) {
-                                        Text(
-                                            text = bus.routeCode,
-                                            style = TabularMonoCodeStyle,
-                                            color = colors.primaryActionInk,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = "${stringResource(R.string.action_tracking)} • ${bus.trackerHashId}",
-                                    style = TabularMonoCodeStyle,
-                                    color = colors.inkMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                val boardingShort = bus.boardingStopName
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?.let { TimeFormatUtils.shortStopName(it) }
-                                val segmentText = when (val state = bus.positionState) {
-                                    is PositionState.AtOrigin -> when {
-                                        boardingShort != null && bus.etaToBoardingStopMinutes != null ->
-                                            "At Origin – Departs in ${state.minutesUntilDeparture}m • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
-                                        boardingShort != null && bus.passedBoardingStopMinutes != null ->
-                                            "At Origin • Passed $boardingShort ${bus.passedBoardingStopMinutes}m ago"
-                                        else -> stringResource(
-                                            R.string.tracking_at_origin,
-                                            state.minutesUntilDeparture
-                                        )
-                                    }
-                                    is PositionState.EnRoute -> {
-                                        val prevShort = TimeFormatUtils.shortStopName(state.prevStopName)
-                                        when {
-                                            boardingShort != null && bus.etaToBoardingStopMinutes != null -> {
-                                                if (bus.etaToBoardingStopMinutes == 0) {
-                                                    "Near $prevShort • Arriving at $boardingShort"
-                                                } else {
-                                                    "Near $prevShort • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
-                                                }
-                                            }
-                                            boardingShort != null && bus.passedBoardingStopMinutes != null ->
-                                                "Near $prevShort • Passed $boardingShort ${bus.passedBoardingStopMinutes}m ago"
-                                            else -> stringResource(
-                                                R.string.tracking_en_route,
-                                                state.prevStopName,
-                                                state.nextStopName,
-                                                state.etaMinutesToNextStop
-                                            )
-                                        }
-                                    }
-                                    is PositionState.Completed -> {
-                                        val destination = state.destStopName.ifBlank {
-                                            bus.routeStops.lastOrNull()?.name.orEmpty().ifBlank { "Destination" }
-                                        }
-                                        stringResource(R.string.tracking_trip_completed, destination)
-                                    }
-                                }
-                                Surface(
-                                    color = colors.surfaceSubtle,
-                                    shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 4.dp)
-                                ) {
-                                    Text(
-                                        text = segmentText,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFeatureSettings = TABULAR_NUMBERS,
-                                            fontWeight = FontWeight.Medium
-                                        ),
-                                        color = colors.inkSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Surface(
-                                onClick = onStopTracking,
-                                color = colors.surfaceSubtle,
-                                contentColor = colors.inkSecondary,
-                                border = BorderStroke(1.dp, colors.hairlineBorder),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.action_stop_tracking),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        val trackState = rememberTrackedBusTrackState(bus)
-                        CorridorRouteTrack(
-                            progress = trackState.progress,
-                            activeColor = trackState.activeColor,
-                            surfaceColor = colors.surfaceCard
-                        )
-                    }
-                }
+                TrackedBusCard(
+                    bus = bus,
+                    onStopTracking = onStopTracking
+                )
             }
         }
     }
 }
 
+@Composable
+fun TrackedBusCard(
+    bus: TrackedBusUi,
+    onStopTracking: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = RouteSyncTheme.colors
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surfaceCard,
+        border = BorderStroke(1.dp, colors.hairlineBorder),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(colors.statusLive, CircleShape)
+                        )
+                        Text(
+                            text = bus.busDisplayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Surface(
+                            color = colors.primaryActionContainer,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = bus.routeCode,
+                                style = TabularMonoCodeStyle,
+                                color = colors.primaryActionInk,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "${stringResource(R.string.action_tracking)} • ${bus.trackerHashId}",
+                        style = TabularMonoCodeStyle,
+                        color = colors.inkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val boardingShort = bus.boardingStopName
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { TimeFormatUtils.shortStopName(it) }
+                    val segmentText = when (val state = bus.positionState) {
+                        is PositionState.AtOrigin -> when {
+                            boardingShort != null && bus.etaToBoardingStopMinutes != null ->
+                                "At Origin – Departs in ${state.minutesUntilDeparture}m • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
+                            boardingShort != null && bus.passedBoardingStopMinutes != null ->
+                                "At Origin • Passed $boardingShort ${bus.passedBoardingStopMinutes}m ago"
+                            else -> stringResource(
+                                R.string.tracking_at_origin,
+                                state.minutesUntilDeparture
+                            )
+                        }
+                        is PositionState.EnRoute -> {
+                            val prevShort = TimeFormatUtils.shortStopName(state.prevStopName)
+                            when {
+                                boardingShort != null && bus.etaToBoardingStopMinutes != null -> {
+                                    if (bus.etaToBoardingStopMinutes == 0) {
+                                        "Near $prevShort • Arriving at $boardingShort"
+                                    } else {
+                                        "Near $prevShort • ${bus.etaToBoardingStopMinutes}m to $boardingShort"
+                                    }
+                                }
+                                boardingShort != null && bus.passedBoardingStopMinutes != null ->
+                                    "Near $prevShort • Passed $boardingShort ${bus.passedBoardingStopMinutes}m ago"
+                                else -> stringResource(
+                                    R.string.tracking_en_route,
+                                    state.prevStopName,
+                                    state.nextStopName,
+                                    state.etaMinutesToNextStop
+                                )
+                            }
+                        }
+                        is PositionState.Completed -> {
+                            val destination = state.destStopName.ifBlank {
+                                bus.routeStops.lastOrNull()?.name.orEmpty().ifBlank { "Destination" }
+                            }
+                            stringResource(R.string.tracking_trip_completed, destination)
+                        }
+                    }
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    ) {
+                        Text(
+                            text = segmentText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFeatureSettings = TABULAR_NUMBERS,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = colors.inkSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Surface(
+                    onClick = onStopTracking,
+                    color = colors.surfaceSubtle,
+                    contentColor = colors.inkSecondary,
+                    border = BorderStroke(1.dp, colors.hairlineBorder),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.action_stop_tracking),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            val trackState = rememberTrackedBusTrackState(bus)
+            CorridorRouteTrack(
+                progress = trackState.progress,
+                activeColor = trackState.activeColor,
+                surfaceColor = colors.surfaceCard
+            )
+        }
+    }
+}
+
+private class MapOverlayState {
+    var routePathsKey: String? = null
+    var hasStopPair: Boolean? = null
+    var selectedStopId: String? = null
+    var isTracked: Boolean? = null
+    var trackedTripId: String? = null
+    var trackedLat: Double? = null
+    var trackedLng: Double? = null
+    var routeLineColor: Int? = null
+    var busMarker: Marker? = null
+    var busPositionAnimator: ValueAnimator? = null
+}
+
+/**
+ * The tracking source advances every two seconds. Interpolating on the map's render
+ * cadence removes the visible two-second jump without increasing database or network work.
+ */
+private fun animateBusMarker(
+    mapView: MapView,
+    marker: Marker,
+    target: GeoPoint,
+    overlayState: MapOverlayState
+) {
+    val start = marker.position ?: target
+    overlayState.busPositionAnimator?.cancel()
+    if (start.latitude == target.latitude && start.longitude == target.longitude) return
+
+    overlayState.busPositionAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = (TransitConfig.SIMULATION_TICK_MS - 100L).coerceAtLeast(300L)
+        interpolator = LinearInterpolator()
+        addUpdateListener { animator ->
+            val fraction = animator.animatedFraction.toDouble()
+            marker.position = GeoPoint(
+                start.latitude + (target.latitude - start.latitude) * fraction,
+                start.longitude + (target.longitude - start.longitude) * fraction
+            )
+            // OSMdroid overlays are drawn by a View, so request a frame directly rather
+            // than forcing a Compose recomposition for each animation frame.
+            mapView.invalidate()
+        }
+    }.also { it.start() }
+}
+
+private val ROUTE_NUMBER_REGEX = Regex("\\d+")
+private val ROUTE_HUES = floatArrayOf(220f, 20f, 145f, 280f, 48f, 350f)
+
 private fun routePathColor(routeId: String, alpha: Int = 210): Int {
     // Route IDs are sequential (route_01, route_02, …), so a hue hash puts
     // neighbouring routes too close together. Use a high-contrast palette instead.
-    val routeHues = floatArrayOf(220f, 20f, 145f, 280f, 48f, 350f)
-    val routeNumber = Regex("\\d+").findAll(routeId).lastOrNull()
+    val routeNumber = ROUTE_NUMBER_REGEX.findAll(routeId).lastOrNull()
         ?.value
         ?.toIntOrNull()
-    val paletteIndex = routeNumber?.minus(1)?.let { Math.floorMod(it, routeHues.size) }
-        ?: Math.floorMod(routeId.hashCode(), routeHues.size)
-    val hue = routeHues[paletteIndex]
+    val paletteIndex = routeNumber?.minus(1)?.let { Math.floorMod(it, ROUTE_HUES.size) }
+        ?: Math.floorMod(routeId.hashCode(), ROUTE_HUES.size)
+    val hue = ROUTE_HUES[paletteIndex]
     return Color.HSVToColor(alpha, floatArrayOf(hue, 0.72f, 0.82f))
 }
 

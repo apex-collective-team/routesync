@@ -3,7 +3,9 @@ package com.example.routesync.ui.commuter.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -15,6 +17,7 @@ import com.example.routesync.domain.model.BusStatus
 import com.example.routesync.domain.model.BusTripUi
 import com.example.routesync.domain.model.TrackedBusUi
 import com.example.routesync.ui.theme.RouteSyncTheme
+import com.example.routesync.ui.theme.RouteSyncMotion
 import java.time.LocalTime
 
 data class CorridorTrackVisualState(
@@ -158,6 +161,11 @@ fun CorridorRouteTrack(
     val mutedTrackColor = colors.inkMuted.copy(alpha = 0.25f)
     val mutedEndpointColor = colors.inkMuted.copy(alpha = 0.45f)
     val clampedProgress = progress.coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = clampedProgress,
+        animationSpec = RouteSyncMotion.transitionTween(),
+        label = "corridor_track_progress"
+    )
 
     Canvas(
         modifier = modifier
@@ -174,7 +182,7 @@ fun CorridorRouteTrack(
         val startX = insetPx
         val endX = (size.width - insetPx).coerceAtLeast(startX)
         val centerY = size.height / 2f
-        val markerX = startX + (endX - startX) * clampedProgress
+        val markerX = startX + (endX - startX) * animatedProgress
 
         // Base corridor track
         drawLine(
@@ -186,7 +194,7 @@ fun CorridorRouteTrack(
         )
 
         // Elapsed corridor progress
-        if (clampedProgress > 0f) {
+        if (animatedProgress > 0f) {
             drawLine(
                 color = activeColor,
                 start = Offset(startX, centerY),
@@ -198,14 +206,14 @@ fun CorridorRouteTrack(
 
         // Origin stop dot
         drawCircle(
-            color = if (clampedProgress > 0f) activeColor else mutedEndpointColor,
+            color = if (animatedProgress > 0f) activeColor else mutedEndpointColor,
             radius = endRadiusPx,
             center = Offset(startX, centerY)
         )
 
         // Destination stop dot
         drawCircle(
-            color = if (clampedProgress >= 1f) activeColor else mutedEndpointColor,
+            color = if (animatedProgress >= 1f) activeColor else mutedEndpointColor,
             radius = endRadiusPx,
             center = Offset(endX, centerY)
         )
@@ -221,7 +229,7 @@ fun CorridorRouteTrack(
             radius = markerRadiusPx,
             center = Offset(markerX, centerY)
         )
-        if (clampedProgress in 0.01f..0.99f) {
+        if (animatedProgress in 0.01f..0.99f) {
             drawCircle(
                 color = surfaceColor,
                 radius = centerCorePx,
