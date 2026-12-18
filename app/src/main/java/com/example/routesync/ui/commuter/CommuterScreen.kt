@@ -252,8 +252,14 @@ fun CommuterScreen(
         }
     }
 
-    // Auto-scroll to first active/upcoming trip when earlier trips have already departed
-    LaunchedEffect(uiState.selectedRouteId, uiState.selectedDirection, uiState.trips) {
+    // Auto-scroll to first active/upcoming trip when route/direction/stop-pair changes
+    LaunchedEffect(
+        uiState.selectedRouteId,
+        uiState.selectedDirection,
+        uiState.selectedFromStop?.stopId,
+        uiState.selectedToStop?.stopId,
+        uiState.trips.isEmpty()
+    ) {
         val nextActiveIndex = uiState.trips.indexOfFirst {
             it.status == BusStatus.EN_ROUTE || it.status == BusStatus.NEXT_WINDOW
         }

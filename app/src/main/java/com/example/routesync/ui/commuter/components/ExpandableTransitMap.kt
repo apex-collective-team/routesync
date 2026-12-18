@@ -114,20 +114,22 @@ fun ExpandableTransitMap(
     val hasStopPair = selectedFromStopId != null && selectedToStopId != null
     // Kulshekar Chowki -> SJEC Gate is served by R1, R2 and R4 in the seed data,
     // but only R1 should be shown for this stop pair (see TransitDao queries).
-    val isKulshekarToSjec = selectedFromStopId == "stop_kulshekar" && selectedToStopId == "stop_sjec"
-    val selectedRoutePaths = if (hasStopPair) {
-        routePaths.filter { path ->
-            val fromIndex = path.stops.indexOfFirst { it.stopId == selectedFromStopId }
-            val toIndex = path.stops.indexOfFirst { it.stopId == selectedToStopId }
-            fromIndex >= 0 && toIndex > fromIndex &&
-                !(isKulshekarToSjec && path.routeId in setOf("route_02", "route_04"))
+    val displayedRoutePaths = remember(routePaths, selectedFromStopId, selectedToStopId, trackedBus?.routeId, trackedBus?.direction) {
+        val isKulshekarToSjec = selectedFromStopId == "stop_kulshekar" && selectedToStopId == "stop_sjec"
+        val selectedRoutePaths = if (hasStopPair) {
+            routePaths.filter { path ->
+                val fromIndex = path.stops.indexOfFirst { it.stopId == selectedFromStopId }
+                val toIndex = path.stops.indexOfFirst { it.stopId == selectedToStopId }
+                fromIndex >= 0 && toIndex > fromIndex &&
+                    !(isKulshekarToSjec && path.routeId in setOf("route_02", "route_04"))
+            }
+        } else {
+            routePaths
         }
-    } else {
-        routePaths
+        trackedBus?.let { bus ->
+            routePaths.filter { it.routeId == bus.routeId && it.direction == bus.direction }
+        } ?: selectedRoutePaths
     }
-    val displayedRoutePaths = trackedBus?.let { bus ->
-        routePaths.filter { it.routeId == bus.routeId && it.direction == bus.direction }
-    } ?: selectedRoutePaths
 
     val colors = RouteSyncTheme.colors
     val routeLineColor = colors.transitAccent.toArgb()
@@ -198,6 +200,8 @@ fun ExpandableTransitMap(
 
     var lastFramedKey by remember { mutableStateOf<String?>(null) }
 
+    val overlayState = remember { MapOverlayState() }
+
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
@@ -209,155 +213,203 @@ fun ExpandableTransitMap(
                 mapView
             },
             update = { view ->
-                val existingRoutePaths = view.overlays.filterIsInstance<Polyline>()
-                    .filter { it.id?.startsWith("route_path_") == true }
-                view.overlays.removeAll(existingRoutePaths)
+                var needsInvalidate = false
+                val pathsChanged = overlayState.routePathsKey != routePathsKey ||
+                    overlayState.hasStopPair != hasStopPair
+                val pinsChanged = pathsChanged ||
+                    overlayState.selectedStopId != selectedStopId ||
+                    overlayState.isTracked != (trackedBus != null)
 
-                displayedRoutePaths.forEach { path ->
-                    val points = if (path.shapePoints.size >= 2) {
-                        path.shapePoints.map { GeoPoint(it.latitude, it.longitude) }
-                    } else {
+                if (pathsChanged) {
+                    val existingRoutePaths = view.overlays.filterIsInstance<Polyline>()
+                        .filter { it.id?.startsWith("route_path_") == true }
+                    view.overlays.removeAll(existingRoutePaths)
+
+                    displayedRoutePaths.forEach { path ->
+                        val points = if (path.shapePoints.size >= 2) {
+                            path.shapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                        } else {
+                            path.stops
+                                .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                                .map { GeoPoint(it.latitude, it.longitude) }
+                        }
+                        if (points.size >= 2) {
+                            view.overlays.add(0, Polyline(view).apply {
+                                id = "route_path_${path.routeId}_${path.direction}"
+                                setPoints(points)
+                                outlinePaint.color = routePathColor(path.routeId)
+                                outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
+                                outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
+                                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                                infoWindow = null
+                                setOnClickListener { _, _, _ -> false }
+                            })
+                        }
+                    }
+                    overlayState.routePathsKey = routePathsKey
+                    overlayState.hasStopPair = hasStopPair
+                    needsInvalidate = true
+                }
+
+                if (pinsChanged) {
+                    // Clear existing stop markers
+                    val existingStopMarkers = view.overlays.filterIsInstance<Marker>()
+                        .filter { it.id?.startsWith("stop_pin_") == true }
+                    view.overlays.removeAll(existingStopMarkers)
+
+                    // Show one marker per unique stop across displayed paths, keeping selected pins on top.
+                    val isInitialOverview = !hasStopPair && trackedBus == null
+                    val uniqueStopsById = linkedMapOf<String, Pair<StopPoint, Int>>()
+                    displayedRoutePaths.forEach { path ->
+                        val pinColor = routePathColor(path.routeId, alpha = 255)
                         path.stops
                             .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                            .map { GeoPoint(it.latitude, it.longitude) }
-                    }
-                    if (points.size >= 2) {
-                        view.overlays.add(0, Polyline(view).apply {
-                            id = "route_path_${path.routeId}_${path.direction}"
-                            setPoints(points)
-                            outlinePaint.color = routePathColor(path.routeId)
-                            outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
-                            outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-                            outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-                            infoWindow = null
-                            setOnClickListener { _, _, _ -> false }
-                        })
-                    }
-                }
-
-                // Clear existing stop markers
-                val existingStopMarkers = view.overlays.filterIsInstance<Marker>()
-                    .filter { it.id?.startsWith("stop_pin_") == true }
-                view.overlays.removeAll(existingStopMarkers)
-
-                // Show one marker per unique stop across displayed paths, keeping selected pins on top.
-                val isInitialOverview = !hasStopPair && trackedBus == null
-                val uniqueStopsById = linkedMapOf<String, Pair<StopPoint, Int>>()
-                displayedRoutePaths.forEach { path ->
-                    val pinColor = routePathColor(path.routeId, alpha = 255)
-                    path.stops
-                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                        .forEach { stop ->
-                            uniqueStopsById.putIfAbsent(stop.stopId, stop to pinColor)
-                        }
-                }
-                uniqueStopsById.values
-                    .sortedBy { (stop, _) -> stop.stopId == selectedStopId }
-                    .forEach { (stop, pinColor) ->
-                        val isSelected = stop.stopId == selectedStopId
-                        val marker = Marker(view).apply {
-                            id = "stop_pin_${stop.stopId}"
-                            relatedObject = stop
-                            position = GeoPoint(stop.latitude, stop.longitude)
-                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                            title = stop.name
-                            snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
-                            icon = tintedPinDrawable(
-                                if (isSelected) selectedPinDrawable else pinDrawable,
-                                pinColor
-                            )
-                            alpha = if (isInitialOverview && !isSelected) 0.85f else 1.0f
-                            infoWindow = null
-                            setOnMarkerClickListener { _, _ ->
-                                onStopClick(stop)
-                                true
+                            .forEach { stop ->
+                                uniqueStopsById.putIfAbsent(stop.stopId, stop to pinColor)
                             }
-                        }
-                        view.overlays.add(marker)
                     }
+                    uniqueStopsById.values
+                        .sortedBy { (stop, _) -> stop.stopId == selectedStopId }
+                        .forEach { (stop, pinColor) ->
+                            val isSelected = stop.stopId == selectedStopId
+                            val marker = Marker(view).apply {
+                                id = "stop_pin_${stop.stopId}"
+                                relatedObject = stop
+                                position = GeoPoint(stop.latitude, stop.longitude)
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                title = stop.name
+                                snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
+                                icon = tintedPinDrawable(
+                                    if (isSelected) selectedPinDrawable else pinDrawable,
+                                    pinColor
+                                )
+                                alpha = if (isInitialOverview && !isSelected) 0.85f else 1.0f
+                                infoWindow = null
+                                setOnMarkerClickListener { _, _ ->
+                                    onStopClick(stop)
+                                    true
+                                }
+                            }
+                            view.overlays.add(marker)
+                        }
+                    overlayState.selectedStopId = selectedStopId
+                    overlayState.isTracked = (trackedBus != null)
+                    needsInvalidate = true
+                }
 
                 // --- Simulated Live Tracking Overlays (Polyline + Moving Bus Marker) ---
                 if (trackedBus != null) {
-                    var polyline = view.overlays.filterIsInstance<Polyline>().firstOrNull { it.id == "tracked_route_polyline" }
-                    if (polyline == null) {
-                        polyline = Polyline(view).apply {
-                            id = "tracked_route_polyline"
-                            outlinePaint.color = routeLineColor
-                            outlinePaint.strokeWidth = 10f
-                            outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-                            outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-                            infoWindow = null
-                            setOnClickListener { _, _, _ -> false }
+                    val trackedTripChanged = overlayState.trackedTripId != trackedBus.tripId
+                    val colorChanged = overlayState.routeLineColor != routeLineColor
+                    if (trackedTripChanged || colorChanged) {
+                        var polyline = view.overlays.filterIsInstance<Polyline>().firstOrNull { it.id == "tracked_route_polyline" }
+                        if (polyline == null) {
+                            polyline = Polyline(view).apply {
+                                id = "tracked_route_polyline"
+                                outlinePaint.color = routeLineColor
+                                outlinePaint.strokeWidth = 10f
+                                outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
+                                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                                infoWindow = null
+                                setOnClickListener { _, _, _ -> false }
+                            }
+                            view.overlays.add(0, polyline)
+                        } else {
+                            polyline.outlinePaint.color = routeLineColor
                         }
-                        view.overlays.add(0, polyline)
-                    } else {
-                        polyline.outlinePaint.color = routeLineColor
+                        if (trackedTripChanged) {
+                            val routePoints = if (trackedBus.routeShapePoints.size >= 2) {
+                                trackedBus.routeShapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                            } else {
+                                trackedBus.routeStops
+                                    .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                                    .map { GeoPoint(it.latitude, it.longitude) }
+                            }
+                            polyline.setPoints(routePoints)
+                        }
+                        overlayState.routeLineColor = routeLineColor
+                        needsInvalidate = true
                     }
-                    val routePoints = if (trackedBus.routeShapePoints.size >= 2) {
-                        trackedBus.routeShapePoints.map { GeoPoint(it.latitude, it.longitude) }
-                    } else {
-                        trackedBus.routeStops
-                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                            .map { GeoPoint(it.latitude, it.longitude) }
-                    }
-                    polyline.setPoints(routePoints)
 
                     val posLat = trackedBus.positionState.latitude
                     val posLng = trackedBus.positionState.longitude
                     val hasValidPosition = posLat != 0.0 || posLng != 0.0
 
                     if (hasValidPosition) {
-                        var busMarker = view.overlays.filterIsInstance<Marker>().firstOrNull { it.id == "tracked_bus_marker" }
-                        if (busMarker == null) {
-                            busMarker = Marker(view).apply {
-                                id = "tracked_bus_marker"
-                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                                icon = busMarkerDrawable
-                                infoWindow = null
+                        val posChanged = trackedTripChanged ||
+                            overlayState.trackedLat != posLat ||
+                            overlayState.trackedLng != posLng
+                        if (posChanged) {
+                            var busMarker = view.overlays.filterIsInstance<Marker>().firstOrNull { it.id == "tracked_bus_marker" }
+                            if (busMarker == null) {
+                                busMarker = Marker(view).apply {
+                                    id = "tracked_bus_marker"
+                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                                    icon = busMarkerDrawable
+                                    infoWindow = null
+                                }
+                                view.overlays.add(busMarker)
                             }
-                            view.overlays.add(busMarker)
-                        }
-                        val targetGeoPoint = GeoPoint(posLat, posLng)
-                        busMarker.position = targetGeoPoint
-                        busMarker.title = trackedBus.busDisplayName
-                        busMarker.snippet = trackedBus.trackerHashId
+                            val targetGeoPoint = GeoPoint(posLat, posLng)
+                            busMarker.position = targetGeoPoint
+                            busMarker.title = trackedBus.busDisplayName
+                            busMarker.snippet = trackedBus.trackerHashId
 
-                        if (lastTrackedTripId != trackedBus.tripId) {
-                            lastTrackedTripId = trackedBus.tripId
-                            if (routePathsKey == lastFramedKey) {
-                                val trackedStops = trackedBus.routeStops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                                if (trackedStops.isNotEmpty()) {
-                                    frameStops(view, trackedStops, animate = true)
-                                } else {
-                                    view.controller.animateTo(targetGeoPoint)
+                            if (lastTrackedTripId != trackedBus.tripId) {
+                                lastTrackedTripId = trackedBus.tripId
+                                if (routePathsKey == lastFramedKey) {
+                                    val trackedStops = trackedBus.routeStops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                                    if (trackedStops.isNotEmpty()) {
+                                        frameStops(view, trackedStops, animate = true)
+                                    } else {
+                                        view.controller.animateTo(targetGeoPoint)
+                                    }
                                 }
                             }
+                            overlayState.trackedLat = posLat
+                            overlayState.trackedLng = posLng
+                            needsInvalidate = true
                         }
-                    } else {
+                    } else if (overlayState.trackedLat != null || overlayState.trackedLng != null) {
                         view.overlays.removeAll { it is Marker && it.id == "tracked_bus_marker" }
+                        overlayState.trackedLat = null
+                        overlayState.trackedLng = null
+                        needsInvalidate = true
                     }
+                    overlayState.trackedTripId = trackedBus.tripId
                 } else {
                     if (lastTrackedTripId != null) {
                         lastTrackedTripId = null
                     }
-                    val overlaysToRemove = view.overlays.filter {
-                        (it is Polyline && it.id == "tracked_route_polyline") ||
-                            (it is Marker && it.id == "tracked_bus_marker")
-                    }
-                    if (overlaysToRemove.isNotEmpty()) {
-                        view.overlays.removeAll(overlaysToRemove)
+                    if (overlayState.trackedTripId != null) {
+                        val overlaysToRemove = view.overlays.filter {
+                            (it is Polyline && it.id == "tracked_route_polyline") ||
+                                (it is Marker && it.id == "tracked_bus_marker")
+                        }
+                        if (overlaysToRemove.isNotEmpty()) {
+                            view.overlays.removeAll(overlaysToRemove)
+                            needsInvalidate = true
+                        }
+                        overlayState.trackedTripId = null
+                        overlayState.trackedLat = null
+                        overlayState.trackedLng = null
                     }
                 }
 
                 // Frame all routes initially, then only the matching paths after a stop pair is chosen.
-                val pathStops = displayedRoutePaths.flatMap { it.stops }
-                    .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                if (routePathsKey != lastFramedKey && pathStops.isNotEmpty()) {
-                    lastFramedKey = routePathsKey
-                    frameStops(view, pathStops, animate = true)
+                if (routePathsKey != lastFramedKey) {
+                    val pathStops = displayedRoutePaths.flatMap { it.stops }
+                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                    if (pathStops.isNotEmpty()) {
+                        lastFramedKey = routePathsKey
+                        frameStops(view, pathStops, animate = true)
+                        needsInvalidate = true
+                    }
                 }
 
-                view.invalidate()
+                if (needsInvalidate) {
+                    view.invalidate()
+                }
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -579,16 +631,29 @@ fun ExpandableTransitMap(
     }
 }
 
+private class MapOverlayState {
+    var routePathsKey: String? = null
+    var hasStopPair: Boolean? = null
+    var selectedStopId: String? = null
+    var isTracked: Boolean? = null
+    var trackedTripId: String? = null
+    var trackedLat: Double? = null
+    var trackedLng: Double? = null
+    var routeLineColor: Int? = null
+}
+
+private val ROUTE_NUMBER_REGEX = Regex("\\d+")
+private val ROUTE_HUES = floatArrayOf(220f, 20f, 145f, 280f, 48f, 350f)
+
 private fun routePathColor(routeId: String, alpha: Int = 210): Int {
     // Route IDs are sequential (route_01, route_02, …), so a hue hash puts
     // neighbouring routes too close together. Use a high-contrast palette instead.
-    val routeHues = floatArrayOf(220f, 20f, 145f, 280f, 48f, 350f)
-    val routeNumber = Regex("\\d+").findAll(routeId).lastOrNull()
+    val routeNumber = ROUTE_NUMBER_REGEX.findAll(routeId).lastOrNull()
         ?.value
         ?.toIntOrNull()
-    val paletteIndex = routeNumber?.minus(1)?.let { Math.floorMod(it, routeHues.size) }
-        ?: Math.floorMod(routeId.hashCode(), routeHues.size)
-    val hue = routeHues[paletteIndex]
+    val paletteIndex = routeNumber?.minus(1)?.let { Math.floorMod(it, ROUTE_HUES.size) }
+        ?: Math.floorMod(routeId.hashCode(), ROUTE_HUES.size)
+    val hue = ROUTE_HUES[paletteIndex]
     return Color.HSVToColor(alpha, floatArrayOf(hue, 0.72f, 0.82f))
 }
 

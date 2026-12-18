@@ -112,7 +112,9 @@ class TransitRepository(
                 combined.addAll(seg)
             } else {
                 // Skip first point if it matches the previous segment's end
-                combined.addAll(seg.drop(1))
+                for (j in 1 until seg.size) {
+                    combined.add(seg[j])
+                }
             }
         }
         return combined
