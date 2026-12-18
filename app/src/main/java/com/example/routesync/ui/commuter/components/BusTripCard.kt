@@ -1,6 +1,8 @@
 package com.example.routesync.ui.commuter.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +46,7 @@ import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
+import com.example.routesync.ui.theme.pressScale
 
 private val LEFT_STOP_AGO_REGEX = Regex("^Left\\s+.+?\\s+(\\d+h(?:\\s+\\d+m)?|\\d+m)\\s+ago$")
 private val PASSED_STOP_AGO_REGEX = Regex("^Passed\\s+.+?\\s+(\\d+h(?:\\s+\\d+m)?|\\d+m)\\s+ago$")
@@ -119,8 +123,13 @@ fun BusTripCard(
         animationSpec = RouteSyncMotion.feedbackTween(),
         label = "trip_card_border"
     )
+    val cardBorderWidth by animateDpAsState(
+        targetValue = if (isTracked) (if (colors.isDark) 1.5.dp else 2.dp) else 1.dp,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "trip_card_border_width"
+    )
     val borderStroke = BorderStroke(
-        width = if (isTracked) (if (colors.isDark) 1.5.dp else 2.dp) else 1.dp,
+        width = cardBorderWidth,
         color = cardBorderColor
     )
 
@@ -133,6 +142,11 @@ fun BusTripCard(
         targetValue = if (trip.isReminded) colors.activeSurfaceInk else colors.inkSecondary,
         animationSpec = RouteSyncMotion.feedbackTween(),
         label = "trip_bell_fg"
+    )
+    val bellIconScale by animateFloatAsState(
+        targetValue = if (trip.isReminded) 1.12f else 1f,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "trip_bell_scale"
     )
 
     val trackBg by animateColorAsState(
@@ -149,6 +163,11 @@ fun BusTripCard(
         targetValue = if (isTracked) colors.primaryActionInk else colors.inkSecondary,
         animationSpec = RouteSyncMotion.feedbackTween(),
         label = "trip_track_icon_fg"
+    )
+    val trackIconScale by animateFloatAsState(
+        targetValue = if (isTracked) 1.1f else 1f,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "trip_track_scale"
     )
 
     Surface(
@@ -375,7 +394,9 @@ fun BusTripCard(
                         } else {
                             null
                         },
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier
+                            .size(40.dp)
+                            .pressScale()
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -386,7 +407,12 @@ fun BusTripCard(
                                 },
                                 contentDescription = stringResource(R.string.action_remind),
                                 tint = bellFg,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .graphicsLayer {
+                                        scaleX = bellIconScale
+                                        scaleY = bellIconScale
+                                    }
                             )
                         }
                     }
@@ -395,7 +421,9 @@ fun BusTripCard(
                         onClick = { onTrackClick(trip) },
                         shape = RoundedCornerShape(10.dp),
                         color = trackBg,
-                        modifier = Modifier.height(40.dp)
+                        modifier = Modifier
+                            .height(40.dp)
+                            .pressScale()
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp),
@@ -406,7 +434,12 @@ fun BusTripCard(
                                 imageVector = Icons.Rounded.Navigation,
                                 contentDescription = null,
                                 tint = trackIconFg,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier
+                                    .size(17.dp)
+                                    .graphicsLayer {
+                                        scaleX = trackIconScale
+                                        scaleY = trackIconScale
+                                    }
                             )
                             Text(
                                 text = stringResource(if (isTracked) R.string.action_tracking else R.string.action_track),

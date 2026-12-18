@@ -1,10 +1,16 @@
 package com.example.routesync.ui.commuter.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -49,11 +57,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.routesync.R
 import com.example.routesync.core.util.TimeFormatUtils
+import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.domain.model.StopPoint
 import com.example.routesync.ui.commuter.SavedFavouriteUi
 import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
+import com.example.routesync.ui.theme.pressScale
 
 /**
  * Two-column From / To location selector with center swap icon and favourite toggle.
@@ -79,11 +89,41 @@ fun RouteControlBar(
     val colors = RouteSyncTheme.colors
     val haptic = LocalHapticFeedback.current
     var showFavMenu by remember { mutableStateOf(false) }
+    var favouriteTapCount by remember { mutableStateOf(0) }
+    val favouriteInteractionSource = remember { MutableInteractionSource() }
+    val favouritePressed by favouriteInteractionSource.collectIsPressedAsState()
+    val favouritePop = remember { Animatable(1f) }
+
+    LaunchedEffect(favouriteTapCount) {
+        if (favouriteTapCount == 0) return@LaunchedEffect
+        favouritePop.snapTo(0.72f)
+        favouritePop.animateTo(1.18f, tween(durationMillis = 90))
+        favouritePop.animateTo(1f, tween(durationMillis = 120))
+    }
 
     val favHeartTint by animateColorAsState(
         targetValue = if (isFavourite) colors.statusAlert else colors.inkSecondary,
         animationSpec = RouteSyncMotion.feedbackTween(),
         label = "fav_heart_tint"
+    )
+    val favouriteIconScale by animateFloatAsState(
+        targetValue = if (isFavourite) 1.12f else 1f,
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "fav_heart_scale"
+    )
+    val favouriteHoldScale by animateFloatAsState(
+        targetValue = when {
+            favouritePressed -> 0.82f
+            showFavMenu -> 0.94f
+            else -> 1f
+        },
+        animationSpec = RouteSyncMotion.feedbackTween(),
+        label = "fav_hold_scale"
+    )
+    val swapRotation by animateFloatAsState(
+        targetValue = if (selectedDirection == TripEntity.DIRECTION_TO_CAMPUS) 0f else 180f,
+        animationSpec = RouteSyncMotion.transitionTween(),
+        label = "route_direction_rotation"
     )
 
     val selectBusStop = stringResource(R.string.select_bus_stop)
@@ -116,7 +156,9 @@ fun RouteControlBar(
                     onClick = onOpenFromSelector,
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceCard,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .pressScale()
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -149,14 +191,18 @@ fun RouteControlBar(
                     onClick = onSwapDirection,
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceSubtle,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .pressScale()
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.SwapHoriz,
                             contentDescription = stringResource(R.string.swap_direction),
                             tint = colors.inkSecondary,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier
+                                .size(18.dp)
+                                .graphicsLayer { rotationZ = swapRotation }
                         )
                     }
                 }
@@ -166,7 +212,9 @@ fun RouteControlBar(
                     onClick = onOpenToSelector,
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceCard,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .pressScale()
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -207,8 +255,16 @@ fun RouteControlBar(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(favShape)
+                    .graphicsLayer {
+                        scaleX = favouriteHoldScale
+                        scaleY = favouriteHoldScale
+                    }
                     .combinedClickable(
-                        onClick = onToggleFavourite,
+                        interactionSource = favouriteInteractionSource,
+                        onClick = {
+                            favouriteTapCount += 1
+                            onToggleFavourite()
+                        },
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             showFavMenu = true
@@ -219,12 +275,23 @@ fun RouteControlBar(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = "Toggle Favourite (Hold for saved routes)",
-                        tint = favHeartTint,
-                        modifier = Modifier.size(19.dp)
-                    )
+                    Crossfade(
+                        targetState = isFavourite,
+                        animationSpec = RouteSyncMotion.feedbackTween(),
+                        label = "fav_heart_swap"
+                    ) { favourite ->
+                        Icon(
+                            imageVector = if (favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = "Toggle Favourite (Hold for saved routes)",
+                            tint = favHeartTint,
+                            modifier = Modifier
+                                .size(19.dp)
+                                .graphicsLayer {
+                                    scaleX = favouriteIconScale * favouritePop.value
+                                    scaleY = favouriteIconScale * favouritePop.value
+                                }
+                        )
+                    }
                 }
             }
 

@@ -74,6 +74,7 @@ import com.example.routesync.ui.theme.RouteSyncMotion
 import com.example.routesync.ui.theme.RouteSyncTheme
 import com.example.routesync.ui.theme.TABULAR_NUMBERS
 import com.example.routesync.ui.theme.TabularMonoCodeStyle
+import com.example.routesync.ui.theme.pressScale
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -128,9 +129,16 @@ fun ExpandableTransitMap(
         } else {
             routePaths
         }
-        trackedBus?.let { bus ->
-            routePaths.filter { it.routeId == bus.routeId && it.direction == bus.direction }
-        } ?: selectedRoutePaths
+        // Keep the user's From/To route context visible while a bus is tracked. The tracked
+        // route itself is drawn as a separate live overlay below, so it needn't replace the
+        // selected corridor and interrupt its animation when a stop pair is chosen.
+        if (hasStopPair) {
+            selectedRoutePaths
+        } else {
+            trackedBus?.let { bus ->
+                routePaths.filter { it.routeId == bus.routeId && it.direction == bus.direction }
+            } ?: selectedRoutePaths
+        }
     }
 
     val colors = RouteSyncTheme.colors
@@ -455,7 +463,9 @@ fun ExpandableTransitMap(
                 contentColor = colors.inkSecondary,
                 border = BorderStroke(1.dp, colors.hairlineBorder),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .pressScale()
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -472,7 +482,9 @@ fun ExpandableTransitMap(
                 contentColor = expandFg,
                 border = if (isExpanded) null else BorderStroke(1.dp, colors.hairlineBorder),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .pressScale()
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

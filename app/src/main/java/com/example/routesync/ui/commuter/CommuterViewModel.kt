@@ -610,7 +610,6 @@ class CommuterViewModel(
         if (_selectedToStop.value?.stopId == stop.stopId) {
             _selectedToStop.value = null
         }
-        _trackedTripId.value = null
     }
 
     fun selectToStop(stop: StopPoint) {
@@ -618,21 +617,18 @@ class CommuterViewModel(
         if (_selectedFromStop.value?.stopId == stop.stopId) {
             _selectedFromStop.value = null
         }
-        _trackedTripId.value = null
     }
 
     fun selectFromToStops(fromStop: StopPoint, toStop: StopPoint) {
         _selectedFromStop.value = fromStop
         _selectedToStop.value = toStop
         _draftFromStopId.value = fromStop.stopId
-        _trackedTripId.value = null
     }
 
     fun clearFromToStops() {
         _selectedFromStop.value = null
         _selectedToStop.value = null
         _draftFromStopId.value = null
-        _trackedTripId.value = null
     }
 
     fun selectBoardingStop(stopId: String?, stopName: String? = null) {
