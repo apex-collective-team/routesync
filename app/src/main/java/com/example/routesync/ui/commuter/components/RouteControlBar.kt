@@ -8,7 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -19,10 +18,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -399,21 +400,22 @@ fun StopChipsBar(
     if (stops.isEmpty()) return
     val colors = RouteSyncTheme.colors
 
-    Row(
+    LazyRow(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "Stops:",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Normal,
-            color = colors.inkMuted
-        )
-        stops.forEach { stop ->
+        item(key = "stops_label") {
+            Text(
+                text = "Stops:",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Normal,
+                color = colors.inkMuted
+            )
+        }
+        items(items = stops, key = { it.stopId }) { stop ->
             val isSelectedStop = stop.stopId == selectedStopId
             val stopChipBg by animateColorAsState(
                 targetValue = if (isSelectedStop) colors.activeSurface else colors.surfaceSubtle,
@@ -433,7 +435,10 @@ fun StopChipsBar(
                     BorderStroke(1.dp, colors.hairlineHighlight)
                 } else {
                     null
-                }
+                },
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .pressScale(pressedScale = 0.96f)
             ) {
                 Text(
                     text = stop.name,
@@ -441,7 +446,7 @@ fun StopChipsBar(
                     fontWeight = if (isSelectedStop) FontWeight.Medium else FontWeight.Normal,
                     color = stopChipFg,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
         }

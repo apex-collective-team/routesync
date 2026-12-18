@@ -546,8 +546,14 @@ fun CommuterScreen(
                         }
 
                         // --- Live Driver Emergency Alert Banner ---
-                        if (routeAlerts.isNotEmpty()) {
-                            item(key = "driver_alert_banner") {
+                        item(key = "driver_alert_banner") {
+                            AnimatedVisibility(
+                                visible = routeAlerts.isNotEmpty(),
+                                enter = fadeIn(RouteSyncMotion.transitionTween()) +
+                                    expandVertically(RouteSyncMotion.layoutTween()),
+                                exit = fadeOut(RouteSyncMotion.feedbackTween()) +
+                                    shrinkVertically(RouteSyncMotion.transitionTween())
+                            ) {
                                 DriverAlertBanner(alerts = routeAlerts)
                             }
                         }
@@ -604,7 +610,8 @@ fun CommuterScreen(
                         } else {
                             items(
                                 items = uiState.trips,
-                                key = { it.tripId }
+                                key = { it.tripId },
+                                contentType = { "trip_card" }
                             ) { trip ->
                                 BusTripCard(
                                     trip = trip,
