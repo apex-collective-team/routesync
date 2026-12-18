@@ -144,6 +144,3 @@ app/
 
 Keep changes focused, add or update tests for behavior changes, and run the verification command above before submitting a pull request. Do not include Firebase configuration files, keystores, local IDE settings, or generated build artifacts in commits.
 
-## License
-
-No license has been specified for this repository.
