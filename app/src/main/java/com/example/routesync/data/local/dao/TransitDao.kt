@@ -164,6 +164,10 @@ interface TransitDao {
         INNER JOIN stop_times stTo ON t.tripId = stTo.tripId AND stTo.stopId = :toStopId
         WHERE t.isActive = 1 AND r.isActive = 1 AND b.isActive = 1
           AND stFrom.stopOrder < stTo.stopOrder
+          AND NOT (
+              :fromStopId = 'stop_kulshekar' AND :toStopId = 'stop_sjec'
+              AND t.routeId IN ('route_02', 'route_04')
+          )
         ORDER BY stFrom.arrivalMinutes ASC
     """)
     fun getTripsBetweenStops(fromStopId: String, toStopId: String): Flow<List<TripWithBusAndRoute>>
@@ -212,6 +216,10 @@ interface TransitDao {
             INNER JOIN stop_times stFrom ON t.tripId = stFrom.tripId AND stFrom.stopId = :fromStopId
             INNER JOIN stop_times stTo ON t.tripId = stTo.tripId AND stTo.stopId = :toStopId
             WHERE t.isActive = 1 AND stFrom.stopOrder < stTo.stopOrder
+            AND NOT (
+                :fromStopId = 'stop_kulshekar' AND :toStopId = 'stop_sjec'
+                AND t.routeId IN ('route_02', 'route_04')
+            )
         )
         ORDER BY st.tripId, st.stopOrder ASC
     """)

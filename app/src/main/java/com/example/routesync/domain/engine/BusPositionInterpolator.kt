@@ -1,7 +1,10 @@
 package com.example.routesync.domain.engine
 
 import com.example.routesync.core.util.TimeFormatUtils
+import com.example.routesync.domain.model.RouteCoordinate
 import com.example.routesync.domain.model.StopPoint
+import kotlin.math.cos
+import kotlin.math.hypot
 
 sealed class PositionState {
     abstract val latitude: Double
@@ -46,7 +49,8 @@ object BusPositionInterpolator {
      */
     fun interpolate(
         stops: List<StopPoint>,
-        currentTimeSeconds: Int
+        currentTimeSeconds: Int,
+        segmentShapes: Map<String, List<RouteCoordinate>> = emptyMap()
     ): PositionState? {
         val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
         if (validStops.isEmpty()) return null
@@ -100,8 +104,13 @@ object BusPositionInterpolator {
                 val elapsedInSegment = (currentTimeSeconds - prevSec).coerceAtLeast(0)
                 val fraction = (elapsedInSegment.toDouble() / segmentDuration.toDouble()).coerceIn(0.0, 1.0)
 
-                val lat = prev.latitude + (next.latitude - prev.latitude) * fraction
-                val lng = prev.longitude + (next.longitude - prev.longitude) * fraction
+                val roadPoints = segmentShapes["${prev.stopId}->${next.stopId}"]
+                val (lat, lng) = if (roadPoints != null && roadPoints.size >= 2) {
+                    interpolateAlongPolyline(roadPoints, fraction)
+                } else {
+                    (prev.latitude + (next.latitude - prev.latitude) * fraction) to
+                        (prev.longitude + (next.longitude - prev.longitude) * fraction)
+                }
                 val etaMinutesToNextStop = TimeFormatUtils.remainingMinutes(nextSec, currentTimeSeconds)
                 val progressPercent = (fraction * 100.0).toFloat()
 
@@ -122,5 +131,47 @@ object BusPositionInterpolator {
             longitude = lastStop.longitude,
             destStopName = lastStop.name
         )
+    }
+
+    private fun interpolateAlongPolyline(
+        points: List<RouteCoordinate>,
+        fraction: Double
+    ): Pair<Double, Double> {
+        val clamped = fraction.coerceIn(0.0, 1.0)
+        if (clamped <= 0.0) return points.first().latitude to points.first().longitude
+        if (clamped >= 1.0) return points.last().latitude to points.last().longitude
+
+        val segmentLengths = DoubleArray(points.size - 1)
+        var totalLength = 0.0
+        for (i in 0 until points.size - 1) {
+            val a = points[i]
+            val b = points[i + 1]
+            val avgLatRad = Math.toRadians((a.latitude + b.latitude) * 0.5)
+            val dLat = b.latitude - a.latitude
+            val dLng = (b.longitude - a.longitude) * cos(avgLatRad)
+            val len = hypot(dLat, dLng)
+            segmentLengths[i] = len
+            totalLength += len
+        }
+
+        if (totalLength <= 0.0) {
+            return points.first().latitude to points.first().longitude
+        }
+
+        val targetDistance = clamped * totalLength
+        var accumulated = 0.0
+        for (i in segmentLengths.indices) {
+            val segLen = segmentLengths[i]
+            if (accumulated + segLen >= targetDistance && segLen > 0.0) {
+                val localFraction = (targetDistance - accumulated) / segLen
+                val a = points[i]
+                val b = points[i + 1]
+                return (a.latitude + (b.latitude - a.latitude) * localFraction) to
+                    (a.longitude + (b.longitude - a.longitude) * localFraction)
+            }
+            accumulated += segLen
+        }
+
+        return points.last().latitude to points.last().longitude
     }
 }

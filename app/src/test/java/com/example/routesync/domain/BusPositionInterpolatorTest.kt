@@ -2,6 +2,7 @@ package com.example.routesync.domain
 
 import com.example.routesync.domain.engine.BusPositionInterpolator
 import com.example.routesync.domain.engine.PositionState
+import com.example.routesync.domain.model.RouteCoordinate
 import com.example.routesync.domain.model.StopPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -208,5 +209,25 @@ class BusPositionInterpolatorTest {
         // 4m 05s (245s) before Stop 2 at 08:10 AM (29400s) -> ceiling rounds to 5m
         val enRoute = BusPositionInterpolator.interpolate(stops, 29400 - 245) as PositionState.EnRoute
         assertEquals(5, enRoute.etaMinutesToNextStop)
+    }
+
+    @Test
+    fun testRoadShapeInterpolation_followsCornerWaypoint() {
+        val stops = listOf(
+            StopPoint("a", "Start", 12.8600, 74.8400, arrivalMinutes = 480),
+            StopPoint("b", "End", 12.8700, 74.8500, arrivalMinutes = 490)
+        )
+        // L-shaped road: goes north first to (12.8700, 74.8400), then east to (12.8700, 74.8500)
+        val shapes = mapOf(
+            "a->b" to listOf(
+                RouteCoordinate(12.8600, 74.8400),
+                RouteCoordinate(12.8700, 74.8400),
+                RouteCoordinate(12.8700, 74.8500)
+            )
+        )
+        // At 50% (08:05 AM = 29100s), bus should be near the corner (12.8700, 74.8400), not straight-line midpoint (12.8650, 74.8450)
+        val enRoute = BusPositionInterpolator.interpolate(stops, 29100, shapes) as PositionState.EnRoute
+        assertTrue("Expected lat near 12.8700 along road corner, was ${enRoute.latitude}", enRoute.latitude > 12.8690)
+        assertTrue("Expected lng near 74.8400 along road corner, was ${enRoute.longitude}", enRoute.longitude < 74.8410)
     }
 }

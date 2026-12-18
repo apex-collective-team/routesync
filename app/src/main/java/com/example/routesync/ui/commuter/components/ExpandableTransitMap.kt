@@ -112,11 +112,15 @@ fun ExpandableTransitMap(
     val selectedFromStopId = selectedFromStop?.stopId
     val selectedToStopId = selectedToStop?.stopId
     val hasStopPair = selectedFromStopId != null && selectedToStopId != null
+    // Kulshekar Chowki -> SJEC Gate is served by R1, R2 and R4 in the seed data,
+    // but only R1 should be shown for this stop pair (see TransitDao queries).
+    val isKulshekarToSjec = selectedFromStopId == "stop_kulshekar" && selectedToStopId == "stop_sjec"
     val selectedRoutePaths = if (hasStopPair) {
         routePaths.filter { path ->
             val fromIndex = path.stops.indexOfFirst { it.stopId == selectedFromStopId }
             val toIndex = path.stops.indexOfFirst { it.stopId == selectedToStopId }
-            fromIndex >= 0 && toIndex > fromIndex
+            fromIndex >= 0 && toIndex > fromIndex &&
+                !(isKulshekarToSjec && path.routeId in setOf("route_02", "route_04"))
         }
     } else {
         routePaths
@@ -145,6 +149,14 @@ fun ExpandableTransitMap(
             setTileSource(TileSourceFactory.MAPNIK)
             setUseDataConnection(true)
             setMultiTouchControls(true)
+            isVerticalMapRepetitionEnabled = false
+            isHorizontalMapRepetitionEnabled = false
+            minZoomLevel = TransitConfig.MIN_MAP_ZOOM
+            setScrollableAreaLimitLatitude(
+                MapView.getTileSystem().maxLatitude,
+                MapView.getTileSystem().minLatitude,
+                0
+            )
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(TransitConfig.DEFAULT_MAP_ZOOM)
             controller.setCenter(GeoPoint(TransitConfig.DEFAULT_MAP_LAT, TransitConfig.DEFAULT_MAP_LNG))
@@ -202,9 +214,13 @@ fun ExpandableTransitMap(
                 view.overlays.removeAll(existingRoutePaths)
 
                 displayedRoutePaths.forEach { path ->
-                    val points = path.stops
-                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                        .map { GeoPoint(it.latitude, it.longitude) }
+                    val points = if (path.shapePoints.size >= 2) {
+                        path.shapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                    } else {
+                        path.stops
+                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                            .map { GeoPoint(it.latitude, it.longitude) }
+                    }
                     if (points.size >= 2) {
                         view.overlays.add(0, Polyline(view).apply {
                             id = "route_path_${path.routeId}_${path.direction}"
@@ -213,6 +229,8 @@ fun ExpandableTransitMap(
                             outlinePaint.strokeWidth = if (hasStopPair) 12f else 8f
                             outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                             outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                            infoWindow = null
+                            setOnClickListener { _, _, _ -> false }
                         })
                     }
                 }
@@ -222,35 +240,41 @@ fun ExpandableTransitMap(
                     .filter { it.id?.startsWith("stop_pin_") == true }
                 view.overlays.removeAll(existingStopMarkers)
 
-                // Show every route's pins by default. Tracking narrows them to the
-                // route and direction the selected bus can actually travel.
-                val validStops = stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                // Show one marker per unique stop across displayed paths, keeping selected pins on top.
+                val isInitialOverview = !hasStopPair && trackedBus == null
+                val uniqueStopsById = linkedMapOf<String, Pair<StopPoint, Int>>()
                 displayedRoutePaths.forEach { path ->
-                        val pinColor = routePathColor(path.routeId)
-                        path.stops
-                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                            .forEach { stop ->
-                                val isSelected = stop.stopId == selectedStopId
-                                val marker = Marker(view).apply {
-                                    id = "stop_pin_${path.routeId}_${path.direction}_${stop.stopId}"
-                                    relatedObject = stop
-                                    position = GeoPoint(stop.latitude, stop.longitude)
-                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                    title = stop.name
-                                    snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
-                                    icon = tintedPinDrawable(
-                                        if (isSelected) selectedPinDrawable else pinDrawable,
-                                        pinColor
-                                    )
-                                    infoWindow = null
-                                    setOnMarkerClickListener { _, _ ->
-                                        onStopClick(stop)
-                                        true
-                                    }
-                                }
-                                view.overlays.add(marker)
+                    val pinColor = routePathColor(path.routeId, alpha = 255)
+                    path.stops
+                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                        .forEach { stop ->
+                            uniqueStopsById.putIfAbsent(stop.stopId, stop to pinColor)
+                        }
+                }
+                uniqueStopsById.values
+                    .sortedBy { (stop, _) -> stop.stopId == selectedStopId }
+                    .forEach { (stop, pinColor) ->
+                        val isSelected = stop.stopId == selectedStopId
+                        val marker = Marker(view).apply {
+                            id = "stop_pin_${stop.stopId}"
+                            relatedObject = stop
+                            position = GeoPoint(stop.latitude, stop.longitude)
+                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                            title = stop.name
+                            snippet = stop.landmark.ifEmpty { "Stop #${stop.stopOrder}" }
+                            icon = tintedPinDrawable(
+                                if (isSelected) selectedPinDrawable else pinDrawable,
+                                pinColor
+                            )
+                            alpha = if (isInitialOverview && !isSelected) 0.85f else 1.0f
+                            infoWindow = null
+                            setOnMarkerClickListener { _, _ ->
+                                onStopClick(stop)
+                                true
                             }
                         }
+                        view.overlays.add(marker)
+                    }
 
                 // --- Simulated Live Tracking Overlays (Polyline + Moving Bus Marker) ---
                 if (trackedBus != null) {
@@ -262,14 +286,20 @@ fun ExpandableTransitMap(
                             outlinePaint.strokeWidth = 10f
                             outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                             outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                            infoWindow = null
+                            setOnClickListener { _, _, _ -> false }
                         }
                         view.overlays.add(0, polyline)
                     } else {
                         polyline.outlinePaint.color = routeLineColor
                     }
-                    val routePoints = trackedBus.routeStops
-                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
-                        .map { GeoPoint(it.latitude, it.longitude) }
+                    val routePoints = if (trackedBus.routeShapePoints.size >= 2) {
+                        trackedBus.routeShapePoints.map { GeoPoint(it.latitude, it.longitude) }
+                    } else {
+                        trackedBus.routeStops
+                            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                            .map { GeoPoint(it.latitude, it.longitude) }
+                    }
                     polyline.setPoints(routePoints)
 
                     val posLat = trackedBus.positionState.latitude
@@ -294,10 +324,13 @@ fun ExpandableTransitMap(
 
                         if (lastTrackedTripId != trackedBus.tripId) {
                             lastTrackedTripId = trackedBus.tripId
-                            if (validStops.isNotEmpty()) {
-                                frameStops(view, validStops, animate = true)
-                            } else {
-                                view.controller.animateTo(targetGeoPoint)
+                            if (routePathsKey == lastFramedKey) {
+                                val trackedStops = trackedBus.routeStops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                                if (trackedStops.isNotEmpty()) {
+                                    frameStops(view, trackedStops, animate = true)
+                                } else {
+                                    view.controller.animateTo(targetGeoPoint)
+                                }
                             }
                         }
                     } else {
@@ -338,7 +371,14 @@ fun ExpandableTransitMap(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                onClick = { frameStops(mapView, stops, animate = true) },
+                onClick = {
+                    val targetStops = trackedBus?.routeStops?.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: displayedRoutePaths.flatMap { it.stops }.filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                            .takeIf { it.isNotEmpty() }
+                        ?: stops
+                    frameStops(mapView, targetStops, animate = true)
+                },
                 color = colors.surfaceCard,
                 contentColor = colors.inkSecondary,
                 border = BorderStroke(1.dp, colors.hairlineBorder),
@@ -539,7 +579,7 @@ fun ExpandableTransitMap(
     }
 }
 
-private fun routePathColor(routeId: String): Int {
+private fun routePathColor(routeId: String, alpha: Int = 210): Int {
     // Route IDs are sequential (route_01, route_02, …), so a hue hash puts
     // neighbouring routes too close together. Use a high-contrast palette instead.
     val routeHues = floatArrayOf(220f, 20f, 145f, 280f, 48f, 350f)
@@ -549,7 +589,7 @@ private fun routePathColor(routeId: String): Int {
     val paletteIndex = routeNumber?.minus(1)?.let { Math.floorMod(it, routeHues.size) }
         ?: Math.floorMod(routeId.hashCode(), routeHues.size)
     val hue = routeHues[paletteIndex]
-    return Color.HSVToColor(210, floatArrayOf(hue, 0.72f, 0.82f))
+    return Color.HSVToColor(alpha, floatArrayOf(hue, 0.72f, 0.82f))
 }
 
 private fun tintedPinDrawable(source: Drawable, color: Int): Drawable {

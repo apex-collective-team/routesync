@@ -29,6 +29,9 @@ object TransitConfig {
     /** Default initial map zoom level. */
     const val DEFAULT_MAP_ZOOM: Double = 13.5
 
+    /** Minimum allowed map zoom level to prevent zooming out past the world bounds. */
+    const val MIN_MAP_ZOOM: Double = 4.0
+
     /** Collapsed height fraction of the OSMdroid map in commuter view. */
     const val MAP_COLLAPSED_HEIGHT_FRACTION: Float = 0.40f
 
@@ -36,7 +39,7 @@ object TransitConfig {
     const val MAP_EXPANDED_HEIGHT_FRACTION: Float = 0.88f
 
     /** Baseline version for seed catalog in assets/seed_routes.json. */
-    const val LOCAL_SEED_VERSION: Long = 4L
+    const val LOCAL_SEED_VERSION: Long = 5L
 
     /** Default reminder lead time in minutes before scheduled arrival (10 minutes). */
     const val DEFAULT_REMINDER_LEAD_MINUTES: Int = 10

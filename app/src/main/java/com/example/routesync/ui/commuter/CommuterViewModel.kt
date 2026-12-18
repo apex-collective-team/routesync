@@ -283,7 +283,11 @@ class CommuterViewModel(
                             TimeFormatUtils.formatCountdown(row.arrivalMinutes, inputs.nowSeconds)
                         }
 
-                        val posState = BusPositionInterpolator.interpolate(orderedStopPoints, inputs.nowSeconds)
+                        val posState = BusPositionInterpolator.interpolate(
+                            stops = orderedStopPoints,
+                            currentTimeSeconds = inputs.nowSeconds,
+                            segmentShapes = transitRepository.getRouteSegmentShapes()
+                        )
                         val livePositionText = when (posState) {
                             is PositionState.AtOrigin ->
                                 "At Origin • Departs ${TimeFormatUtils.minutesTo12Hour(originDepartureMinutes)}"
@@ -406,7 +410,7 @@ class CommuterViewModel(
                 }
 
                 val trackedBusUi = trackedTrip?.let { trip ->
-                    val stopsById = stops.associateBy { it.stopId }
+                    val stopsById = allStops.associateBy { it.stopId }
                     val enrichedTripStops = trip.stopTimes.map { st ->
                         val matched = stopsById[st.stopId]
                         if (matched != null && (st.name.isBlank() || (st.latitude == 0.0 && st.longitude == 0.0))) {
@@ -423,7 +427,12 @@ class CommuterViewModel(
                     val stopsForTrip = enrichedTripStops.ifEmpty {
                         stops.filter { it.latitude != 0.0 || it.longitude != 0.0 }
                     }
-                    val pos = BusPositionInterpolator.interpolate(stopsForTrip, inputs.nowSeconds)
+                    val segmentShapes = transitRepository.getRouteSegmentShapes()
+                    val pos = BusPositionInterpolator.interpolate(
+                        stops = stopsForTrip,
+                        currentTimeSeconds = inputs.nowSeconds,
+                        segmentShapes = segmentShapes
+                    )
                     val anchoredStop = effectiveBoardingStopId?.let { bId ->
                         stopsForTrip.firstOrNull { it.stopId == bId }
                     }
@@ -456,6 +465,7 @@ class CommuterViewModel(
                             routeCode = trip.routeCode,
                             positionState = positionState,
                             routeStops = stopsForTrip,
+                            routeShapePoints = transitRepository.buildRouteShapePoints(stopsForTrip, segmentShapes),
                             boardingStopName = anchoredStop?.name,
                             etaToBoardingStopMinutes = etaToBoardingMin,
                             passedBoardingStopMinutes = passedBoardingMin
@@ -666,13 +676,17 @@ class CommuterViewModel(
     }
 
     suspend fun toggleReminder(trip: BusTripUi, stopName: String): ReminderToggleResult {
-        val currentStops = uiState.value.stops
-        val stopId = _selectedBoardingStopId.value
+        val state = uiState.value
+        val currentStops = state.stops
+        val stopId = state.selectedBoardingStopId
+            ?: state.selectedFromStop?.stopId
             ?: trip.stopTimes.firstOrNull()?.stopId
             ?: currentStops.firstOrNull()?.stopId
             ?: "origin"
         val resolvedStopName = currentStops.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
+            ?: state.allStops.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
             ?: trip.stopTimes.firstOrNull { it.stopId == stopId }?.name?.takeIf { it.isNotBlank() }
+            ?: trip.targetStopName.takeIf { it.isNotBlank() }
             ?: stopName
         return reminderScheduler.toggleReminder(trip, stopId, resolvedStopName)
     }

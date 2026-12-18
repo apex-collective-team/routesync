@@ -11,6 +11,7 @@ import com.example.routesync.data.local.entity.StopEntity
 import com.example.routesync.data.local.entity.StopTimeEntity
 import com.example.routesync.data.local.entity.TripEntity
 import com.example.routesync.data.prefs.AppPreferences
+import com.example.routesync.domain.model.RouteCoordinate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -28,6 +29,44 @@ class SeedDataLoader(
     companion object {
         private const val TAG = "SeedDataLoader"
         private const val SEED_FILE = "seed_routes.json"
+        private const val ROUTE_SHAPES_FILE = "route_shapes.json"
+    }
+
+    @Volatile
+    private var cachedSegmentShapes: Map<String, List<RouteCoordinate>>? = null
+
+    /**
+     * Loads precomputed road-snapped coordinates keyed by "fromStopId->toStopId"
+     * from assets/route_shapes.json. Purely local so Firestore sync is unaffected.
+     */
+    fun loadRouteSegmentShapes(): Map<String, List<RouteCoordinate>> {
+        cachedSegmentShapes?.let { return it }
+        val loaded = runCatching {
+            val jsonText = context.assets.open(ROUTE_SHAPES_FILE).bufferedReader().use { it.readText() }
+            val segmentsObj = JSONObject(jsonText).optJSONObject("segments") ?: return@runCatching emptyMap()
+            buildMap<String, List<RouteCoordinate>> {
+                val keys = segmentsObj.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val arr = segmentsObj.optJSONArray(key) ?: continue
+                    val points = ArrayList<RouteCoordinate>(arr.length())
+                    for (i in 0 until arr.length()) {
+                        val pair = arr.optJSONArray(i) ?: continue
+                        if (pair.length() >= 2) {
+                            points.add(RouteCoordinate(pair.getDouble(0), pair.getDouble(1)))
+                        }
+                    }
+                    if (points.size >= 2) {
+                        put(key, points)
+                    }
+                }
+            }
+        }.getOrElse { e ->
+            Log.w(TAG, "Failed to load $ROUTE_SHAPES_FILE; falling back to straight segments", e)
+            emptyMap()
+        }
+        cachedSegmentShapes = loaded
+        return loaded
     }
 
     private data class ParsedSeedCatalog(
