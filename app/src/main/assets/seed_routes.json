@@ -1,0 +1,4945 @@
+{
+  "schemaVersion": 5,
+  "routes": [
+    {
+      "routeId": "route_01",
+      "routeCode": "R1",
+      "name": "Statebank ↔ SJEC / Vamanjoor",
+      "outboundLabel": "Statebank → SJEC",
+      "inboundLabel": "SJEC → Statebank",
+      "corridorTag": "Vamanjoor Corridor",
+      "isActive": true
+    },
+    {
+      "routeId": "route_02",
+      "routeCode": "R2",
+      "name": "Kankanady ↔ SJEC / Vamanjoor",
+      "outboundLabel": "Kankanady → SJEC",
+      "inboundLabel": "SJEC → Kankanady",
+      "corridorTag": "Vamanjoor Corridor",
+      "isActive": true
+    },
+    {
+      "routeId": "route_03",
+      "routeCode": "R3",
+      "name": "Moodbidri ↔ SJEC / Vamanjoor",
+      "outboundLabel": "Moodbidri → SJEC",
+      "inboundLabel": "SJEC → Moodbidri",
+      "corridorTag": "Vamanjoor Corridor",
+      "isActive": true
+    },
+    {
+      "routeId": "route_04",
+      "routeCode": "R4",
+      "name": "Kavoor ↔ SJEC / Vamanjoor",
+      "outboundLabel": "Kavoor → SJEC",
+      "inboundLabel": "SJEC → Kavoor",
+      "corridorTag": "Vamanjoor Corridor",
+      "isActive": true
+    }
+  ],
+  "stops": [
+    {
+      "stopId": "stop_statebank",
+      "name": "Statebank (Hampankatta)",
+      "latitude": 12.863594,
+      "longitude": 74.837654,
+      "landmark": "Near Mangalore Central Railway Station"
+    },
+    {
+      "stopId": "stop_jyothi",
+      "name": "Jyothi Circle (Ambedkar Circle)",
+      "latitude": 12.871523,
+      "longitude": 74.845699,
+      "landmark": "Ambedkar Circle / KMC Hospital"
+    },
+    {
+      "stopId": "stop_nanthoor",
+      "name": "Nanthoor Junction",
+      "latitude": 12.879777,
+      "longitude": 74.869534,
+      "landmark": "Nanthoor Circle / Kadri Park Cross"
+    },
+    {
+      "stopId": "stop_kulshekar",
+      "name": "Kulshekar Chowki",
+      "latitude": 12.890363,
+      "longitude": 74.887099,
+      "landmark": "Kaikanje Cross / Kulshekar Church"
+    },
+    {
+      "stopId": "stop_vamanjoor",
+      "name": "Vamanjoor Junction",
+      "latitude": 12.91682,
+      "longitude": 74.90166,
+      "landmark": "Pilikula Nisargadhama Cross"
+    },
+    {
+      "stopId": "stop_sjec",
+      "name": "SJEC Gate",
+      "latitude": 12.911216,
+      "longitude": 74.897272,
+      "landmark": "St Joseph Engineering College Main Gate"
+    },
+    {
+      "stopId": "stop_kankanady",
+      "name": "Kankanady Circle",
+      "latitude": 12.865458,
+      "longitude": 74.85673,
+      "landmark": "Father Muller Hospital Gate"
+    },
+    {
+      "stopId": "stop_pumpwell",
+      "name": "Pumpwell Circle (Mahaveer)",
+      "latitude": 12.861265,
+      "longitude": 74.866493,
+      "landmark": "Mahaveer Circle Bus Bay"
+    },
+    {
+      "stopId": "stop_bikarnakatte",
+      "name": "Bikarnakatte",
+      "latitude": 12.883934,
+      "longitude": 74.875862,
+      "landmark": "Infant Jesus Shrine"
+    },
+    {
+      "stopId": "stop_moodbidri",
+      "name": "Moodbidri Bus Stand",
+      "latitude": 13.069368,
+      "longitude": 74.996106,
+      "landmark": "Alva's Vidyavardhaka Sangha"
+    },
+    {
+      "stopId": "stop_ganjimutt",
+      "name": "Ganjimutt Junction",
+      "latitude": 12.9825,
+      "longitude": 74.954879,
+      "landmark": "Ganjimutt Industrial Cross"
+    },
+    {
+      "stopId": "stop_kaikamba",
+      "name": "Kaikamba Junction",
+      "latitude": 12.954944,
+      "longitude": 74.933855,
+      "landmark": "Gurupura Kaikamba Circle"
+    },
+    {
+      "stopId": "stop_gurupura",
+      "name": "Gurupura Town",
+      "latitude": 12.931972,
+      "longitude": 74.918245,
+      "landmark": "Phalguni River Bridge Cross"
+    },
+    {
+      "stopId": "stop_kavoor",
+      "name": "Kavoor Junction",
+      "latitude": 12.92312,
+      "longitude": 74.862649,
+      "landmark": "Mahalingeshwara Temple Road"
+    },
+    {
+      "stopId": "stop_bondel",
+      "name": "Bondel Circle",
+      "latitude": 12.914108,
+      "longitude": 74.872308,
+      "landmark": "Bondel Church Cross"
+    },
+    {
+      "stopId": "stop_padavinangady",
+      "name": "Padavinangady Cross",
+      "latitude": 12.902641,
+      "longitude": 74.878473,
+      "landmark": "Bajpe Airport Road Cross"
+    }
+  ],
+  "buses": [
+    {
+      "busId": "bus_01",
+      "busNumber": "KA-19-F-1201",
+      "displayName": "City Liner 3B",
+      "trackerHashId": "TRK-3B-101",
+      "isActive": true
+    },
+    {
+      "busId": "bus_02",
+      "busNumber": "KA-19-F-1202",
+      "displayName": "Canara Express 3C",
+      "trackerHashId": "TRK-3C-204",
+      "isActive": true
+    },
+    {
+      "busId": "bus_03",
+      "busNumber": "KA-19-F-1405",
+      "displayName": "Coastal Star 15",
+      "trackerHashId": "TRK-15-301",
+      "isActive": true
+    },
+    {
+      "busId": "bus_04",
+      "busNumber": "KA-19-F-1510",
+      "displayName": "Vamanjoor Rider 19",
+      "trackerHashId": "TRK-19-402",
+      "isActive": true
+    },
+    {
+      "busId": "bus_05",
+      "busNumber": "KA-19-F-1620",
+      "displayName": "Campus Shuttle 22",
+      "trackerHashId": "TRK-22-503",
+      "isActive": true
+    },
+    {
+      "busId": "bus_06",
+      "busNumber": "KA-19-F-1735",
+      "displayName": "Kudla Express 27",
+      "trackerHashId": "TRK-27-601",
+      "isActive": true
+    },
+    {
+      "busId": "bus_07",
+      "busNumber": "KA-19-F-1840",
+      "displayName": "Moodbidri Prince 31",
+      "trackerHashId": "TRK-31-702",
+      "isActive": true
+    },
+    {
+      "busId": "bus_08",
+      "busNumber": "KA-19-F-1955",
+      "displayName": "Alva's Cruiser 31A",
+      "trackerHashId": "TRK-31A-705",
+      "isActive": true
+    },
+    {
+      "busId": "bus_09",
+      "busNumber": "KA-19-F-2060",
+      "displayName": "Bondel Metro 4A",
+      "trackerHashId": "TRK-4A-801",
+      "isActive": true
+    },
+    {
+      "busId": "bus_10",
+      "busNumber": "KA-19-F-2175",
+      "displayName": "Kavoor Swift 4B",
+      "trackerHashId": "TRK-4B-802",
+      "isActive": true
+    }
+  ],
+  "trips": [
+    {
+      "tripId": "trip_001",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 375,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 375
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 380
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 387
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 395
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 403
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 407
+        }
+      ]
+    },
+    {
+      "tripId": "trip_002",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 435,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 435
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 440
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 447
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 455
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 463
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 467
+        }
+      ]
+    },
+    {
+      "tripId": "trip_003",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 480,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 480
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 485
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 492
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 500
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 508
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 512
+        }
+      ]
+    },
+    {
+      "tripId": "trip_004",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 525,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 525
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 530
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 537
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 545
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 553
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 557
+        }
+      ]
+    },
+    {
+      "tripId": "trip_005",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 570,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 570
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 575
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 582
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 590
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 598
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 602
+        }
+      ]
+    },
+    {
+      "tripId": "trip_006",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 615,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 615
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 620
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 627
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 635
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 643
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 647
+        }
+      ]
+    },
+    {
+      "tripId": "trip_007",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 675,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 675
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 680
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 687
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 695
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 703
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 707
+        }
+      ]
+    },
+    {
+      "tripId": "trip_008",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 735,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 735
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 740
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 747
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 755
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 763
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 767
+        }
+      ]
+    },
+    {
+      "tripId": "trip_009",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 795,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 795
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 800
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 807
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 815
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 823
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 827
+        }
+      ]
+    },
+    {
+      "tripId": "trip_010",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 855,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 855
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 860
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 867
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 875
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 883
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 887
+        }
+      ]
+    },
+    {
+      "tripId": "trip_011",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 915,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 915
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 920
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 927
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 935
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 943
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 947
+        }
+      ]
+    },
+    {
+      "tripId": "trip_012",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 975,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 975
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 980
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 987
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 995
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1003
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1007
+        }
+      ]
+    },
+    {
+      "tripId": "trip_013",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1020,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 1020
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 1025
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1032
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1040
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1048
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1052
+        }
+      ]
+    },
+    {
+      "tripId": "trip_014",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1065,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 1065
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 1070
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1077
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1085
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1093
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1097
+        }
+      ]
+    },
+    {
+      "tripId": "trip_015",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1110,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 1110
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 1115
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1122
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1130
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1138
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1142
+        }
+      ]
+    },
+    {
+      "tripId": "trip_016",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1155,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 1155
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 1160
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1167
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1175
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1183
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1187
+        }
+      ]
+    },
+    {
+      "tripId": "trip_017",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1215,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 1215
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 1220
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1227
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1235
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1243
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1247
+        }
+      ]
+    },
+    {
+      "tripId": "trip_018",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1275,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 1275
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 1280
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1287
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1295
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1303
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1307
+        }
+      ]
+    },
+    {
+      "tripId": "trip_019",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1335,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 1,
+          "arrivalMinutes": 1335
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 2,
+          "arrivalMinutes": 1340
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1347
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1355
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1363
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1367
+        }
+      ]
+    },
+    {
+      "tripId": "trip_020",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 415,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 415
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 419
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 427
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 435
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 442
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 447
+        }
+      ]
+    },
+    {
+      "tripId": "trip_021",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 475,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 475
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 479
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 487
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 495
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 502
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 507
+        }
+      ]
+    },
+    {
+      "tripId": "trip_022",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 520,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 520
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 524
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 532
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 540
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 547
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 552
+        }
+      ]
+    },
+    {
+      "tripId": "trip_023",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 565,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 565
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 569
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 577
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 585
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 592
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 597
+        }
+      ]
+    },
+    {
+      "tripId": "trip_024",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 610,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 610
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 614
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 622
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 630
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 637
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 642
+        }
+      ]
+    },
+    {
+      "tripId": "trip_025",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 655,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 655
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 659
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 667
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 675
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 682
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 687
+        }
+      ]
+    },
+    {
+      "tripId": "trip_026",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 715,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 715
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 719
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 727
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 735
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 742
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 747
+        }
+      ]
+    },
+    {
+      "tripId": "trip_027",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 775,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 775
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 779
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 787
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 795
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 802
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 807
+        }
+      ]
+    },
+    {
+      "tripId": "trip_028",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 835,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 835
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 839
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 847
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 855
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 862
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 867
+        }
+      ]
+    },
+    {
+      "tripId": "trip_029",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 895,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 895
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 899
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 907
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 915
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 922
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 927
+        }
+      ]
+    },
+    {
+      "tripId": "trip_030",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 955,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 955
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 959
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 967
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 975
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 982
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 987
+        }
+      ]
+    },
+    {
+      "tripId": "trip_031",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1015,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1015
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1019
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1027
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1035
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1042
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1047
+        }
+      ]
+    },
+    {
+      "tripId": "trip_032",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1060,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1060
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1064
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1072
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1080
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1087
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1092
+        }
+      ]
+    },
+    {
+      "tripId": "trip_033",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1105,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1105
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1109
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1117
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1125
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1132
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1137
+        }
+      ]
+    },
+    {
+      "tripId": "trip_034",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1150,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1150
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1154
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1162
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1170
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1177
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1182
+        }
+      ]
+    },
+    {
+      "tripId": "trip_035",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1195,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1195
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1199
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1207
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1215
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1222
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1227
+        }
+      ]
+    },
+    {
+      "tripId": "trip_036",
+      "busId": "bus_05",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1255,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1255
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1259
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1267
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1275
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1282
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1287
+        }
+      ]
+    },
+    {
+      "tripId": "trip_037",
+      "busId": "bus_01",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1315,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1315
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1319
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1327
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1335
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1342
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1347
+        }
+      ]
+    },
+    {
+      "tripId": "trip_038",
+      "busId": "bus_02",
+      "routeId": "route_01",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1350,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1350
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1354
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1362
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 4,
+          "arrivalMinutes": 1370
+        },
+        {
+          "stopId": "stop_jyothi",
+          "stopOrder": 5,
+          "arrivalMinutes": 1377
+        },
+        {
+          "stopId": "stop_statebank",
+          "stopOrder": 6,
+          "arrivalMinutes": 1382
+        }
+      ]
+    },
+    {
+      "tripId": "trip_039",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 390,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 390
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 396
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 403
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 408
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 414
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 422
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 426
+        }
+      ]
+    },
+    {
+      "tripId": "trip_040",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 450,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 450
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 456
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 463
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 468
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 474
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 482
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 486
+        }
+      ]
+    },
+    {
+      "tripId": "trip_041",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 500,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 500
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 506
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 513
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 518
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 524
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 532
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 536
+        }
+      ]
+    },
+    {
+      "tripId": "trip_042",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 550,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 550
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 556
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 563
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 568
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 574
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 582
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 586
+        }
+      ]
+    },
+    {
+      "tripId": "trip_043",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 630,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 630
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 636
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 643
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 648
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 654
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 662
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 666
+        }
+      ]
+    },
+    {
+      "tripId": "trip_044",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 720,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 720
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 726
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 733
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 738
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 744
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 752
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 756
+        }
+      ]
+    },
+    {
+      "tripId": "trip_045",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 810,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 810
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 816
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 823
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 828
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 834
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 842
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 846
+        }
+      ]
+    },
+    {
+      "tripId": "trip_046",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 900,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 900
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 906
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 913
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 918
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 924
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 932
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 936
+        }
+      ]
+    },
+    {
+      "tripId": "trip_047",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 990,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 990
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 996
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1003
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1008
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 1014
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1022
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 1026
+        }
+      ]
+    },
+    {
+      "tripId": "trip_048",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1040,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 1040
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 1046
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1053
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1058
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 1064
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1072
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 1076
+        }
+      ]
+    },
+    {
+      "tripId": "trip_049",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1090,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 1090
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 1096
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1103
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1108
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 1114
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1122
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 1126
+        }
+      ]
+    },
+    {
+      "tripId": "trip_050",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1170,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 1170
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 1176
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1183
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1188
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 1194
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1202
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 1206
+        }
+      ]
+    },
+    {
+      "tripId": "trip_051",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1260,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 1,
+          "arrivalMinutes": 1260
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 2,
+          "arrivalMinutes": 1266
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 3,
+          "arrivalMinutes": 1273
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1278
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 5,
+          "arrivalMinutes": 1284
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1292
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 7,
+          "arrivalMinutes": 1296
+        }
+      ]
+    },
+    {
+      "tripId": "trip_052",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 435,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 435
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 439
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 447
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 453
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 458
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 465
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 471
+        }
+      ]
+    },
+    {
+      "tripId": "trip_053",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 495,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 495
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 499
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 507
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 513
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 518
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 525
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 531
+        }
+      ]
+    },
+    {
+      "tripId": "trip_054",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 545,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 545
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 549
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 557
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 563
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 568
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 575
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 581
+        }
+      ]
+    },
+    {
+      "tripId": "trip_055",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 595,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 595
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 599
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 607
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 613
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 618
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 625
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 631
+        }
+      ]
+    },
+    {
+      "tripId": "trip_056",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 675,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 675
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 679
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 687
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 693
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 698
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 705
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 711
+        }
+      ]
+    },
+    {
+      "tripId": "trip_057",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 765,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 765
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 769
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 777
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 783
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 788
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 795
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 801
+        }
+      ]
+    },
+    {
+      "tripId": "trip_058",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 855,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 855
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 859
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 867
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 873
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 878
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 885
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 891
+        }
+      ]
+    },
+    {
+      "tripId": "trip_059",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 945,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 945
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 949
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 957
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 963
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 968
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 975
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 981
+        }
+      ]
+    },
+    {
+      "tripId": "trip_060",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1035,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1035
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1039
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1047
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1053
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1058
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 1065
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 1071
+        }
+      ]
+    },
+    {
+      "tripId": "trip_061",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1085,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1085
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1089
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1097
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1103
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1108
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 1115
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 1121
+        }
+      ]
+    },
+    {
+      "tripId": "trip_062",
+      "busId": "bus_06",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1135,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1135
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1139
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1147
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1153
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1158
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 1165
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 1171
+        }
+      ]
+    },
+    {
+      "tripId": "trip_063",
+      "busId": "bus_03",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1215,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1215
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1219
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1227
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1233
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1238
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 1245
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 1251
+        }
+      ]
+    },
+    {
+      "tripId": "trip_064",
+      "busId": "bus_04",
+      "routeId": "route_02",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1305,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1305
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1309
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1317
+        },
+        {
+          "stopId": "stop_bikarnakatte",
+          "stopOrder": 4,
+          "arrivalMinutes": 1323
+        },
+        {
+          "stopId": "stop_nanthoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1328
+        },
+        {
+          "stopId": "stop_pumpwell",
+          "stopOrder": 6,
+          "arrivalMinutes": 1335
+        },
+        {
+          "stopId": "stop_kankanady",
+          "stopOrder": 7,
+          "arrivalMinutes": 1341
+        }
+      ]
+    },
+    {
+      "tripId": "trip_065",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 380,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 380
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 394
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 402
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 410
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 417
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 420
+        }
+      ]
+    },
+    {
+      "tripId": "trip_066",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 440,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 440
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 454
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 462
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 470
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 477
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 480
+        }
+      ]
+    },
+    {
+      "tripId": "trip_067",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 510,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 510
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 524
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 532
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 540
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 547
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 550
+        }
+      ]
+    },
+    {
+      "tripId": "trip_068",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 580,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 580
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 594
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 602
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 610
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 617
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 620
+        }
+      ]
+    },
+    {
+      "tripId": "trip_069",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 660,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 660
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 674
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 682
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 690
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 697
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 700
+        }
+      ]
+    },
+    {
+      "tripId": "trip_070",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 750,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 750
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 764
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 772
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 780
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 787
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 790
+        }
+      ]
+    },
+    {
+      "tripId": "trip_071",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 840,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 840
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 854
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 862
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 870
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 877
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 880
+        }
+      ]
+    },
+    {
+      "tripId": "trip_072",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 930,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 930
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 944
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 952
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 960
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 967
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 970
+        }
+      ]
+    },
+    {
+      "tripId": "trip_073",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1010,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 1010
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 1024
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 1032
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 1040
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1047
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1050
+        }
+      ]
+    },
+    {
+      "tripId": "trip_074",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1070,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 1070
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 1084
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 1092
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 1100
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1107
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1110
+        }
+      ]
+    },
+    {
+      "tripId": "trip_075",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1140,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 1140
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 1154
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 1162
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 1170
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1177
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1180
+        }
+      ]
+    },
+    {
+      "tripId": "trip_076",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1230,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 1,
+          "arrivalMinutes": 1230
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 2,
+          "arrivalMinutes": 1244
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 3,
+          "arrivalMinutes": 1252
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 4,
+          "arrivalMinutes": 1260
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 5,
+          "arrivalMinutes": 1267
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 6,
+          "arrivalMinutes": 1270
+        }
+      ]
+    },
+    {
+      "tripId": "trip_077",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 430,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 430
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 433
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 440
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 448
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 456
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 470
+        }
+      ]
+    },
+    {
+      "tripId": "trip_078",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 490,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 490
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 493
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 500
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 508
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 516
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 530
+        }
+      ]
+    },
+    {
+      "tripId": "trip_079",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 560,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 560
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 563
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 570
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 578
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 586
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 600
+        }
+      ]
+    },
+    {
+      "tripId": "trip_080",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 630,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 630
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 633
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 640
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 648
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 656
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 670
+        }
+      ]
+    },
+    {
+      "tripId": "trip_081",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 710,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 710
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 713
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 720
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 728
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 736
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 750
+        }
+      ]
+    },
+    {
+      "tripId": "trip_082",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 800,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 800
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 803
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 810
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 818
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 826
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 840
+        }
+      ]
+    },
+    {
+      "tripId": "trip_083",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 890,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 890
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 893
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 900
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 908
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 916
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 930
+        }
+      ]
+    },
+    {
+      "tripId": "trip_084",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 980,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 980
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 983
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 990
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 998
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 1006
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 1020
+        }
+      ]
+    },
+    {
+      "tripId": "trip_085",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1060,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 1060
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 1063
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 1070
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 1078
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 1086
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 1100
+        }
+      ]
+    },
+    {
+      "tripId": "trip_086",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1120,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 1120
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 1123
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 1130
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 1138
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 1146
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 1160
+        }
+      ]
+    },
+    {
+      "tripId": "trip_087",
+      "busId": "bus_08",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1190,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 1190
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 1193
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 1200
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 1208
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 1216
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 1230
+        }
+      ]
+    },
+    {
+      "tripId": "trip_088",
+      "busId": "bus_07",
+      "routeId": "route_03",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1280,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 1,
+          "arrivalMinutes": 1280
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 2,
+          "arrivalMinutes": 1283
+        },
+        {
+          "stopId": "stop_gurupura",
+          "stopOrder": 3,
+          "arrivalMinutes": 1290
+        },
+        {
+          "stopId": "stop_kaikamba",
+          "stopOrder": 4,
+          "arrivalMinutes": 1298
+        },
+        {
+          "stopId": "stop_ganjimutt",
+          "stopOrder": 5,
+          "arrivalMinutes": 1306
+        },
+        {
+          "stopId": "stop_moodbidri",
+          "stopOrder": 6,
+          "arrivalMinutes": 1320
+        }
+      ]
+    },
+    {
+      "tripId": "trip_089",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 405,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 405
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 411
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 417
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 424
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 432
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 435
+        }
+      ]
+    },
+    {
+      "tripId": "trip_090",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 465,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 465
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 471
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 477
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 484
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 492
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 495
+        }
+      ]
+    },
+    {
+      "tripId": "trip_091",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 515,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 515
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 521
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 527
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 534
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 542
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 545
+        }
+      ]
+    },
+    {
+      "tripId": "trip_092",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 565,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 565
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 571
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 577
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 584
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 592
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 595
+        }
+      ]
+    },
+    {
+      "tripId": "trip_093",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 645,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 645
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 651
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 657
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 664
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 672
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 675
+        }
+      ]
+    },
+    {
+      "tripId": "trip_094",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 735,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 735
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 741
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 747
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 754
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 762
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 765
+        }
+      ]
+    },
+    {
+      "tripId": "trip_095",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 825,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 825
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 831
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 837
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 844
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 852
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 855
+        }
+      ]
+    },
+    {
+      "tripId": "trip_096",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 915,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 915
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 921
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 927
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 934
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 942
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 945
+        }
+      ]
+    },
+    {
+      "tripId": "trip_097",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1005,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1005
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 1011
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 1017
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1024
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1032
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1035
+        }
+      ]
+    },
+    {
+      "tripId": "trip_098",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1055,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1055
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 1061
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 1067
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1074
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1082
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1085
+        }
+      ]
+    },
+    {
+      "tripId": "trip_099",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1125,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1125
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 1131
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 1137
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1144
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1152
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1155
+        }
+      ]
+    },
+    {
+      "tripId": "trip_100",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1200,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1200
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 1206
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 1212
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1219
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1227
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1230
+        }
+      ]
+    },
+    {
+      "tripId": "trip_101",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "TO_CAMPUS",
+      "departureMinutes": 1290,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1290
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 2,
+          "arrivalMinutes": 1296
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 3,
+          "arrivalMinutes": 1302
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 4,
+          "arrivalMinutes": 1309
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 5,
+          "arrivalMinutes": 1317
+        },
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1320
+        }
+      ]
+    },
+    {
+      "tripId": "trip_102",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 445,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 445
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 448
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 456
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 463
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 469
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 475
+        }
+      ]
+    },
+    {
+      "tripId": "trip_103",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 505,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 505
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 508
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 516
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 523
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 529
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 535
+        }
+      ]
+    },
+    {
+      "tripId": "trip_104",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 555,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 555
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 558
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 566
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 573
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 579
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 585
+        }
+      ]
+    },
+    {
+      "tripId": "trip_105",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 605,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 605
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 608
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 616
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 623
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 629
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 635
+        }
+      ]
+    },
+    {
+      "tripId": "trip_106",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 685,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 685
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 688
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 696
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 703
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 709
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 715
+        }
+      ]
+    },
+    {
+      "tripId": "trip_107",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 775,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 775
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 778
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 786
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 793
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 799
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 805
+        }
+      ]
+    },
+    {
+      "tripId": "trip_108",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 865,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 865
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 868
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 876
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 883
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 889
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 895
+        }
+      ]
+    },
+    {
+      "tripId": "trip_109",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 955,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 955
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 958
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 966
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 973
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 979
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 985
+        }
+      ]
+    },
+    {
+      "tripId": "trip_110",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1045,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1045
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1048
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1056
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 1063
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 1069
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1075
+        }
+      ]
+    },
+    {
+      "tripId": "trip_111",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1095,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1095
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1098
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1106
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 1113
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 1119
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1125
+        }
+      ]
+    },
+    {
+      "tripId": "trip_112",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1165,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1165
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1168
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1176
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 1183
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 1189
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1195
+        }
+      ]
+    },
+    {
+      "tripId": "trip_113",
+      "busId": "bus_09",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1240,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1240
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1243
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1251
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 1258
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 1264
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1270
+        }
+      ]
+    },
+    {
+      "tripId": "trip_114",
+      "busId": "bus_10",
+      "routeId": "route_04",
+      "direction": "FROM_CAMPUS",
+      "departureMinutes": 1330,
+      "isActive": true,
+      "stopTimes": [
+        {
+          "stopId": "stop_vamanjoor",
+          "stopOrder": 1,
+          "arrivalMinutes": 1330
+        },
+        {
+          "stopId": "stop_sjec",
+          "stopOrder": 2,
+          "arrivalMinutes": 1333
+        },
+        {
+          "stopId": "stop_kulshekar",
+          "stopOrder": 3,
+          "arrivalMinutes": 1341
+        },
+        {
+          "stopId": "stop_padavinangady",
+          "stopOrder": 4,
+          "arrivalMinutes": 1348
+        },
+        {
+          "stopId": "stop_bondel",
+          "stopOrder": 5,
+          "arrivalMinutes": 1354
+        },
+        {
+          "stopId": "stop_kavoor",
+          "stopOrder": 6,
+          "arrivalMinutes": 1360
+        }
+      ]
+    }
+  ],
+  "staff_accounts": [
+    {
+      "staffId": "DRV001",
+      "pin": "1234",
+      "role": "DRIVER",
+      "assignedBusId": "bus_01",
+      "displayName": "Ramesh Kumar (Driver)",
+      "isActive": true
+    },
+    {
+      "staffId": "ADM001",
+      "pin": "4321",
+      "role": "BUS_ADMIN",
+      "assignedBusId": null,
+      "displayName": "Suresh (Bus Admin)",
+      "isActive": true
+    },
+    {
+      "staffId": "SUP001",
+      "pin": "9999",
+      "role": "SUPER_ADMIN",
+      "assignedBusId": null,
+      "displayName": "Apex Fleet Director",
+      "isActive": true
+    }
+  ]
+}

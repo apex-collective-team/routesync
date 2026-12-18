@@ -46,3 +46,10 @@ captures/
 # Secrets & environment
 *.secret
 secrets.properties
+google-services.json
+app/google-services.json
+
+
+# Local AI & design skill guides
+SKILL.md
+\# DESIGN_SYSTEM.md

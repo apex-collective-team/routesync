@@ -1,12 +1,30 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# RouteSync R8 / ProGuard Keep Rules
+# Combined automatically by AGP 9 from src/main/keepRules/
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve generic signatures, annotations, and metadata for Room & Firestore reflection
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,RuntimeInvisibleAnnotations
+
+# Firebase Firestore DTOs (toObject / set serialization via reflection)
+-keepclassmembers class com.example.routesync.data.remote.** {
+    <init>(...);
+    <fields>;
+    <methods>;
+}
+-keep class com.example.routesync.data.remote.** { *; }
+
+# Room Entities, DAOs & Query POJOs
+-keep class com.example.routesync.data.local.AppDatabase { *; }
+-keep class com.example.routesync.data.local.entity.** { *; }
+-keep class com.example.routesync.data.local.dao.TripWithBusAndRoute { *; }
+-keep class com.example.routesync.domain.model.StopTimetableRow { *; }
+-keep class * extends androidx.room.RoomDatabase
+
+# OSMdroid Map Engine & Tile Providers
+-keep class org.osmdroid.** { *; }
+-dontwarn org.osmdroid.**
+-keep class org.metalev.multitouch.** { *; }
+-dontwarn org.metalev.multitouch.**
+
+# Suppress optional transitive warnings in Firebase / Play Services
+-dontwarn javax.annotation.**
+-dontwarn com.google.errorprone.annotations.**
